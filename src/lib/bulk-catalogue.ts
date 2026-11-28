@@ -41,6 +41,20 @@ export type BulkGroup = {
 
 export const MAX_PHOTOS_PER_GROUP = CATALOGUE_PHOTO_LIMIT;
 
+/** Most photos accepted in one pick. The seller can pick again to add more. */
+export const MAX_PHOTOS_PER_BATCH = 20;
+
+/**
+ * Cap one pick of photos at the batch limit, keeping the first ones.
+ * Returns how many were dropped so the caller can tell the seller.
+ */
+export function capBatch<T>(
+  items: T[],
+  max: number = MAX_PHOTOS_PER_BATCH,
+): { kept: T[]; droppedCount: number } {
+  return { kept: items.slice(0, max), droppedCount: Math.max(0, items.length - max) };
+}
+
 export function newGroup(photoIds: string[]): BulkGroup {
   return { id: crypto.randomUUID(), photoIds, title: "", price: "", description: "", category: "" };
 }

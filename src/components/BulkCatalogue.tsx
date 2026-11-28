@@ -24,10 +24,12 @@ import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { createAiCatalogueDraft } from "@/lib/ai-catalogue.functions";
 import {
   buildProductInsert,
+  capBatch,
   clampSlideIndex,
   dedupeByHash,
   freeSlots,
   groupPhotoUrls,
+  MAX_PHOTOS_PER_BATCH,
   MAX_PHOTOS_PER_GROUP,
   newGroup,
   nextSlideIndex,
@@ -167,8 +169,13 @@ export function useBulkCatalogue({
   }
 
   async function uploadFiles(files: FileList) {
-    const picked = Array.from(files);
+    const { kept: picked, droppedCount } = capBatch(Array.from(files));
     if (!picked.length) return;
+    if (droppedCount > 0) {
+      toast.info(
+        `Up to ${MAX_PHOTOS_PER_BATCH} photos at a time — the first ${MAX_PHOTOS_PER_BATCH} were added.`,
+      );
+    }
     setUploading(true);
     setProgress({ done: 0, total: picked.length });
     try {
@@ -781,8 +788,8 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
               }}
             />
             <p className="text-sm text-muted-foreground">
-              Big phone photos are shrunk automatically. Up to {MAX_PHOTOS_PER_GROUP} photos per
-              product.
+              Big phone photos are shrunk automatically. Up to {MAX_PHOTOS_PER_BATCH} photos at a
+              time, up to {MAX_PHOTOS_PER_GROUP} photos per product.
             </p>
           </div>
           {uploading && progress && (

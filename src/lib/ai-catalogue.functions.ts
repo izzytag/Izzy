@@ -4,6 +4,7 @@ import { CATALOGUE_IMAGE_BYTES } from "@/lib/catalogue";
 import {
   AI_MAX_PHOTOS,
   fetchAiCatalogueGroups,
+  fitImagesToBudget,
   type AiCatalogueResult,
   type AiImageInput,
 } from "@/lib/ai-catalogue";
@@ -23,8 +24,11 @@ import {
  * Photo URLs are accepted only when their origin matches this
  * project's Supabase origin, so the server can never be pointed at
  * arbitrary addresses. Photos arrive already processed by the client
- * pipeline (JPEG, at most 1600px, under 2MB each); total inline data
- * is capped well under Gemini's 20MB request limit.
+ * pipeline (JPEG, at most 1600px, under 2MB each). As many leading
+ * photos as fit the total byte budget are sent in the one request —
+ * comfortably under Gemini's 20MB inline limit once base64 inflation
+ * is counted — and any photos beyond the budget stay in the seller's
+ * pool for manual grouping instead of failing the whole draft.
  */
 
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -84,19 +88,16 @@ export const createAiCatalogueDraft = createServerFn({ method: "POST" })
     const origin = supabaseOrigin();
     if (!origin) return { ok: false, reason: "unavailable" };
 
-    const images: AiImageInput[] = [];
-    let totalBytes = 0;
+    const fetched: AiImageInput[] = [];
     for (const url of data.photoUrls) {
       const img = await fetchPhoto(url, origin);
       if (!img) return { ok: false, reason: "unavailable" };
-      totalBytes += Math.floor((img.base64.length * 3) / 4);
-      if (totalBytes > MAX_TOTAL_BYTES) return { ok: false, reason: "unavailable" };
-      images.push(img);
+      fetched.push(img);
     }
 
     return fetchAiCatalogueGroups({
       apiKey,
-      images,
+      images: fitImagesToBudget(fetched, MAX_TOTAL_BYTES),
       existingTitles: data.existingTitles,
     });
   });

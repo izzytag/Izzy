@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buildProductInsert,
+  capBatch,
   clampSlideIndex,
   dedupeByHash,
   freeSlots,
+  MAX_PHOTOS_PER_BATCH,
   newGroup,
   nextSlideIndex,
   prevSlideIndex,
@@ -68,6 +70,26 @@ describe("dedupeByHash", () => {
     const second = dedupeByHash([photo("p2", "hash-a")], first.seenHashes);
     expect(second.kept).toHaveLength(0);
     expect(second.removedCount).toBe(1);
+  });
+});
+
+describe("capBatch", () => {
+  it("keeps everything when the pick is at or under the batch limit", () => {
+    const twenty = Array.from({ length: MAX_PHOTOS_PER_BATCH }, (_, i) => i);
+    expect(capBatch(twenty)).toEqual({ kept: twenty, droppedCount: 0 });
+    expect(capBatch([1, 2, 3])).toEqual({ kept: [1, 2, 3], droppedCount: 0 });
+    expect(capBatch([])).toEqual({ kept: [], droppedCount: 0 });
+  });
+
+  it("keeps the first 20 and counts the rest as dropped", () => {
+    const twentyFive = Array.from({ length: 25 }, (_, i) => i);
+    const { kept, droppedCount } = capBatch(twentyFive);
+    expect(kept).toEqual(twentyFive.slice(0, 20));
+    expect(droppedCount).toBe(5);
+  });
+
+  it("honours a custom limit", () => {
+    expect(capBatch([1, 2, 3, 4], 2)).toEqual({ kept: [1, 2], droppedCount: 2 });
   });
 });
 
