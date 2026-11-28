@@ -1,7 +1,20 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, Images, Layers, Plus, Sparkles, Split, Trash2, Upload, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Images,
+  Layers,
+  Plus,
+  Sparkles,
+  Split,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { processCataloguePhoto } from "@/lib/catalogue";
 import { FREE_LINK_LIMIT } from "@/lib/themes";
@@ -11,13 +24,19 @@ import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { createAiCatalogueDraft } from "@/lib/ai-catalogue.functions";
 import {
   buildProductInsert,
+  clampSlideIndex,
   dedupeByHash,
   freeSlots,
   groupPhotoUrls,
   MAX_PHOTOS_PER_GROUP,
   newGroup,
+  nextSlideIndex,
+  prevSlideIndex,
   readyGroups,
   sha256Hex,
+  slideIndexAfterRemoval,
+  slideIndexAfterSplit,
+  slideIndexFromScroll,
   splitForPublish,
   ungroupedPhotos,
   validateGroup,
@@ -29,32 +48,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-/**
- * Bulk photo catalogue with an optional AI draft.
- *
- * Flow: choose many photos at once -> exact duplicates are removed ->
- * either tap photos to group them into one product (up to 4 photos),
- * or tap "Create my catalogue with AI" and AI drafts the groups,
- * names, categories and descriptions -> edit anything, add a price
- * for every product (AI never sets prices) -> Publish. Drafts are
- * held in local state until Publish, so nothing unfinished counts
- * toward the Free item limit and nothing appears on the public shop
- * before the seller chooses to publish it. If AI is unavailable for
- * any reason, manual grouping carries on exactly as before.
- *
- * Learning loop: when an AI-drafted product is published, one row is
- * written to ai_catalogue_feedback comparing the AI suggestion with
- * the seller's final values (migration 0012, file only until applied;
- * a missing table is a silent no-op).
- */
-export function BulkCatalogue({
-  userId,
-  existingItemCount,
-  totalLinksCount,
-  isPro,
-  existingTitles = [],
-  onPublished,
-}: {
+export type BulkCatalogueProps = {
   userId: string;
   /** Product rows already saved (drafts and live). */
   existingItemCount: number;
@@ -64,7 +58,38 @@ export function BulkCatalogue({
   /** Existing product names, sent to AI as naming-style examples. */
   existingTitles?: string[];
   onPublished: () => void;
-}) {
+};
+
+/**
+ * Bulk photo catalogue state and actions, split from the view so the
+ * pop-up wrapper can keep this hook mounted while the pop-up itself
+ * opens and closes — closing the pop-up never loses uploaded photos,
+ * groups or edits made in the same session.
+ *
+ * Flow: choose many photos at once -> exact duplicates are removed ->
+ * either tap photos to group them into one product (up to 4 photos),
+ * or tap "Create my catalogue with AI" and AI drafts the groups,
+ * names, categories and descriptions -> review one product at a
+ * time, edit anything, add a price for every product (AI never sets
+ * prices) -> Publish. Drafts are held in local state until Publish,
+ * so nothing unfinished counts toward the Free item limit and
+ * nothing appears on the public shop before the seller chooses to
+ * publish it. If AI is unavailable for any reason, manual grouping
+ * carries on exactly as before.
+ *
+ * Learning loop: when an AI-drafted product is published, one row is
+ * written to ai_catalogue_feedback comparing the AI suggestion with
+ * the seller's final values (migration 0012, file only until applied;
+ * a missing table is a silent no-op).
+ */
+export function useBulkCatalogue({
+  userId,
+  existingItemCount,
+  totalLinksCount,
+  isPro,
+  existingTitles = [],
+  onPublished,
+}: BulkCatalogueProps) {
   const region = useRegion();
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<BulkPhoto[]>([]);
@@ -78,12 +103,64 @@ export function BulkCatalogue({
   const [heldBackNote, setHeldBackNote] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
+  // Step 1 groups photos; step 2 reviews one product at a time.
+  const [step, setStep] = useState<"group" | "edit">("group");
+  const [slideIndex, setSlideIndex] = useState(0);
+  const slideRowRef = useRef<HTMLDivElement>(null);
+  const slideScrollTimer = useRef<number | null>(null);
 
   const ungrouped = ungroupedPhotos(photos, groups);
   const ready = readyGroups(groups);
   const slots = freeSlots(existingItemCount, isPro);
   const publishable = Math.min(ready.length, slots);
   const ungroupedCount = ungrouped.length;
+
+  // Keep the slide index valid whenever products are added, removed
+  // or published, and return to the grouping step when none are left.
+  useEffect(() => {
+    setSlideIndex((i) => clampSlideIndex(i, groups.length));
+    if (groups.length === 0) setStep("group");
+  }, [groups.length]);
+
+  // When the review step opens (or the product count changes while
+  // reviewing), put the slide row on the current product.
+  useEffect(() => {
+    if (step !== "edit") return;
+    const row = slideRowRef.current;
+    if (!row) return;
+    const frame = window.requestAnimationFrame(() => {
+      row.scrollTo?.({ left: slideIndex * row.clientWidth, behavior: "auto" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+    // slideIndex is read for the target position; re-running on every
+    // index change would fight the seller's own swipe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, groups.length]);
+
+  useEffect(
+    () => () => {
+      if (slideScrollTimer.current) window.clearTimeout(slideScrollTimer.current);
+    },
+    [],
+  );
+
+  function goToSlide(index: number) {
+    const target = clampSlideIndex(index, groups.length);
+    setSlideIndex(target);
+    const row = slideRowRef.current;
+    row?.scrollTo?.({ left: target * row.clientWidth, behavior: "smooth" });
+  }
+
+  /** Sync the indicator after a swipe settles (trailing debounce, so
+   *  a smooth scroll does not flicker through every slide it passes). */
+  function onSlideScroll() {
+    if (slideScrollTimer.current) window.clearTimeout(slideScrollTimer.current);
+    slideScrollTimer.current = window.setTimeout(() => {
+      const row = slideRowRef.current;
+      if (!row) return;
+      setSlideIndex(slideIndexFromScroll(row.scrollLeft, row.clientWidth, groups.length));
+    }, 100);
+  }
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -181,9 +258,7 @@ export function BulkCatalogue({
       }
       const drafted: BulkGroup[] = result.groups.map((g) => ({
         ...newGroup(
-          g.photoIndexes
-            .map((i) => ungrouped[i]?.id)
-            .filter((id): id is string => Boolean(id)),
+          g.photoIndexes.map((i) => ungrouped[i]?.id).filter((id): id is string => Boolean(id)),
         ),
         title: g.title,
         description: g.description,
@@ -246,25 +321,43 @@ export function BulkCatalogue({
    *  keeps the name, price and description; the rest start blank with
    *  the same category, ready to edit. */
   function splitGroup(groupId: string) {
+    const splitIndex = groups.findIndex((g) => g.id === groupId);
+    const group = groups[splitIndex];
+    if (!group || group.photoIds.length < 2) return;
+    const addedCount = group.photoIds.length - 1;
     setGroups((prev) => {
-      const group = prev.find((g) => g.id === groupId);
-      if (!group || group.photoIds.length < 2) return prev;
-      const singles = group.photoIds.map((photoId, i) =>
+      const current = prev.find((g) => g.id === groupId);
+      if (!current || current.photoIds.length < 2) return prev;
+      const singles = current.photoIds.map((photoId, i) =>
         i === 0
-          ? { ...group, photoIds: [photoId] }
-          : { ...newGroup([photoId]), category: group.category },
+          ? { ...current, photoIds: [photoId] }
+          : { ...newGroup([photoId]), category: current.category },
       );
       return prev.flatMap((g) => (g.id === groupId ? singles : [g]));
     });
+    setSlideIndex((i) =>
+      slideIndexAfterSplit(i, splitIndex, addedCount, groups.length + addedCount),
+    );
   }
 
   function ungroup(groupId: string) {
+    const removedIndex = groups.findIndex((g) => g.id === groupId);
     setGroups((prev) => prev.filter((g) => g.id !== groupId));
+    if (removedIndex >= 0)
+      setSlideIndex((i) => slideIndexAfterRemoval(i, removedIndex, groups.length - 1));
   }
 
   function deletePhoto(photoId: string) {
     setPhotos((prev) => prev.filter((p) => p.id !== photoId));
     setSelectedIds((prev) => prev.filter((id) => id !== photoId));
+  }
+
+  /** Delete a whole product and its photos from the draft. */
+  function deleteProduct(groupId: string) {
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) return;
+    group.photoIds.forEach((id) => deletePhoto(id));
+    ungroup(groupId);
   }
 
   /**
@@ -303,7 +396,9 @@ export function BulkCatalogue({
     const notReady = groups.length - readyNow.length;
     if (readyNow.length === 0) {
       const firstProblem = groups.map(validateGroup).find(Boolean);
-      return void toast.error(firstProblem ?? "Add a photo, a name and a price for each product first.");
+      return void toast.error(
+        firstProblem ?? "Add a photo, a name and a price for each product first.",
+      );
     }
     const { toPublish, heldBack } = splitForPublish(readyNow, existingItemCount, isPro);
     if (toPublish.length === 0) {
@@ -361,329 +456,511 @@ export function BulkCatalogue({
     setHeldBackNote(parts.length ? parts.join(" ") : null);
   }
 
+  return {
+    region,
+    input,
+    photos,
+    groups,
+    selectedIds,
+    duplicatesRemoved,
+    uploading,
+    progress,
+    publishing,
+    heldBackNote,
+    aiBusy,
+    aiNote,
+    step,
+    setStep,
+    slideIndex,
+    slideRowRef,
+    goToSlide,
+    onSlideScroll,
+    ungrouped,
+    ready,
+    slots,
+    publishable,
+    ungroupedCount,
+    isPro,
+    existingItemCount,
+    toggleSelect,
+    uploadFiles,
+    runAi,
+    groupSelected,
+    addSelectedToGroup,
+    updateGroup,
+    removePhotoFromGroup,
+    splitGroup,
+    ungroup,
+    deletePhoto,
+    deleteProduct,
+    publish,
+  };
+}
+
+export type BulkCatalogueState = ReturnType<typeof useBulkCatalogue>;
+
+function BulkProductCard({
+  state,
+  group,
+  index,
+}: {
+  state: BulkCatalogueState;
+  group: BulkGroup;
+  index: number;
+}) {
+  const {
+    photos,
+    selectedIds,
+    updateGroup,
+    removePhotoFromGroup,
+    splitGroup,
+    ungroup,
+    addSelectedToGroup,
+    deleteProduct,
+  } = state;
   const photoById = new Map(photos.map((p) => [p.id, p]));
+  const error = validateGroup(group);
+  return (
+    <div className="space-y-3 rounded-xl border bg-background p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold">
+          Product {index + 1} · {group.photoIds.length}{" "}
+          {group.photoIds.length === 1 ? "photo" : "photos"}
+          {group.ai && (
+            <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+              AI draft
+            </span>
+          )}
+        </p>
+        <div className="flex gap-2">
+          {group.photoIds.length > 1 && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-[44px]"
+              onClick={() => splitGroup(group.id)}
+            >
+              <Split className="h-4 w-4" /> Split
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-[44px]"
+            onClick={() => ungroup(group.id)}
+          >
+            Ungroup
+          </Button>
+        </div>
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {group.photoIds.map((photoId) => {
+          const photo = photoById.get(photoId);
+          if (!photo) return null;
+          return (
+            <div
+              key={photoId}
+              className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
+            >
+              <img src={photo.url} alt="" className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removePhotoFromGroup(group.id, photoId)}
+                aria-label={`Remove this photo from product ${index + 1}`}
+                className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {selectedIds.length > 0 && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-[44px]"
+          onClick={() => addSelectedToGroup(group.id)}
+          disabled={group.photoIds.length >= MAX_PHOTOS_PER_GROUP}
+        >
+          <Plus className="h-4 w-4" /> Add selected photos to this product
+        </Button>
+      )}
+      <div className="space-y-1.5">
+        <Label htmlFor={`bulk-title-${group.id}`}>Name</Label>
+        <Input
+          id={`bulk-title-${group.id}`}
+          value={group.title}
+          onChange={(e) => updateGroup(group.id, { title: e.target.value })}
+          placeholder="Product name, e.g. Chocolate Truffle Cake 500g"
+          maxLength={80}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor={`bulk-price-${group.id}`}>Price</Label>
+          <Input
+            id={`bulk-price-${group.id}`}
+            value={group.price}
+            onChange={(e) => updateGroup(group.id, { price: e.target.value })}
+            placeholder="Price, e.g. ₹499"
+            maxLength={30}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`bulk-category-${group.id}`}>Category</Label>
+          <select
+            id={`bulk-category-${group.id}`}
+            value={group.category}
+            onChange={(e) => updateGroup(group.id, { category: e.target.value })}
+            className="flex h-12 w-full rounded-lg border border-input bg-card px-4 py-2 text-base transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+          >
+            <option value="">No category</option>
+            {PRODUCT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+            {group.category &&
+              !(PRODUCT_CATEGORIES as readonly string[]).includes(group.category) && (
+                <option value={group.category}>{group.category}</option>
+              )}
+          </select>
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`bulk-desc-${group.id}`}>Description</Label>
+        <Textarea
+          id={`bulk-desc-${group.id}`}
+          value={group.description}
+          onChange={(e) => updateGroup(group.id, { description: e.target.value })}
+          placeholder="Full details: sizes, materials, delivery, or what this includes"
+          maxLength={4000}
+          rows={3}
+        />
+      </div>
+      {error && <p className="text-sm text-muted-foreground">{error}</p>}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="min-h-[44px] text-muted-foreground"
+        onClick={() => deleteProduct(group.id)}
+      >
+        <Trash2 className="h-4 w-4" /> Delete this product and its photos
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * One product at a time: a scroll-snap row the seller can swipe,
+ * with Previous/Next buttons, a "Product X of Y" indicator and
+ * dots. Every card keeps its full edit controls.
+ */
+export function BulkProductSlides({ state }: { state: BulkCatalogueState }) {
+  const { groups, slideIndex, slideRowRef, goToSlide, onSlideScroll } = state;
+  if (groups.length === 0) return null;
+  const current = clampSlideIndex(slideIndex, groups.length);
+  return (
+    <div className="space-y-3">
+      <div
+        ref={slideRowRef}
+        onScroll={onSlideScroll}
+        aria-label="Products, one at a time"
+        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {groups.map((group, index) => (
+          <div key={group.id} className="w-full shrink-0 snap-center px-0.5">
+            <BulkProductCard state={state} group={group} index={index} />
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="outline"
+          className="min-h-[44px]"
+          onClick={() => goToSlide(prevSlideIndex(current, groups.length))}
+          disabled={current === 0}
+          aria-label="Previous product"
+        >
+          <ChevronLeft className="h-4 w-4" /> Previous
+        </Button>
+        <p className="text-sm font-semibold" role="status">
+          Product {current + 1} of {groups.length}
+        </p>
+        <Button
+          variant="outline"
+          className="min-h-[44px]"
+          onClick={() => goToSlide(nextSlideIndex(current, groups.length))}
+          disabled={current === groups.length - 1}
+          aria-label="Next product"
+        >
+          Next <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-center">
+        {groups.map((group, index) => (
+          <button
+            key={group.id}
+            type="button"
+            onClick={() => goToSlide(index)}
+            aria-label={`Go to product ${index + 1}`}
+            aria-current={index === current ? "true" : undefined}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center touch-manipulation"
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${index === current ? "bg-primary" : "bg-muted-foreground/40"}`}
+            />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
+  const {
+    region,
+    input,
+    photos,
+    groups,
+    selectedIds,
+    duplicatesRemoved,
+    uploading,
+    progress,
+    publishing,
+    heldBackNote,
+    aiBusy,
+    aiNote,
+    step,
+    setStep,
+    ungrouped,
+    ready,
+    slots,
+    publishable,
+    ungroupedCount,
+    isPro,
+    existingItemCount,
+    toggleSelect,
+    uploadFiles,
+    runAi,
+    groupSelected,
+    deletePhoto,
+    publish,
+  } = state;
 
   return (
-    <div className="space-y-5 rounded-xl border-2 border-primary/30 bg-card p-4 sm:p-5">
-      <div>
-        <h2 className="text-lg font-bold">Upload photos in bulk</h2>
-        <p className="mt-1 text-base text-muted-foreground">
-          Choose many photos at once. Let AI draft your catalogue, or group the photos yourself.
-          Check every product, add prices, then publish. Nothing goes live until you publish.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <p className="text-base text-muted-foreground">
+        Choose many photos at once. Let AI draft your catalogue, or group the photos yourself. Check
+        every product, add prices, then publish. Nothing goes live until you publish.
+      </p>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          onClick={() => input.current?.click()}
-          disabled={uploading}
-          className="min-h-[48px]"
-        >
-          <Upload className="h-4 w-4" />{" "}
-          {uploading && progress
-            ? `Uploading ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`
-            : "Choose photos"}
-        </Button>
-        <input
-          ref={input}
-          hidden
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="Choose product photos"
-          onChange={(e) => {
-            if (e.target.files) void uploadFiles(e.target.files);
-          }}
-        />
-        <p className="text-sm text-muted-foreground">
-          Big phone photos are shrunk automatically. Up to {MAX_PHOTOS_PER_GROUP} photos per
-          product.
-        </p>
-      </div>
-      {uploading && progress && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Uploading photo {Math.min(progress.done + 1, progress.total)} of {progress.total}. Please
-          wait — your photos are being prepared.
-        </p>
-      )}
-      {duplicatesRemoved > 0 && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {duplicatesRemoved} duplicate {duplicatesRemoved === 1 ? "photo" : "photos"} removed — the
-          same photo was picked twice.
-        </p>
-      )}
-
-      {photos.length > 0 && (
+      {step === "group" && (
         <>
-          <section>
-            <h3 className="font-semibold">Photos not grouped yet ({ungroupedCount})</h3>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Let AI group these into products and draft names and descriptions, or tap photos to
-              group them yourself.
-            </p>
-            {ungroupedCount > 0 && (
-              <Button
-                onClick={() => void runAi()}
-                disabled={aiBusy || uploading}
-                className="mt-3 min-h-[48px] w-full text-base font-semibold"
-              >
-                <Sparkles className="h-4 w-4" />{" "}
-                {aiBusy ? "AI is building your catalogue…" : "Create my catalogue with AI"}
-              </Button>
-            )}
-            {aiBusy && (
-              <p role="status" className="mt-2 text-sm text-muted-foreground">
-                AI is grouping your photos and drafting names and descriptions. This can take up
-                to half a minute.
-              </p>
-            )}
-            {aiNote && (
-              <p role="status" className="mt-2 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground">
-                {aiNote}
-              </p>
-            )}
-            {ungroupedCount === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                All photos are grouped. Choose more photos, or publish below.
-              </p>
-            ) : (
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {ungrouped.map((photo) => {
-                  const order = selectedIds.indexOf(photo.id);
-                  const selected = order !== -1;
-                  return (
-                    <div
-                      key={photo.id}
-                      className={`relative aspect-square overflow-hidden rounded-lg border bg-muted ${selected ? "ring-2 ring-primary" : ""}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSelect(photo.id)}
-                        aria-pressed={selected}
-                        aria-label={
-                          selected
-                            ? `Deselect photo ${photo.fileName}`
-                            : `Select photo ${photo.fileName}`
-                        }
-                        className="block h-full w-full"
-                      >
-                        <img src={photo.url} alt="" className="h-full w-full object-cover" />
-                        {selected && (
-                          <span className="absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                            {order + 1}
-                          </span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deletePhoto(photo.id)}
-                        aria-label={`Delete photo ${photo.fileName}`}
-                        className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="outline"
-              onClick={groupSelected}
-              disabled={selectedIds.length === 0 || selectedIds.length > MAX_PHOTOS_PER_GROUP}
-              className="mt-3 min-h-[44px]"
+              onClick={() => input.current?.click()}
+              disabled={uploading}
+              className="min-h-[48px]"
             >
-              <Layers className="h-4 w-4" /> Group selected into one product ({selectedIds.length}{" "}
-              selected)
+              <Upload className="h-4 w-4" />{" "}
+              {uploading && progress
+                ? `Uploading ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`
+                : "Choose photos"}
             </Button>
-            {selectedIds.length > MAX_PHOTOS_PER_GROUP && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Select up to {MAX_PHOTOS_PER_GROUP} photos for one product.
-              </p>
-            )}
-          </section>
+            <input
+              ref={input}
+              hidden
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Choose product photos"
+              onChange={(e) => {
+                if (e.target.files) void uploadFiles(e.target.files);
+              }}
+            />
+            <p className="text-sm text-muted-foreground">
+              Big phone photos are shrunk automatically. Up to {MAX_PHOTOS_PER_GROUP} photos per
+              product.
+            </p>
+          </div>
+          {uploading && progress && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Uploading photo {Math.min(progress.done + 1, progress.total)} of {progress.total}.
+              Please wait — your photos are being prepared.
+            </p>
+          )}
+          {duplicatesRemoved > 0 && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {duplicatesRemoved} duplicate {duplicatesRemoved === 1 ? "photo" : "photos"} removed —
+              the same photo was picked twice.
+            </p>
+          )}
 
-          {groups.length > 0 && (
-            <section className="space-y-4">
-              <h3 className="font-semibold">Your products ({groups.length})</h3>
-              {groups.map((group, index) => {
-                const error = validateGroup(group);
-                return (
-                  <div key={group.id} className="space-y-3 rounded-xl border bg-background p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold">
-                        Product {index + 1} · {group.photoIds.length}{" "}
-                        {group.photoIds.length === 1 ? "photo" : "photos"}
-                        {group.ai && (
-                          <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-accent-foreground">
-                            AI draft
-                          </span>
-                        )}
-                      </p>
-                      <div className="flex gap-2">
-                        {group.photoIds.length > 1 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="min-h-[44px]"
-                            onClick={() => splitGroup(group.id)}
-                          >
-                            <Split className="h-4 w-4" /> Split
-                          </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="min-h-[44px]"
-                          onClick={() => ungroup(group.id)}
-                        >
-                          Ungroup
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {group.photoIds.map((photoId) => {
-                        const photo = photoById.get(photoId);
-                        if (!photo) return null;
-                        return (
-                          <div
-                            key={photoId}
-                            className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
-                          >
-                            <img src={photo.url} alt="" className="h-full w-full object-cover" />
-                            <button
-                              type="button"
-                              onClick={() => removePhotoFromGroup(group.id, photoId)}
-                              aria-label={`Remove this photo from product ${index + 1}`}
-                              className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {selectedIds.length > 0 && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="min-h-[44px]"
-                        onClick={() => addSelectedToGroup(group.id)}
-                        disabled={group.photoIds.length >= MAX_PHOTOS_PER_GROUP}
+          {photos.length > 0 && (
+            <section>
+              <h3 className="font-semibold">Photos not grouped yet ({ungroupedCount})</h3>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                Let AI group these into products and draft names and descriptions, or tap photos to
+                group them yourself.
+              </p>
+              {ungroupedCount > 0 && (
+                <Button
+                  onClick={() => void runAi()}
+                  disabled={aiBusy || uploading}
+                  className="mt-3 min-h-[48px] w-full text-base font-semibold"
+                >
+                  <Sparkles className="h-4 w-4" />{" "}
+                  {aiBusy ? "AI is building your catalogue…" : "Create my catalogue with AI"}
+                </Button>
+              )}
+              {aiBusy && (
+                <p role="status" className="mt-2 text-sm text-muted-foreground">
+                  AI is grouping your photos and drafting names and descriptions. This can take up
+                  to half a minute.
+                </p>
+              )}
+              {aiNote && (
+                <p
+                  role="status"
+                  className="mt-2 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground"
+                >
+                  {aiNote}
+                </p>
+              )}
+              {ungroupedCount === 0 ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  All photos are grouped. Choose more photos, or review your products below.
+                </p>
+              ) : (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {ungrouped.map((photo) => {
+                    const order = selectedIds.indexOf(photo.id);
+                    const selected = order !== -1;
+                    return (
+                      <div
+                        key={photo.id}
+                        className={`relative aspect-square overflow-hidden rounded-lg border bg-muted ${selected ? "ring-2 ring-primary" : ""}`}
                       >
-                        <Plus className="h-4 w-4" /> Add selected photos to this product
-                      </Button>
-                    )}
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`bulk-title-${group.id}`}>Name</Label>
-                      <Input
-                        id={`bulk-title-${group.id}`}
-                        value={group.title}
-                        onChange={(e) => updateGroup(group.id, { title: e.target.value })}
-                        placeholder="Product name, e.g. Chocolate Truffle Cake 500g"
-                        maxLength={80}
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <Label htmlFor={`bulk-price-${group.id}`}>Price</Label>
-                        <Input
-                          id={`bulk-price-${group.id}`}
-                          value={group.price}
-                          onChange={(e) => updateGroup(group.id, { price: e.target.value })}
-                          placeholder="Price, e.g. ₹499"
-                          maxLength={30}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor={`bulk-category-${group.id}`}>Category</Label>
-                        <select
-                          id={`bulk-category-${group.id}`}
-                          value={group.category}
-                          onChange={(e) => updateGroup(group.id, { category: e.target.value })}
-                          className="flex h-12 w-full rounded-lg border border-input bg-card px-4 py-2 text-base transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(photo.id)}
+                          aria-pressed={selected}
+                          aria-label={
+                            selected
+                              ? `Deselect photo ${photo.fileName}`
+                              : `Select photo ${photo.fileName}`
+                          }
+                          className="block h-full w-full"
                         >
-                          <option value="">No category</option>
-                          {PRODUCT_CATEGORIES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                          {group.category &&
-                            !(PRODUCT_CATEGORIES as readonly string[]).includes(group.category) && (
-                              <option value={group.category}>{group.category}</option>
-                            )}
-                        </select>
+                          <img src={photo.url} alt="" className="h-full w-full object-cover" />
+                          {selected && (
+                            <span className="absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                              {order + 1}
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deletePhoto(photo.id)}
+                          aria-label={`Delete photo ${photo.fileName}`}
+                          className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`bulk-desc-${group.id}`}>Description</Label>
-                      <Textarea
-                        id={`bulk-desc-${group.id}`}
-                        value={group.description}
-                        onChange={(e) => updateGroup(group.id, { description: e.target.value })}
-                        placeholder="Full details: sizes, materials, delivery, or what this includes"
-                        maxLength={4000}
-                        rows={3}
-                      />
-                    </div>
-                    {error && <p className="text-sm text-muted-foreground">{error}</p>}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="min-h-[44px] text-muted-foreground"
-                      onClick={() => {
-                        group.photoIds.forEach((id) => deletePhoto(id));
-                        ungroup(group.id);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" /> Delete this product and its photos
-                    </Button>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
+              <Button
+                variant="outline"
+                onClick={groupSelected}
+                disabled={selectedIds.length === 0 || selectedIds.length > MAX_PHOTOS_PER_GROUP}
+                className="mt-3 min-h-[44px]"
+              >
+                <Layers className="h-4 w-4" /> Group selected into one product ({selectedIds.length}{" "}
+                selected)
+              </Button>
+              {selectedIds.length > MAX_PHOTOS_PER_GROUP && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Select up to {MAX_PHOTOS_PER_GROUP} photos for one product.
+                </p>
+              )}
             </section>
           )}
 
           {groups.length > 0 && (
             <div className="space-y-2 rounded-xl bg-primary-soft p-4">
               <p className="text-sm text-accent-foreground">
-                {isPro
-                  ? `${ready.length} of ${groups.length} ${groups.length === 1 ? "product is" : "products are"} ready to publish.`
-                  : `${existingItemCount} of ${FREE_LINK_LIMIT} free items used. ${publishable} ${publishable === 1 ? "product" : "products"} can go live now — the rest stay as drafts.`}
-                {groups.length - ready.length > 0 &&
-                  ` ${groups.length - ready.length} ${groups.length - ready.length === 1 ? "product still needs" : "products still need"} a name and price.`}
+                {groups.length} {groups.length === 1 ? "product" : "products"} grouped. Review each
+                one, add prices, then publish.
               </p>
               <Button
-                onClick={() => void publish()}
-                disabled={publishing || ready.length === 0 || publishable === 0}
-                className="min-h-[48px] w-full"
+                onClick={() => setStep("edit")}
+                className="min-h-[48px] w-full text-base font-semibold"
               >
-                <Check className="h-4 w-4" />{" "}
-                {publishing
-                  ? "Publishing…"
-                  : `Publish ${publishable} ${publishable === 1 ? "product" : "products"}`}
+                Review products ({groups.length})
               </Button>
-              {heldBackNote && <p className="text-sm text-accent-foreground">{heldBackNote}</p>}
-              {!isPro && ready.length > slots && (
-                <p className="text-sm text-accent-foreground">
-                  <Link to="/dashboard/upgrade" className="font-semibold underline">
-                    Go Pro ({proPriceLine(region)})
-                  </Link>{" "}
-                  for unlimited items.
-                </p>
-              )}
             </div>
+          )}
+
+          {photos.length === 0 && !uploading && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Images className="h-4 w-4" /> No photos yet. Choose photos from your phone to start —
+              for example, 20 photos for 10 products.
+            </p>
           )}
         </>
       )}
 
-      {photos.length === 0 && !uploading && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Images className="h-4 w-4" /> No photos yet. Choose photos from your phone to start — for
-          example, 20 photos for 10 products.
-        </p>
+      {step === "edit" && groups.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button variant="outline" className="min-h-[44px]" onClick={() => setStep("group")}>
+              <ArrowLeft className="h-4 w-4" /> Back to photos
+            </Button>
+            <h3 className="font-semibold">Your products ({groups.length})</h3>
+          </div>
+
+          <BulkProductSlides state={state} />
+
+          <div className="space-y-2 rounded-xl bg-primary-soft p-4">
+            <p className="text-sm text-accent-foreground">
+              {isPro
+                ? `${ready.length} of ${groups.length} ${groups.length === 1 ? "product is" : "products are"} ready to publish.`
+                : `${existingItemCount} of ${FREE_LINK_LIMIT} free items used. ${publishable} ${publishable === 1 ? "product" : "products"} can go live now — the rest stay as drafts.`}
+              {groups.length - ready.length > 0 &&
+                ` ${groups.length - ready.length} ${groups.length - ready.length === 1 ? "product still needs" : "products still need"} a name and price.`}
+            </p>
+            <Button
+              onClick={() => void publish()}
+              disabled={publishing || ready.length === 0 || publishable === 0}
+              className="min-h-[48px] w-full"
+            >
+              <Check className="h-4 w-4" />{" "}
+              {publishing
+                ? "Publishing…"
+                : `Publish ${publishable} ${publishable === 1 ? "product" : "products"}`}
+            </Button>
+            {heldBackNote && <p className="text-sm text-accent-foreground">{heldBackNote}</p>}
+            {!isPro && ready.length > slots && (
+              <p className="text-sm text-accent-foreground">
+                <Link to="/dashboard/upgrade" className="font-semibold underline">
+                  Go Pro ({proPriceLine(region)})
+                </Link>{" "}
+                for unlimited items.
+              </p>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
+}
+
+export function BulkCatalogue(props: BulkCatalogueProps) {
+  const state = useBulkCatalogue(props);
+  return <BulkCatalogueView state={state} />;
 }

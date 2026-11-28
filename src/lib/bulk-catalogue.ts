@@ -125,6 +125,65 @@ export function groupPhotoUrls(group: BulkGroup, photos: BulkPhoto[]): string[] 
   return group.photoIds.map((id) => byId.get(id)).filter((u): u is string => Boolean(u));
 }
 
+/**
+ * Slide navigation for the one-product-at-a-time review step.
+ * Indexes are 0-based; with no products the only valid index is 0
+ * (the view shows an empty state instead of a slide).
+ */
+export function clampSlideIndex(index: number, count: number): number {
+  if (count <= 0) return 0;
+  return Math.min(Math.max(index, 0), count - 1);
+}
+
+export function nextSlideIndex(index: number, count: number): number {
+  return clampSlideIndex(index + 1, count);
+}
+
+export function prevSlideIndex(index: number, count: number): number {
+  return clampSlideIndex(index - 1, count);
+}
+
+/** Which slide a scroll-snap row has settled on, from its scroll
+ *  position. Slides are exactly one row-width wide. */
+export function slideIndexFromScroll(
+  scrollLeft: number,
+  slideWidth: number,
+  count: number,
+): number {
+  if (slideWidth <= 0) return 0;
+  return clampSlideIndex(Math.round(scrollLeft / slideWidth), count);
+}
+
+/**
+ * Where the slide index lands after the product at `removedIndex`
+ * is deleted or ungrouped: products after it shift one place
+ * earlier, and the index never points past the new last product.
+ */
+export function slideIndexAfterRemoval(
+  currentIndex: number,
+  removedIndex: number,
+  newCount: number,
+): number {
+  const shifted = removedIndex < currentIndex ? currentIndex - 1 : currentIndex;
+  return clampSlideIndex(shifted, newCount);
+}
+
+/**
+ * Where the slide index lands after the product at `splitIndex` is
+ * split into `addedCount + 1` single-photo products in its place:
+ * the seller stays on the first single, and products after the
+ * split shift later by the number of products added.
+ */
+export function slideIndexAfterSplit(
+  currentIndex: number,
+  splitIndex: number,
+  addedCount: number,
+  newCount: number,
+): number {
+  const shifted = currentIndex > splitIndex ? currentIndex + addedCount : currentIndex;
+  return clampSlideIndex(shifted, newCount);
+}
+
 /** The `links` row a published group becomes. Same shape and field
  *  limits as a product added one at a time (see DashboardLinkItem):
  *  title 80, price 30, description 4000, category 60, kind product,
