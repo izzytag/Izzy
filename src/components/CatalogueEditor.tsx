@@ -176,8 +176,8 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
               <span key={choice} className="inline-flex min-h-[44px] items-center gap-1 rounded-full border bg-background py-1 pl-4 pr-1 text-sm font-semibold">
                 {choice}
                 <button type="button" aria-label={`Remove ${choice}`} onClick={() => onOptions(removeOptionChoice(options, choice))}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
-                  <X className="h-4 w-4" />
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+                  <X className="h-5 w-5" />
                 </button>
               </span>
             ))}

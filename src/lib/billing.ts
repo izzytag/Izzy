@@ -7,11 +7,18 @@ export const PRO_PRICE_INR = 99;
 
 /**
  * Region-aware Pro price line. Exactly ONE price per visitor — never
- * both. "loading" is the neutral placeholder while the region resolves.
+ * both. "loading" only happens during server rendering, where the
+ * visitor's timezone is unknown, so it falls back to the safe
+ * rest-of-world price; the client resolves the real region on first
+ * paint (see useRegion), so no placeholder text is ever shown.
  */
 export function proPriceLine(region: Region | "loading"): string {
-  if (region === "loading") return "Pro — monthly";
   return region === "IN" ? "₹99/month" : "$1/month";
+}
+
+/** Region-aware Free price line, same one-currency rule as Pro. */
+export function freePriceLine(region: Region | "loading"): string {
+  return region === "IN" ? "₹0" : "$0";
 }
 
 /**
@@ -30,7 +37,6 @@ export const TESTING_FREE = false;
 
 export function testingBanner(region: Region | "loading"): string {
   // Live site: no testing wording anywhere, even if TESTING_FREE is ever flipped.
-  if (region === "loading") return "Pro — monthly";
   return region === "IN" ? "Pro is ₹99/month." : "Pro is $1/month.";
 }
 

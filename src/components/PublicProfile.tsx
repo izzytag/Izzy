@@ -108,14 +108,21 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                 ? "No products yet. Check back soon — or message the seller on WhatsApp."
                 : "No products yet. Check back soon."}
             </p>
+            {/* An empty shop is not a dead end: visitors can still
+                reach izzy and start a shop of their own. */}
+            <div className="mt-2 flex w-full flex-col items-center gap-2 border-t border-page-border pt-5">
+              <p className="text-sm leading-relaxed text-page-card-muted">This shop was made with izzy.</p>
+              <a href="/auth" className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-page-fg px-5 text-base font-semibold text-page-bg transition hover:opacity-90">Create your free shop</a>
+            </div>
           </div>
         ) : (
           // Pinterest-style pins: masonry, image-first. Tapping a pin
           // opens its details (all photos, full description, WhatsApp
-          // order) — there is no order button on the pin itself.
-          // In the compact dashboard preview the frame is only 300px
-          // wide, so it always stays 2 columns like a real phone;
-          // the live page widens to 3/4 columns on bigger screens.
+          // order); the per-card Order button jumps straight into
+          // the order form. In the compact dashboard preview the
+          // frame is only 300px wide, so it always stays 2 columns
+          // like a real phone; the live page widens to 3/4 columns
+          // on bigger screens.
           <div className={`mt-8 w-full columns-2 gap-4 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
             {items.map((l) => (
               <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} />

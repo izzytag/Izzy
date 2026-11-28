@@ -15,7 +15,7 @@ export function GuideArticle({ title, intro, children }: { title: string; intro:
     <>
       <Section className="py-12 sm:py-16">
         <article className="mx-auto max-w-3xl">
-          <Link to="/guides" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+          <Link to="/guides" className="-ml-2 inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-semibold text-primary">
             <ArrowLeft className="h-4 w-4" /> All guides
           </Link>
           <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight">{title}</h1>

@@ -112,6 +112,9 @@
 
 @layer base {
   * { border-color: var(--color-border); }
+  /* Anchor jumps land below the floating pill header (top-3 + h-16),
+     so section headings are never covered while scrolling. */
+  html { scroll-padding-top: 6rem; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

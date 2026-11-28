@@ -39,7 +39,7 @@ export function ReportShopButton({ username }: { username: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-page-muted transition hover:text-page-fg"
+        className="flex min-h-[44px] items-center gap-1.5 px-4 text-sm font-medium text-page-muted transition hover:text-page-fg"
       >
         <Flag className="h-4 w-4" /> Report this shop
       </button>

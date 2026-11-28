@@ -17,11 +17,11 @@ export function SiteFooter() {
             <p className="mt-3 max-w-xs leading-relaxed text-muted-foreground">Your business. Your products. One shop link.</p>
           </div>
           <nav aria-label="Site links">
-            <ul className="space-y-2.5 text-muted-foreground">
-              <li><Link to="/guides" className="transition-colors duration-200 hover:text-foreground">Guides</Link></li>
-              <li><Link to="/contact" className="transition-colors duration-200 hover:text-foreground">Contact</Link></li>
-              <li><Link to="/privacy" className="transition-colors duration-200 hover:text-foreground">Privacy</Link></li>
-              <li><Link to="/terms" className="transition-colors duration-200 hover:text-foreground">Terms</Link></li>
+            <ul className="text-muted-foreground">
+              <li><Link to="/guides" className="flex min-h-[44px] items-center transition-colors duration-200 hover:text-foreground">Guides</Link></li>
+              <li><Link to="/contact" className="flex min-h-[44px] items-center transition-colors duration-200 hover:text-foreground">Contact</Link></li>
+              <li><Link to="/privacy" className="flex min-h-[44px] items-center transition-colors duration-200 hover:text-foreground">Privacy</Link></li>
+              <li><Link to="/terms" className="flex min-h-[44px] items-center transition-colors duration-200 hover:text-foreground">Terms</Link></li>
             </ul>
           </nav>
         </div>

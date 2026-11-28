@@ -56,7 +56,7 @@ function AuthPage() {
     if (/invalid login credentials/i.test(message)) {
       return isSignup
         ? "Could not create that account. If you already have an account, switch to Log in below."
-        : "Invalid email or password. If you signed up with Google before, enter that Google email above, tap Forgot password, set a password, then log in here.";
+        : "Invalid email or password. If you signed up with Google before, enter that Google email in the Email field, tap Forgot password, set a password, then log in here.";
     }
     return message;
   }
@@ -180,8 +180,8 @@ function AuthPage() {
                     <Label htmlFor="recovery-new-password" className="text-base font-medium">New password</Label>
                     <div className="relative">
                       <Input id="recovery-new-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" className="pr-11" />
-                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                        onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" className="pr-12" />
+                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                         {showRecoveryPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
@@ -190,8 +190,8 @@ function AuthPage() {
                     <Label htmlFor="recovery-confirm-password" className="text-base font-medium">Type it again</Label>
                     <div className="relative">
                       <Input id="recovery-confirm-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)} className="pr-11" />
-                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                        onChange={(e) => setConfirmPassword(e.target.value)} className="pr-12" />
+                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                         {showRecoveryPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
@@ -222,7 +222,7 @@ function AuthPage() {
             <h1 className="mt-6 text-3xl font-bold">{mode === "signup" ? "Create your shop" : "Welcome back"}</h1>
             <p className="mt-1 text-base text-muted-foreground">{mode === "signup" ? "Free forever. No card needed." : "Log in to your izzy dashboard."}</p>
             {mode === "signin" && (
-              <p className="mt-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">Signed up with Google before? Enter that Google email above, tap Forgot password, set a password, then log in here.</p>
+              <p className="mt-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">Signed up with Google before? Enter that Google email in the Email field below, tap Forgot password, set a password, then log in here.</p>
             )}
             {formError && (
               <p role="alert" className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-base font-medium leading-relaxed text-destructive">{formError}</p>
@@ -233,12 +233,12 @@ function AuthPage() {
                 <div className="flex items-center justify-between">
                   <Label htmlFor="pw" className="text-base font-medium">Password</Label>
                   {mode === "signin" && (
-                    <button type="button" onClick={forgotPassword} className="text-sm font-semibold text-primary">Forgot password?</button>
+                    <button type="button" onClick={forgotPassword} className="flex min-h-[44px] items-center px-2 text-sm font-semibold text-primary">Forgot password?</button>
                   )}
                 </div>
                 <div className="relative">
-                  <Input id="pw" type={showPassword ? "text" : "password"} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="pr-11" />
-                  <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                  <Input id="pw" type={showPassword ? "text" : "password"} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="pr-12" />
+                  <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
@@ -247,11 +247,16 @@ function AuthPage() {
                 )}
               </div>
               <Button type="submit" disabled={busy} className="min-h-[52px] w-full rounded-full text-lg">{mode === "signup" ? "Sign up" : "Log in"}</Button>
+              {mode === "signup" && (
+                <p className="text-center text-sm leading-relaxed text-muted-foreground">
+                  By signing up, you agree to our{" "}
+                  <a href="/terms" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-primary">Terms</a>
+                  {" "}and{" "}
+                  <a href="/privacy" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-primary">Privacy Policy</a>.
+                </p>
+              )}
             <p className="text-center text-sm text-muted-foreground">Please use email for now — Google sign-in is coming soon.</p>
             </form>
-            <button className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-full border text-base text-muted-foreground" onClick={() => { setFormError(""); setMode(mode === "signup" ? "signin" : "signup"); }}>
-              {mode === "signup" ? "Already have an account? Log in" : "New here? Sign up"}
-            </button>
           </>
         )}
       </div>

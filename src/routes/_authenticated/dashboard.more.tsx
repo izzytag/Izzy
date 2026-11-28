@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, BarChart3, CreditCard, LifeBuoy, QrCode, Settings } from "lucide-react";
 import { accountQuery } from "@/lib/account";
-import { proPriceLine } from "@/lib/billing";
+import { freePriceLine, proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
 import { ReferralCard } from "@/components/ReferralCard";
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -31,7 +31,7 @@ function MorePage() {
     {
       to: "/dashboard/upgrade" as const,
       label: "Plan",
-      hint: acc.isPro ? `Pro — ${proPriceLine(region)}` : `Free $0 · Pro ${proPriceLine(region)}`,
+      hint: acc.isPro ? `Pro — ${proPriceLine(region)}` : `Free ${freePriceLine(region)} · Pro ${proPriceLine(region)}`,
       icon: CreditCard,
     },
     { to: "/dashboard/settings" as const, label: "Settings", hint: "Account and shop settings", icon: Settings },

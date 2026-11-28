@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { proPriceLine } from "@/lib/billing";
+import { freePriceLine, proPriceLine } from "@/lib/billing";
 import type { Region } from "@/lib/geo";
 
 const FREE = ["Up to 5 products", "Your shop at izzytag.shop/yourname", "Light & Dark themes", "WhatsApp & UPI buttons", "QR code for your shop", "7-day analytics", "\"Made with Izzy\" footer"];
@@ -12,7 +12,7 @@ export function PricingCards({ freeCta, proCta, region }: { freeCta: ReactNode; 
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="rounded-xl border bg-card p-6 sm:p-8">
         <h3 className="text-xl font-bold">Free</h3>
-        <p className="mt-2 font-display text-4xl font-bold">$0</p>
+        <p className="mt-2 font-display text-4xl font-bold">{freePriceLine(region)}</p>
         <p className="text-base text-muted-foreground">forever</p>
         <ul className="my-6 space-y-3 text-base">{FREE.map((f) => <li key={f} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
         {freeCta}

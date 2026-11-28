@@ -106,4 +106,22 @@ describe("Complete order message", () => {
     expect(screen.queryByRole("button", { name: "Order on WhatsApp" })).not.toBeInTheDocument();
     expect(screen.queryByText("Complete your order")).not.toBeInTheDocument();
   });
+
+  it("orders straight from the card button into the order form", () => {
+    renderCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Order Chocolate cake on WhatsApp" }));
+
+    expect(screen.getByText("Complete your order")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send order on WhatsApp" })).toBeDisabled();
+  });
+
+  it("shows no card order button on the demo shop or without WhatsApp", () => {
+    const { unmount } = renderCard({ demoMode: true, whatsapp: null });
+    expect(screen.queryByRole("button", { name: "Order Chocolate cake on WhatsApp" })).not.toBeInTheDocument();
+    unmount();
+
+    renderCard({ whatsapp: null });
+    expect(screen.queryByRole("button", { name: "Order Chocolate cake on WhatsApp" })).not.toBeInTheDocument();
+  });
 });

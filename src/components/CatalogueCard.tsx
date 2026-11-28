@@ -34,7 +34,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // mistake the demo for a real shop. Live shops are unaffected.
   const demoAction = (
     <div className="space-y-2.5">
-      <p className="text-center text-sm leading-relaxed text-muted-foreground">This is a demo shop. On your own shop, this button opens WhatsApp with the order message ready.</p>
+      <p className="text-center text-sm leading-relaxed text-muted-foreground">This is a demo shop, so ordering is switched off here. Create your own shop to take orders on WhatsApp.</p>
       <Button asChild className="min-h-[52px] w-full rounded-full text-[17px] font-semibold"><a href="/auth">Create your own shop</a></Button>
     </div>
   );
@@ -60,8 +60,16 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
     <Button variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-page-btn hover:text-page-btn-fg active:scale-[0.99]" onClick={() => { setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
       {pinBody}
     </Button>
-    {/* No order button on the pin itself: tapping the pin opens the
-        details below, and ordering happens from there only. */}
+    {/* Per-card order button (phone-first): opens the same dialog
+        straight into the order form, so ordering never needs two
+        taps through the details first. Demo shops keep their
+        create-shop call to action inside the dialog instead, and
+        shops without a WhatsApp number show no button here. */}
+    {!demoMode && href && (
+      <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4">
+        <Button className="min-h-[44px] w-full touch-manipulation rounded-full bg-whatsapp text-sm font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" aria-label={`Order ${item.title} on WhatsApp`} onClick={() => { setOpen(true); setOrdering(true); onProductView?.(item.id); }}><MessageCircle />{"Order on WhatsApp"}</Button>
+      </div>
+    )}
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setOrdering(false); setSelectedOption(""); } }}>
       <DialogContent className="max-h-[90dvh] max-w-[calc(100vw-2rem)] gap-5 overflow-y-auto rounded-2xl sm:max-w-lg sm:rounded-2xl">
         <DialogHeader className="text-left"><DialogTitle className="break-words pr-8 text-left text-[22px] font-bold leading-tight tracking-tight">{item.title}</DialogTitle></DialogHeader>
@@ -75,7 +83,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
           ) : (
             <img src={photos[selected] || photos[0]} alt={item.title} onError={() => setDetailImgFailed(true)} className="aspect-[4/3] max-h-[46dvh] w-full rounded-xl bg-muted object-contain" />
           )}
-          {photos.length > 1 && <div className="flex gap-2">{photos.map((photo, i) => <Button key={photo} variant="outline" className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg p-0 ${selected === i ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} aria-label={`Show photo ${i + 1}`} onClick={() => { setSelected(i); setDetailImgFailed(false); }}><img src={photo} alt={`Photo ${i + 1}`} onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-full w-full object-cover" /></Button>)}</div>}
+          {photos.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1">{photos.map((photo, i) => <Button key={photo} variant="outline" className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg p-0 ${selected === i ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} aria-label={`Show photo ${i + 1}`} onClick={() => { setSelected(i); setDetailImgFailed(false); }}><img src={photo} alt={`Photo ${i + 1}`} onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-full w-full object-cover" /></Button>)}</div>}
         </div> : (
           <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xl bg-muted"><Icon className="h-12 w-12 text-muted-foreground" /></div>
         )}

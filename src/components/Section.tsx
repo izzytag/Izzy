@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export function Section({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
   return (
-    <section id={id} className={cn("scroll-mt-20 py-16 sm:py-24", className)}>
+    <section id={id} className={cn("scroll-mt-24 py-16 sm:py-24", className)}>
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">{children}</div>
     </section>
   );

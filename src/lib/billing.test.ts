@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PRO_PRICE_INR, PRO_PRICE_USD, proPriceLine, testingBanner, TESTING_FREE, effectiveIsPro, planDisplayState } from "./billing";
+import { PRO_PRICE_INR, PRO_PRICE_USD, proPriceLine, freePriceLine, testingBanner, TESTING_FREE, effectiveIsPro, planDisplayState } from "./billing";
 
 describe("izzy pricing (test phase)", () => {
   it("prices India at ₹99 and the rest of the world at $1", () => {
@@ -11,9 +11,15 @@ describe("izzy pricing (test phase)", () => {
     expect(proPriceLine("IN")).not.toContain("$");
     expect(proPriceLine("ROW")).toBe("$1/month");
     expect(proPriceLine("ROW")).not.toContain("₹");
-    expect(proPriceLine("loading")).toBe("Pro — monthly");
+    // Server render ("loading") shows the safe rest-of-world price —
+    // never a no-price placeholder.
+    expect(proPriceLine("loading")).toBe("$1/month");
     expect(proPriceLine("loading")).not.toContain("₹");
-    expect(proPriceLine("loading")).not.toContain("$1");
+  });
+  it("free price matches the region currency", () => {
+    expect(freePriceLine("IN")).toBe("₹0");
+    expect(freePriceLine("ROW")).toBe("$0");
+    expect(freePriceLine("loading")).toBe("$0");
   });
   it("testing banner is region-specific, never both prices", () => {
     expect(testingBanner("IN")).toContain("₹99");
