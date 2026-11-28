@@ -189,10 +189,15 @@ describe("fetchAiCatalogueGroups (mocked fetch, no network)", () => {
   });
 
   it("falls back on HTTP errors, bad JSON and network failures", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const httpError = vi.fn(async () => new Response("no", { status: 500 }));
     await expect(
       fetchAiCatalogueGroups({ apiKey: "k", images: [img(0)], existingTitles: [], fetchImpl: httpError }),
     ).resolves.toEqual({ ok: false, reason: "unavailable" });
+    // The failure is logged with its HTTP status so production logs
+    // show why a draft failed instead of swallowing it silently.
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("HTTP 500"));
+    errorSpy.mockRestore();
 
     const badJson = okFetch("this is not json");
     await expect(
