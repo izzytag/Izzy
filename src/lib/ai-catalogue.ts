@@ -188,7 +188,11 @@ export async function fetchAiCatalogueGroups(args: {
 
   const fetchImpl = args.fetchImpl ?? fetch;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), args.timeoutMs ?? 30_000);
+  // Multi-photo vision requests regularly take 30–60s; the old 30s
+  // cap aborted healthy calls right at the finish line (observed
+  // 31–32s failures in production logs, 2026-11-29). The hosting
+  // function's own limit is minutes, so 120s is safe headroom.
+  const timer = setTimeout(() => controller.abort(), args.timeoutMs ?? 120_000);
   try {
     const res = await fetchImpl(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
@@ -211,7 +215,14 @@ export async function fetchAiCatalogueGroups(args: {
         }),
       },
     );
-    if (!res.ok) return { ok: false, reason: "unavailable" };
+    if (!res.ok) {
+      // Log the status + Google's error message (never the key) so a
+      // failed draft is diagnosable from the server logs instead of
+      // being swallowed silently.
+      const detail = await res.text().catch(() => "");
+      console.error(`Gemini draft request failed: HTTP ${res.status} ${detail.slice(0, 300)}`);
+      return { ok: false, reason: "unavailable" };
+    }
     const body: unknown = await res.json().catch(() => null);
     const text = extractGeminiText(body);
     if (!text) return { ok: false, reason: "invalid" };

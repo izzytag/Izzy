@@ -26,12 +26,15 @@ import {
  * arbitrary addresses. Photos arrive already processed by the client
  * pipeline (JPEG, at most 1600px, under 2MB each). As many leading
  * photos as fit the total byte budget are sent in the one request —
- * comfortably under Gemini's 20MB inline limit once base64 inflation
- * is counted — and any photos beyond the budget stay in the seller's
- * pool for manual grouping instead of failing the whole draft.
+ * the budget counts RAW bytes, and base64 inflates them by a third,
+ * so 12MB raw stays near 16MB on the wire, comfortably under
+ * Gemini's 20MB request limit (the old 16MB raw budget could cross
+ * it and fail the whole draft) — and any photos beyond the budget
+ * stay in the seller's pool for manual grouping instead of failing
+ * the whole draft.
  */
 
-const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 12 * 1024 * 1024;
 
 function supabaseOrigin(): string | null {
   const raw = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
@@ -88,9 +91,11 @@ export const createAiCatalogueDraft = createServerFn({ method: "POST" })
     const origin = supabaseOrigin();
     if (!origin) return { ok: false, reason: "unavailable" };
 
+    // Fetch in parallel (order preserved) — fetching up to 20 photos
+    // one-by-one added seconds before the Gemini call even started.
+    const results = await Promise.all(data.photoUrls.map((url) => fetchPhoto(url, origin)));
     const fetched: AiImageInput[] = [];
-    for (const url of data.photoUrls) {
-      const img = await fetchPhoto(url, origin);
+    for (const img of results) {
       if (!img) return { ok: false, reason: "unavailable" };
       fetched.push(img);
     }
