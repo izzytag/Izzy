@@ -38,6 +38,32 @@ export type AiCatalogueResult =
 
 export type AiImageInput = { mimeType: string; base64: string };
 
+/** Decoded byte length of base64 data. */
+export function base64ByteLength(base64: string): number {
+  return Math.floor((base64.length * 3) / 4);
+}
+
+/**
+ * The leading photos (in order) whose combined size fits the byte
+ * budget. Photos beyond the budget are not sent to AI — they stay in
+ * the seller's pool for manual grouping, and because the kept photos
+ * are a strict prefix, the indexes in the AI reply still line up
+ * with the seller's photo list. The first photo is always included
+ * when there is one: every photo is already capped well under the
+ * budget by the per-photo size limit.
+ */
+export function fitImagesToBudget(images: AiImageInput[], maxTotalBytes: number): AiImageInput[] {
+  const fitted: AiImageInput[] = [];
+  let totalBytes = 0;
+  for (const img of images) {
+    const bytes = base64ByteLength(img.base64);
+    if (fitted.length > 0 && totalBytes + bytes > maxTotalBytes) break;
+    totalBytes += bytes;
+    fitted.push(img);
+  }
+  return fitted;
+}
+
 /**
  * The instruction sent with the photos. The seller's existing product
  * names are included as style examples so suggestions match how this
