@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ShoppingBag, Search } from "lucide-react";
+import { ShoppingBag, Search, Images } from "lucide-react";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy } from "@dnd-kit/sortable";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DashboardLinkItem, reorderSubset, type LinkRow } from "@/components/DashboardLinkItem";
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
+import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
 import { hasOptionFields, isMissingOptionColumnError, withoutOptionFields } from "@/lib/product-categories";
 
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -36,7 +37,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/products")({
  * Save is tapped there. New items start as drafts (switched off),
  * photos are processed on upload, ordering is drag-and-drop, and
  * the free-plan item limit counts product rows only (legacy link
- * rows are never shown here).
+ * rows are never shown here). "Upload photos in bulk" opens the
+ * bulk catalogue pop-up (manual grouping or an AI draft, reviewed
+ * one product at a time); its in-progress work survives closing
+ * and reopening the pop-up.
  */
 function ProductsPage() {
   const region = useRegion();
@@ -45,6 +49,7 @@ function ProductsPage() {
   const qc = useQueryClient();
   const p = acc.profile;
   const [popup, setPopup] = useState<{ mode: "new" } | { mode: "edit"; link: LinkRow } | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "live" | "drafts">("all");
 
@@ -149,6 +154,7 @@ function ProductsPage() {
 
       <section className="rounded-xl border bg-card p-5 sm:p-6">
         <Button onClick={openAdd} className="min-h-[52px] w-full text-base font-semibold"><ShoppingBag className="h-4 w-4" /> Add product</Button>
+        <Button variant="outline" onClick={() => setBulkOpen(true)} aria-haspopup="dialog" className="mt-3 min-h-[52px] w-full text-base font-semibold"><Images className="h-4 w-4" /> Upload photos in bulk</Button>
         {!p.whatsapp && storeRows.some((l) => l.enabled) && (
           <p className="mt-3 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground">
             Add your WhatsApp number in <Link to="/dashboard/store" className="font-semibold underline">My Shop</Link>, so visitors can order on WhatsApp.
@@ -224,6 +230,20 @@ function ProductsPage() {
         onSaveNew={(data) => void createProduct(data)}
         onSaveEdit={(id, data) => void updateLink(id, data)}
         onDelete={(id) => void deleteLink(id)}
+      />
+      <BulkCataloguePopup
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        userId={acc.user.id}
+        existingItemCount={itemCount}
+        totalLinksCount={links.length}
+        isPro={acc.isPro}
+        existingTitles={storeRows.map((l) => l.title).slice(0, 10)}
+        onPublished={() => {
+          setQuery("");
+          setStatusFilter("all");
+          void qc.invalidateQueries({ queryKey: linksQuery(acc.user.id).queryKey });
+        }}
       />
     </div>
   );

@@ -1,0 +1,102 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { CATALOGUE_IMAGE_BYTES } from "@/lib/catalogue";
+import {
+  AI_MAX_PHOTOS,
+  fetchAiCatalogueGroups,
+  type AiCatalogueResult,
+  type AiImageInput,
+} from "@/lib/ai-catalogue";
+
+/**
+ * AI catalogue draft (server function).
+ *
+ * The browser sends the signed URLs of photos it already uploaded to
+ * the `catalogue` bucket plus up to 10 existing product names (style
+ * examples). The server fetches those photos, sends them in ONE
+ * Gemini request, and returns draft groups (name, category,
+ * description — never a price). GEMINI_API_KEY is read from the
+ * server environment only; it is never sent to the browser and never
+ * committed. Until the key is set in Vercel, this returns
+ * `not_configured` and the UI falls back to manual grouping.
+ *
+ * Photo URLs are accepted only when their origin matches this
+ * project's Supabase origin, so the server can never be pointed at
+ * arbitrary addresses. Photos arrive already processed by the client
+ * pipeline (JPEG, at most 1600px, under 2MB each); total inline data
+ * is capped well under Gemini's 20MB request limit.
+ */
+
+const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
+
+function supabaseOrigin(): string | null {
+  const raw = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPhoto(url: string, origin: string): Promise<AiImageInput | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== origin) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > CATALOGUE_IMAGE_BYTES) return null;
+    return { mimeType: "image/jpeg", base64: buf.toString("base64") };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const createAiCatalogueDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { photoUrls?: string[]; existingTitles?: string[] }) => ({
+    photoUrls: Array.isArray(d?.photoUrls)
+      ? d.photoUrls.filter((u): u is string => typeof u === "string").slice(0, AI_MAX_PHOTOS)
+      : [],
+    existingTitles: Array.isArray(d?.existingTitles)
+      ? d.existingTitles
+          .filter((t): t is string => typeof t === "string")
+          .map((t) => t.trim().slice(0, 80))
+          .filter(Boolean)
+          .slice(0, 10)
+      : [],
+  }))
+  .handler(async ({ data }): Promise<AiCatalogueResult> => {
+    const apiKey = process.env["GEMINI_API_KEY"];
+    if (!apiKey) return { ok: false, reason: "not_configured" };
+    if (data.photoUrls.length === 0) return { ok: false, reason: "invalid" };
+
+    const origin = supabaseOrigin();
+    if (!origin) return { ok: false, reason: "unavailable" };
+
+    const images: AiImageInput[] = [];
+    let totalBytes = 0;
+    for (const url of data.photoUrls) {
+      const img = await fetchPhoto(url, origin);
+      if (!img) return { ok: false, reason: "unavailable" };
+      totalBytes += Math.floor((img.base64.length * 3) / 4);
+      if (totalBytes > MAX_TOTAL_BYTES) return { ok: false, reason: "unavailable" };
+      images.push(img);
+    }
+
+    return fetchAiCatalogueGroups({
+      apiKey,
+      images,
+      existingTitles: data.existingTitles,
+    });
+  });
