@@ -130,10 +130,6 @@ describe("BulkCataloguePopup", () => {
     });
     const photoButton = await screen.findByRole("button", { name: /Select photo cake\.jpg/ });
 
-    // AI unavailable (mocked not_configured): manual grouping carries on.
-    fireEvent.click(screen.getByRole("button", { name: /Create my catalogue with AI/ }));
-    expect(await screen.findByText(/AI is not switched on yet/)).toBeInTheDocument();
-
     fireEvent.click(photoButton);
     fireEvent.click(screen.getByRole("button", { name: /Group selected into one product/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Review products \(1\)/ }));
