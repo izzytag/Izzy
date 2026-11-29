@@ -19,7 +19,7 @@ function PrivacyPage() {
       <div className="bg-hero"><SiteHeader /></div>
       <main className="mx-auto max-w-2xl px-5 py-12">
         <h1 className="text-3xl font-extrabold">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: October 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: November 2026</p>
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-muted-foreground">
           <section>
             <h2 className="text-lg font-bold text-foreground">What we collect</h2>
@@ -32,6 +32,10 @@ function PrivacyPage() {
           <section>
             <h2 className="text-lg font-bold text-foreground">Payments</h2>
             <p className="mt-2">Pro subscriptions are processed by Razorpay. We never see or store your card or UPI credentials.</p>
+          </section>
+          <section>
+            <h2 className="text-lg font-bold text-foreground">Website analytics</h2>
+            <p className="mt-2">We use Google Analytics to understand how visitors use izzytag.shop: which pages are viewed, what type of device is used, approximate location at city level, and where visitors arrived from. Google Analytics uses cookies. Analytics cookies stay off unless you accept them in the banner shown on the site; you can decline and still use everything. We do not send your email address, phone number or WhatsApp number to Google Analytics.</p>
           </section>
           <section>
             <h2 className="text-lg font-bold text-foreground">Your choices</h2>
