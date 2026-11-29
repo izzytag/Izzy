@@ -108,7 +108,7 @@ describe("Mobile shop fixes", () => {
     expect(screen.queryByText(/See details/)).toBeNull();
   });
 
-  it("pins the product dialog actions to the bottom of the dialog", () => {
+  it("pins the product view actions to the bottom of the full-screen view", () => {
     render(<CatalogueCard item={ITEM} whatsapp={SHOP.whatsapp} shopName="Test Shop" pageUrl="/testshop" />);
 
     fireEvent.click(screen.getByRole("button", { name: "View Chocolate cake" }));
@@ -118,7 +118,8 @@ describe("Mobile shop fixes", () => {
     const actionBlock = order.closest("div.sticky");
 
     expect(actionBlock?.classList.contains("bottom-0")).toBe(true);
-    expect(within(actionBlock as HTMLElement).getByRole("button", { name: "Close" })).toBeInTheDocument();
+    // The full-screen view closes from the back button at the top.
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 
   it("labels the floating WhatsApp button while keeping its size and colour", () => {

@@ -116,7 +116,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // In the compact dashboard preview the frame is only 300px
           // wide, so it always stays 2 columns like a real phone;
           // the live page widens to 3/4 columns on bigger screens.
-          <div className={`mt-8 w-full columns-2 gap-4 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
+          <div className={`mt-8 w-full columns-2 gap-3 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
             {items.map((l) => (
               <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} />
             ))}
