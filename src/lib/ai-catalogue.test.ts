@@ -212,6 +212,34 @@ describe("fetchAiCatalogueGroups (mocked fetch, no network)", () => {
     ).resolves.toEqual({ ok: false, reason: "unavailable" });
   });
 
+  it("falls back to the second pinned model when the first is busy (HTTP 503)", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async (url: string) => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response("high demand", { status: 503 });
+      }
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: GOOD_JSON }] } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    const result = await fetchAiCatalogueGroups({
+      apiKey: "k",
+      images: [img(0), img(1), img(2)],
+      existingTitles: [],
+      fetchImpl,
+    });
+    expect(result.ok).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const urls = fetchImpl.mock.calls.map((c) => String(c[0]));
+    expect(urls[0]).toContain("gemini-2.5-flash");
+    expect(urls[1]).toContain("gemini-2.0-flash");
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("HTTP 503"));
+    errorSpy.mockRestore();
+  });
+
   it("rejects empty and oversized photo batches before calling fetch", async () => {
     const fetchImpl = okFetch(GOOD_JSON);
     await expect(

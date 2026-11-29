@@ -16,8 +16,17 @@ import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
  *   honest message instead of breaking the bulk flow.
  */
 
-/** One-line changeable model name (Gemini Flash latest alias). */
-export const GEMINI_MODEL = "gemini-flash-latest";
+/**
+ * Pinned Gemini models, tried in order. The "gemini-flash-latest"
+ * alias tracks the newest Flash model — exactly the one under peak
+ * demand (production saw HTTP 503 "high demand" and >120s hangs on
+ * 2026-11-29). Pinned stable models have separate capacity, and the
+ * second entry is the fallback when the first is busy or missing.
+ */
+export const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"] as const;
+
+/** HTTP statuses worth retrying on the next model (busy / missing). */
+const GEMINI_RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 
 export const AI_MAX_PHOTOS = 20;
 export const AI_TITLE_MAX = 80;
@@ -187,51 +196,66 @@ export async function fetchAiCatalogueGroups(args: {
   if (images.length === 0 || images.length > AI_MAX_PHOTOS) return { ok: false, reason: "invalid" };
 
   const fetchImpl = args.fetchImpl ?? fetch;
-  const controller = new AbortController();
-  // Multi-photo vision requests regularly take 30–60s; the old 30s
-  // cap aborted healthy calls right at the finish line (observed
-  // 31–32s failures in production logs, 2026-11-29). The hosting
-  // function's own limit is minutes, so 120s is safe headroom.
-  const timer = setTimeout(() => controller.abort(), args.timeoutMs ?? 120_000);
-  try {
-    const res = await fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+  // Multi-photo vision requests regularly take 30–60s, so each model
+  // attempt gets 60s. If a model is overloaded (HTTP 503 "high
+  // demand", seen in production 2026-11-29) or never answers, the
+  // next pinned model is tried instead of failing the whole draft.
+  const timeoutMs = args.timeoutMs ?? 60_000;
+  const requestBody = JSON.stringify({
+    contents: [
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: buildAiPrompt(images.length, existingTitles) },
-                ...images.map((img) => ({
-                  inlineData: { mimeType: img.mimeType, data: img.base64 },
-                })),
-              ],
-            },
-          ],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
-        }),
+        parts: [
+          { text: buildAiPrompt(images.length, existingTitles) },
+          ...images.map((img) => ({
+            inlineData: { mimeType: img.mimeType, data: img.base64 },
+          })),
+        ],
       },
-    );
-    if (!res.ok) {
-      // Log the status + Google's error message (never the key) so a
-      // failed draft is diagnosable from the server logs instead of
-      // being swallowed silently.
-      const detail = await res.text().catch(() => "");
-      console.error(`Gemini draft request failed: HTTP ${res.status} ${detail.slice(0, 300)}`);
-      return { ok: false, reason: "unavailable" };
+    ],
+    generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+  });
+
+  for (const model of GEMINI_MODELS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          signal: controller.signal,
+          body: requestBody,
+        },
+      );
+      if (!res.ok) {
+        // Log the model, status + Google's error message (never the
+        // key) so a failed draft is diagnosable from the server logs
+        // instead of being swallowed silently.
+        const detail = await res.text().catch(() => "");
+        console.error(
+          `Gemini draft request failed (${model}): HTTP ${res.status} ${detail.slice(0, 300)}`,
+        );
+        if (!GEMINI_RETRYABLE_STATUSES.has(res.status)) {
+          return { ok: false, reason: "unavailable" };
+        }
+        continue;
+      }
+      const body: unknown = await res.json().catch(() => null);
+      const text = extractGeminiText(body);
+      if (!text) return { ok: false, reason: "invalid" };
+      const groups = parseAiCatalogueResponse(text, images.length);
+      if (!groups) return { ok: false, reason: "invalid" };
+      return { ok: true, groups };
+    } catch (err) {
+      // Timeout (our abort) or network failure — log it too, then
+      // fall through to the next model.
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`Gemini draft request failed (${model}): ${message}`);
+      continue;
+    } finally {
+      clearTimeout(timer);
     }
-    const body: unknown = await res.json().catch(() => null);
-    const text = extractGeminiText(body);
-    if (!text) return { ok: false, reason: "invalid" };
-    const groups = parseAiCatalogueResponse(text, images.length);
-    if (!groups) return { ok: false, reason: "invalid" };
-    return { ok: true, groups };
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  } finally {
-    clearTimeout(timer);
   }
+  return { ok: false, reason: "unavailable" };
 }
