@@ -1,120 +1,232 @@
-import { useState } from "react";
-import { MessageCircle, ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { waCardLink } from "@/lib/themes";
 import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, interactive = true }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, interactive = true, open: openProp, onOpenChange, siblings, onNavigate }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
-  /** Dashboard preview frames are static illustrations: pins do not open the full-screen product dialog (which would zoom over the dashboard and hide its bottom navigation). Live shops keep the dialog + order form exactly as before. */
+  /** Dashboard preview frames are static illustrations: pins do not open the full-screen product view (which would cover the dashboard and hide its bottom navigation). Live shops keep the full-screen view + order form. */
   interactive?: boolean;
+  /** Controlled open state (the shop page lifts it so buyers can move between products inside the full-screen view). Uncontrolled when omitted. */
+  open?: boolean;
+  onOpenChange?: (id: string | null) => void;
+  /** All shop products in display order, for prev/next + "More from this shop" inside the full-screen view. */
+  siblings?: CatalogueItem[];
+  onNavigate?: (item: CatalogueItem) => void;
 }) {
   const [selected, setSelected] = useState(0);
   const [pinImgFailed, setPinImgFailed] = useState(false);
-  const [detailImgFailed, setDetailImgFailed] = useState(false);
+  const [pinLoaded, setPinLoaded] = useState(false);
+  const [failedPhotos, setFailedPhotos] = useState<ReadonlySet<number>>(new Set());
   const photos = item.image_urls ?? [];
   const Icon = ShoppingBag;
   const href = whatsapp && /\d{6,}/.test(whatsapp.replace(/\D/g, "")) ? waCardLink(whatsapp, item.kind ?? "product", item.title, `${pageUrl}#item-${item.id}`, { price: item.price, shopName }) : null;
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
+  const setOpen = (v: boolean) => {
+    if (openProp === undefined) setInternalOpen(v);
+    onOpenChange?.(v ? item.id : null);
+  };
   const [selectedOption, setSelectedOption] = useState<string>("");
   const productOptions = (item.options ?? []).filter((o) => o.trim());
   const optionLabel = item.option_label?.trim() || "Option";
   // Ordering happens in two steps: the buyer first completes the
   // short order form (quantity, date, pickup/delivery, note), and
   // only then does WhatsApp open — with the complete order message.
-  // The form is cleared whenever the dialog closes, so reopening a
+  // The form is cleared whenever the view closes, so reopening a
   // product always starts from the product details.
   const [ordering, setOrdering] = useState(false);
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const pinRef = useRef<HTMLButtonElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    setOrdering(false);
+    setSelectedOption("");
+  };
+
+  // Full-screen product view: lock the page scroll behind it, close
+  // on Escape, move focus to the back button on open and back to
+  // the pin on close.
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKey);
+    backRef.current?.focus();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+      pinRef.current?.focus();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const onGalleryScroll = () => {
+    const el = galleryRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    setSelected(Math.min(Math.max(idx, 0), photos.length - 1));
+  };
+
+  const siblingIndex = siblings ? siblings.findIndex((s) => s.id === item.id) : -1;
+  const prevItem = siblingIndex > 0 ? siblings?.[siblingIndex - 1] : undefined;
+  const nextItem = siblingIndex >= 0 && siblings && siblingIndex < siblings.length - 1 ? siblings[siblingIndex + 1] : undefined;
+  const moreItems = (siblings ?? []).filter((s) => s.id !== item.id);
+
   // Demo mode (the /demo example shop): there is no seller and no
   // WhatsApp number, so the order action is replaced by a signup
   // call to action — a visitor can never message a wrong number or
   // mistake the demo for a real shop. Live shops are unaffected.
   const demoAction = (
     <div className="space-y-2.5">
-      <p className="text-center text-sm leading-relaxed text-muted-foreground">This is a demo shop. On your own shop, this button opens WhatsApp with the order message ready.</p>
+      <p className="text-center text-sm leading-relaxed text-page-muted">This is a demo shop. On your own shop, this button opens WhatsApp with the order message ready.</p>
       <Button asChild className="min-h-[52px] w-full rounded-full text-[17px] font-semibold"><a href="/auth">Create your own shop</a></Button>
     </div>
   );
-  // The dialog renders in a portal outside the `.theme-*` wrapper, so
-  // it must use the app-level tokens (defined on :root) — the
-  // page-* theme variables do not resolve there. WhatsApp green is
-  // the designated colour for WhatsApp actions. The order button
-  // opens the order form instead of WhatsApp directly; the form's
-  // send button is what opens WhatsApp (and records the click).
+  // The full-screen view renders inside the `.theme-*` wrapper (not
+  // a portal), so it uses the seller's page-* theme colours.
+  // WhatsApp green is the designated colour for WhatsApp actions.
+  // The order button opens the order form instead of WhatsApp
+  // directly; the form's send button is what opens WhatsApp (and
+  // records the click).
   const action = demoMode ? demoAction : href ? <Button className="min-h-[52px] w-full rounded-full bg-whatsapp text-[17px] font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" onClick={() => setOrdering(true)}><MessageCircle />{"Order on WhatsApp"}</Button> : null;
+  // Pinterest-style pin: the photo is the card — rounded corners,
+  // no box or border — with the title and price written below it
+  // on the shop background. The photo fades in over a placeholder
+  // colour while it loads.
   const pinBody = (<>
-      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] bg-page-bg"><img src={photos[0]} alt={item.title} loading="lazy" decoding="async" onError={() => setPinImgFailed(true)} className="h-auto max-h-[480px] w-full bg-page-bg object-cover" /></div> : <div className="flex aspect-[4/5] items-center justify-center bg-page-bg"><Icon className="h-12 w-12 text-page-muted" /></div>}
-      <div className="space-y-1 p-3.5 sm:p-4">
-        <h3 className="break-words text-[15px] font-semibold leading-snug">{item.title}</h3>
-        {item.price && <p className="break-words text-[17px] font-bold tracking-tight">{item.price}</p>}
-        {item.description && <p className="line-clamp-2 break-words pt-0.5 text-sm font-normal leading-relaxed text-page-card-muted">{item.description}</p>}
+      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading="lazy" decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
+      <div className="space-y-0.5 px-1 pt-2.5">
+        <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
+        {item.price && <p className="break-words text-base font-bold tracking-tight text-page-fg">{item.price}</p>}
       </div>
     </>);
   if (!interactive) {
-    return <article id={`item-${item.id}`} className="mb-4 break-inside-avoid overflow-hidden rounded-[24px] border border-page-border bg-page-btn text-page-btn-fg shadow-pin">{pinBody}</article>;
+    return <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">{pinBody}</article>;
   }
-  return <article id={`item-${item.id}`} className="mb-4 break-inside-avoid overflow-hidden rounded-[24px] border border-page-border bg-page-btn text-page-btn-fg shadow-pin">
-    <Button variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-page-btn hover:text-page-btn-fg active:scale-[0.99]" onClick={() => { setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
+  return <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">
+    <Button ref={pinRef} variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-transparent hover:text-page-fg active:scale-[0.99]" onClick={() => { setSelected(0); setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
       {pinBody}
     </Button>
     {/* No order button on the pin itself: tapping the pin opens the
-        details below, and ordering happens from there only. */}
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setOrdering(false); setSelectedOption(""); } }}>
-      <DialogContent className="max-h-[90dvh] max-w-[calc(100vw-2rem)] gap-5 overflow-y-auto rounded-2xl sm:max-w-lg sm:rounded-2xl">
-        <DialogHeader className="text-left"><DialogTitle className="break-words pr-8 text-left text-[22px] font-bold leading-tight tracking-tight">{item.title}</DialogTitle></DialogHeader>
-        {ordering && !demoMode && href ? (
-          <OrderForm item={item} whatsapp={whatsapp ?? ""} shopName={shopName} pageUrl={pageUrl} onLinkClick={onLinkClick} onBack={() => setOrdering(false)} selectedOption={selectedOption} onSelectedOption={setSelectedOption} />
-        ) : (
-          <>
-        {photos.length > 0 ? <div className="space-y-2.5">
-          {detailImgFailed ? (
-            <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xl bg-muted"><Icon className="h-12 w-12 text-muted-foreground" /></div>
-          ) : (
-            <img src={photos[selected] || photos[0]} alt={item.title} onError={() => setDetailImgFailed(true)} className="aspect-[4/3] max-h-[46dvh] w-full rounded-xl bg-muted object-contain" />
-          )}
-          {photos.length > 1 && <div className="flex gap-2">{photos.map((photo, i) => <Button key={photo} variant="outline" className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg p-0 ${selected === i ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`} aria-label={`Show photo ${i + 1}`} onClick={() => { setSelected(i); setDetailImgFailed(false); }}><img src={photo} alt={`Photo ${i + 1}`} onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-full w-full object-cover" /></Button>)}</div>}
-        </div> : (
-          <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xl bg-muted"><Icon className="h-12 w-12 text-muted-foreground" /></div>
-        )}
-        <div className="space-y-2">
-          {item.category && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{item.category}</p>}
-          {item.price && <p className="break-words text-[22px] font-bold tracking-tight">{item.price}</p>}
-          {item.description && <p className="whitespace-pre-wrap break-words text-pretty text-base leading-relaxed">{item.description}</p>}
+        full-screen product view, and ordering happens from there. */}
+    {open && (
+      <div role="dialog" aria-modal="true" aria-label={item.title} className="fixed inset-0 z-50 flex animate-in fade-in-0 zoom-in-95 flex-col bg-page-bg text-page-fg duration-200">
+        <div className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <button ref={backRef} type="button" aria-label="Close" onClick={() => (ordering ? setOrdering(false) : close())} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm transition active:scale-95">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <p className="min-w-0 flex-1 truncate text-base font-semibold">{item.title}</p>
         </div>
-        {productOptions.length > 0 && !demoMode && (
-          <div className="space-y-2">
-            <span className="block text-sm font-semibold">{optionLabel}</span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={optionLabel}>
-              {productOptions.map((choice) => (
-                <button key={choice} type="button" aria-pressed={selectedOption === choice} onClick={() => setSelectedOption(choice)}
-                  className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${selectedOption === choice ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground"}`}>
-                  {choice}
-                </button>
-              ))}
+        <div className="flex-1 overflow-y-auto">
+          {ordering && !demoMode && href ? (
+            <div className="mx-auto w-full max-w-lg px-4 pb-8 pt-2">
+              <div className="rounded-2xl bg-background p-4 text-foreground shadow-sm">
+                <OrderForm item={item} whatsapp={whatsapp ?? ""} shopName={shopName} pageUrl={pageUrl} onLinkClick={onLinkClick} onBack={() => setOrdering(false)} selectedOption={selectedOption} onSelectedOption={setSelectedOption} />
+              </div>
+            </div>
+          ) : (
+            <>
+              {photos.length > 0 ? (
+                <div className="relative">
+                  <div ref={galleryRef} onScroll={onGalleryScroll} className="flex snap-x snap-mandatory overflow-x-auto">
+                    {photos.map((photo, i) => (
+                      <div key={photo} className="w-full shrink-0 snap-center">
+                        {failedPhotos.has(i) ? (
+                          <div className="flex h-[62dvh] w-full items-center justify-center bg-page-btn"><Icon className="h-14 w-14 text-page-muted" /></div>
+                        ) : (
+                          <img src={photo} alt={i === 0 ? item.title : `Photo ${i + 1}`} onError={() => setFailedPhotos((s) => new Set(s).add(i))} className="h-[62dvh] w-full bg-page-btn object-contain" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {prevItem && onNavigate && (
+                    <button type="button" aria-label="Previous product" onClick={() => onNavigate(prevItem)} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-page-border bg-page-btn/90 text-page-btn-fg shadow-sm transition active:scale-95">
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                  )}
+                  {nextItem && onNavigate && (
+                    <button type="button" aria-label="Next product" onClick={() => onNavigate(nextItem)} className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-page-border bg-page-btn/90 text-page-btn-fg shadow-sm transition active:scale-95">
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                  )}
+                  {photos.length > 1 && (
+                    <div className="flex justify-center gap-1.5 pt-3" aria-hidden="true">
+                      {photos.map((photo, i) => <span key={photo} className={`h-2 w-2 rounded-full ${selected === i ? "bg-page-fg" : "bg-page-muted/50"}`} />)}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex h-[40dvh] w-full items-center justify-center bg-page-btn"><Icon className="h-14 w-14 text-page-muted" /></div>
+              )}
+              <div className="mx-auto w-full max-w-lg space-y-3 px-5 pb-6 pt-5">
+                {item.category && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-page-muted">{item.category}</p>}
+                <h2 className="break-words text-2xl font-bold leading-tight tracking-tight">{item.title}</h2>
+                {item.price && <p className="break-words text-2xl font-bold tracking-tight">{item.price}</p>}
+                {item.description && <p className="whitespace-pre-wrap break-words text-pretty text-base leading-relaxed">{item.description}</p>}
+                {productOptions.length > 0 && !demoMode && (
+                  <div className="space-y-2 pt-1">
+                    <span className="block text-sm font-semibold">{optionLabel}</span>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label={optionLabel}>
+                      {productOptions.map((choice) => (
+                        <button key={choice} type="button" aria-pressed={selectedOption === choice} onClick={() => setSelectedOption(choice)}
+                          className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${selectedOption === choice ? "border-page-fg bg-page-fg text-page-bg" : "border-page-border bg-page-btn text-page-btn-fg"}`}>
+                          {choice}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {moreItems.length > 0 && onNavigate && (
+                <div className="mx-auto w-full max-w-lg px-5 pb-8">
+                  <h3 className="pb-3 text-base font-semibold">More from this shop</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    {moreItems.map((s) => (
+                      <button key={s.id} type="button" onClick={() => onNavigate(s)} aria-label={`View ${s.title}`} className="text-left transition active:scale-[0.99]">
+                        {s.image_urls?.[0] ? (
+                          <img src={s.image_urls[0]} alt={s.title} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-2xl bg-page-btn object-cover" />
+                        ) : (
+                          <div className="flex aspect-[4/5] w-full items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-10 w-10 text-page-muted" /></div>
+                        )}
+                        <span className="block px-1 pt-2">
+                          <span className="block break-words text-[15px] font-semibold leading-snug">{s.title}</span>
+                          {s.price && <span className="block break-words text-base font-bold tracking-tight">{s.price}</span>}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {/* The action bar sticks to the bottom of the full-screen
+            view, so ordering never requires scrolling past a long
+            description or photo list. Its bottom padding respects
+            the phone's safe area. While the order form is open the
+            form carries its own send/back actions, so this bar is
+            hidden. */}
+        {!(ordering && !demoMode && href) && (
+          <div className="sticky bottom-0 z-10 border-t border-page-border bg-page-bg px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+            <div className="mx-auto w-full max-w-lg">
+              {action ?? (
+                <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-page-btn px-4 py-3 text-center text-sm leading-relaxed text-page-card-muted">
+                  This shop hasn&apos;t added WhatsApp ordering yet.
+                </p>
+              )}
             </div>
           </div>
         )}
-        {/* The action block sticks to the bottom of the scrolling
-            dialog, so ordering never requires scrolling past a long
-            description or photo list. It bleeds to the dialog edges
-            with a solid background and top border, and its bottom
-            padding respects the phone's safe area. While the order
-            form is open the form carries its own send/back actions,
-            so this block is hidden. */}
-        <div className="sticky bottom-0 z-10 -mx-6 flex flex-col gap-2 border-t border-border bg-background px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-          {action ?? (
-            <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-muted px-4 py-3 text-center text-sm leading-relaxed text-muted-foreground">
-              This shop hasn&apos;t added WhatsApp ordering yet.
-            </p>
-          )}
-          <Button variant="outline" className="min-h-[52px] w-full rounded-full text-base" onClick={() => setOpen(false)}>Close</Button>
-        </div>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    )}
   </article>;
 }

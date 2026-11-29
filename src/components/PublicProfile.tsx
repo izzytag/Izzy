@@ -34,6 +34,10 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
 }) {
   const [showUpi, setShowUpi] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  // Which product's full-screen view is open (lifted here so buyers
+  // can move between products inside the view without returning
+  // to the grid).
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const name = data.display_name || data.username || "";
@@ -116,9 +120,9 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // In the compact dashboard preview the frame is only 300px
           // wide, so it always stays 2 columns like a real phone;
           // the live page widens to 3/4 columns on bigger screens.
-          <div className={`mt-8 w-full columns-2 gap-4 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
+          <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
             {items.map((l) => (
-              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} />
+              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={items} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} />
             ))}
           </div>
         )}
