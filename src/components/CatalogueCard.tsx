@@ -103,7 +103,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // on the shop background. The photo fades in over a placeholder
   // colour while it loads.
   const pinBody = (<>
-      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img src={photos[0]} alt={item.title} loading="lazy" decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
+      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading="lazy" decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
       <div className="space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
         {item.price && <p className="break-words text-base font-bold tracking-tight text-page-fg">{item.price}</p>}
