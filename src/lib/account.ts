@@ -24,7 +24,10 @@ export const linksQuery = (uid: string) =>
   queryOptions({
     queryKey: ["links", uid],
     queryFn: async () => {
-      const { data, error } = await supabase.from("links").select("*").eq("user_id", uid).order("position");
+      // Position decides the order; created_at breaks ties (older
+      // rows can share a position) so the list never jumps between
+      // loads. The public shop page uses the same ordering.
+      const { data, error } = await supabase.from("links").select("*").eq("user_id", uid).order("position").order("created_at");
       if (error) throw error;
       return data;
     },

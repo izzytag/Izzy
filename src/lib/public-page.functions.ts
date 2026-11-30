@@ -61,16 +61,19 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // full select first; on error retry without the option columns
     // and treat every product as having no option. A missing
     // optional column must never take a storefront down.
+    // Position decides the order; created_at breaks ties (older
+    // rows can share a position) so the shop page matches the
+    // dashboard order exactly.
     const fullLinks = await sb
       .from("links")
       .select("id, title, url, kind, price, description, image_urls, category, option_label, options")
-      .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position");
+      .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
     let links = fullLinks.data;
     if (fullLinks.error) {
       const bareLinks = await sb
         .from("links")
         .select("id, title, url, kind, price, description, image_urls, category")
-        .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position");
+        .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
       links = (bareLinks.data ?? []).map((l) => ({ ...l, option_label: null, options: [] as string[] }));
     }
     const { data: isPro } = await sb.rpc("is_pro", { _uid: profile.id });

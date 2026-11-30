@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ShoppingBag, Search, Images } from "lucide-react";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -17,6 +17,7 @@ import { DashboardLinkItem, reorderSubset, type LinkRow } from "@/components/Das
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
 import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
 import { hasOptionFields, isMissingOptionColumnError, withoutOptionFields } from "@/lib/product-categories";
+import { nextPosition, positionsToHeal } from "@/lib/product-order";
 
 import { DashboardLoading } from "@/components/DashboardLoading";
 
@@ -56,6 +57,23 @@ function ProductsPage() {
   const setLinks = (fn: (l: LinkRow[]) => LinkRow[]) => qc.setQueryData(linksQuery(acc.user.id).queryKey, (old) => fn(old ?? []));
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }));
 
+  // Self-heal: rows saved before the max+1 insert rule can share a
+  // position (or leave gaps after deletions), which made the
+  // listing look jumbled. Renumber to 0..n-1 in the current order
+  // and save quietly in the background — no message to the seller.
+  // Clean lists are left untouched, so this runs at most once per
+  // affected shop.
+  useEffect(() => {
+    const changed = positionsToHeal(links);
+    if (changed.length === 0) return;
+    const healed = new Map(changed.map((l) => [l.id, l.position]));
+    setLinks((l) => l.map((x) => (healed.has(x.id) ? { ...x, position: healed.get(x.id)! } : x)));
+    void Promise.all(changed.map((l) => supabase.from("links").update({ position: l.position }).eq("id", l.id)));
+    // setLinks is a stable wrapper over the query cache; re-running
+    // on every links change is the point (it no-ops once clean).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [links]);
+
   const storeRows = links.filter(isCatalogueProduct);
   const itemCount = storeRows.length;
   const liveCount = storeRows.filter((l) => l.enabled).length;
@@ -66,6 +84,9 @@ function ProductsPage() {
     (statusFilter === "all" || (statusFilter === "live" ? l.enabled : !l.enabled)) &&
     (!q || l.title.toLowerCase().includes(q)),
   );
+  // Each card shows its true shop order (1-based across ALL
+  // products), so searching or filtering never renumbers them.
+  const orderById = new Map(storeRows.map((l, i) => [l.id, i + 1]));
 
   function openAdd() {
     // The free-item limit is enforced by this UI check (the database
@@ -80,7 +101,7 @@ function ProductsPage() {
   async function createProduct(data: ProductFormData) {
     if (!canAddLink(itemCount, acc.isPro)) return void toast.error(`Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited.`);
     const { data: row, error } = await supabase.from("links").insert({
-      user_id: acc.user.id, kind: "product", title: data.title, url: "", position: links.length, enabled: false,
+      user_id: acc.user.id, kind: "product", title: data.title, url: "", position: nextPosition(links), enabled: false,
       price: data.price, description: data.description, image_urls: data.image_urls, category: data.category,
     }).select().single();
     if (error) {
@@ -204,7 +225,7 @@ function ProductsPage() {
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={visibleRows.map((l) => l.id)} strategy={rectSortingStrategy}>
             <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-              {visibleRows.map((l) => <DashboardLinkItem key={l.id} link={l} onUpdate={updateLink} onEdit={(link) => setPopup({ mode: "edit", link })} hasWhatsApp={Boolean(p.whatsapp)} />)}
+              {visibleRows.map((l) => <DashboardLinkItem key={l.id} link={l} orderNumber={orderById.get(l.id)} onUpdate={updateLink} onEdit={(link) => setPopup({ mode: "edit", link })} hasWhatsApp={Boolean(p.whatsapp)} />)}
             </ul>
           </SortableContext>
         </DndContext>
@@ -236,7 +257,7 @@ function ProductsPage() {
         onOpenChange={setBulkOpen}
         userId={acc.user.id}
         existingItemCount={itemCount}
-        totalLinksCount={links.length}
+        nextPosition={nextPosition(links)}
         isPro={acc.isPro}
         existingTitles={storeRows.map((l) => l.title).slice(0, 10)}
         onPublished={() => {
