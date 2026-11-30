@@ -11,10 +11,18 @@ import { getVisitorCountry } from "./geo.functions";
  */
 export type RegionState = Region | "loading";
 
-export function useRegion(): RegionState {
-  const [region, setRegion] = useState<RegionState>("loading");
+/**
+ * `initialRegion` comes from the server (geo header) when a route loader
+ * resolved it during SSR, so the server HTML already carries the real
+ * Pro price. When it is set, the client fallback is skipped — the
+ * server's country signal is authoritative. When it is null/undefined,
+ * behaviour is unchanged: "loading", then timezone, then server refine.
+ */
+export function useRegion(initialRegion?: Region | null): RegionState {
+  const [region, setRegion] = useState<RegionState>(initialRegion ?? "loading");
 
   useEffect(() => {
+    if (initialRegion != null) return;
     let cancelled = false;
     setRegion(browserRegionFallback());
     getVisitorCountry()
@@ -29,7 +37,7 @@ export function useRegion(): RegionState {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialRegion]);
 
   return region;
 }

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GuideArticle, GuideH2, GuideList, GuideP } from "@/components/GuideArticle";
+import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/free-online-catalogue-india")({
@@ -104,6 +104,13 @@ function FreeOnlineCatalogueIndia() {
         all themes and 30-day analytics. Until then, keep the five you have accurate and well photographed: a
         small catalogue that is always correct outsells a large one that is not.
       </GuideP>
+
+      <GuideRelated
+        links={[
+          { to: "/guides/how-to-sell-online-in-india", label: "How to Sell Online in India: A Simple Guide for Small Business Owners" },
+          { to: "/guides/sell-on-whatsapp", label: "How to sell on WhatsApp with a shop link" },
+        ]}
+      />
     </GuideArticle>
   );
 }

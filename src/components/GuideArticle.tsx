@@ -50,3 +50,62 @@ export function GuideList({ ordered, children }: { ordered?: boolean; children: 
   const cls = "mt-4 space-y-2 pl-6 text-lg leading-relaxed text-muted-foreground";
   return ordered ? <ol className={`list-decimal ${cls}`}>{children}</ol> : <ul className={`list-disc ${cls}`}>{children}</ul>;
 }
+
+/** Simple comparison table for guides. Scrolls sideways on phones. */
+export function GuideTable({ head, rows }: { head: string[]; rows: string[][] }) {
+  return (
+    <div className="mt-5 overflow-x-auto rounded-xl border border-border">
+      <table className="w-full min-w-[520px] border-collapse text-left text-base leading-relaxed">
+        <thead>
+          <tr className="bg-card">
+            {head.map((h) => (
+              <th key={h} scope="col" className="border-b border-border px-4 py-3 font-bold text-foreground">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]} className="border-b border-border last:border-b-0">
+              {row.map((cell, i) =>
+                i === 0 ? (
+                  <th key={cell} scope="row" className="px-4 py-3 font-semibold text-foreground">
+                    {cell}
+                  </th>
+                ) : (
+                  <td key={cell} className="px-4 py-3 text-muted-foreground">
+                    {cell}
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** End-of-guide links: two related guides plus pricing. */
+export function GuideRelated({ links }: { links: { to: string; label: string }[] }) {
+  return (
+    <>
+      <GuideH2>Keep reading</GuideH2>
+      <GuideList>
+        {links.map((l) => (
+          <li key={l.to}>
+            <Link to={l.to} className="font-semibold text-primary underline underline-offset-2">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+        <li>
+          <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
+            izzy pricing — free to start
+          </Link>
+        </li>
+      </GuideList>
+    </>
+  );
+}
