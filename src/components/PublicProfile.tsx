@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
 import { isCatalogueProduct } from "@/lib/catalogue";
-import { CatalogueCard } from "@/components/CatalogueCard";
+import { addToCart, cartStorageKey, parseCart, removeFromCart, serializeCart, setCartQuantity, type CartEntry } from "@/lib/cart";
+import { CatalogueCard, type CatalogueItem } from "@/components/CatalogueCard";
 import { ReportShopButton } from "@/components/ReportShopButton";
-import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
+import { CartButton, CartSheet } from "@/components/WhatsAppCart";
 
 const ICONS: Record<string, typeof Instagram> = { instagram: Instagram, youtube: Youtube, x: Twitter, linkedin: Linkedin, whatsapp: MessageCircle };
 
@@ -43,37 +44,90 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   const name = data.display_name || data.username || "";
   const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v));
   const items = data.links.filter(isCatalogueProduct);
+  // Buyer cart: live storefronts and demo shops only — compact
+  // dashboard previews are static illustrations and get no cart.
+  // Saved on the buyer's phone per shop; restored lines drop
+  // products that no longer exist and take current prices.
+  const cartEnabled = !compact && !!data.username;
+  const [cart, setCart] = useState<CartEntry[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const cartLoaded = useRef(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  useEffect(() => {
+    cartLoaded.current = false;
+    if (!cartEnabled || !data.username) return;
+    try {
+      setCart(parseCart(window.localStorage.getItem(cartStorageKey(data.username)), itemsRef.current));
+    } catch {
+      setCart([]);
+    }
+    cartLoaded.current = true;
+  }, [cartEnabled, data.username]);
+  useEffect(() => {
+    if (!cartEnabled || !data.username || !cartLoaded.current) return;
+    try {
+      window.localStorage.setItem(cartStorageKey(data.username), serializeCart(cart));
+    } catch {
+      // Storage full or blocked: the cart still works for this visit.
+    }
+  }, [cart, cartEnabled, data.username]);
+  const handleAddToCart = (item: CatalogueItem, option: string, quantity: number) => {
+    setCart((prev) => addToCart(prev, item, item.option_label?.trim() || "Option", option, quantity));
+  };
   const btn = "flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-page-border bg-page-btn px-5 py-3.5 text-center text-base font-semibold text-page-btn-fg shadow-sm transition hover:-translate-y-0.5 hover:shadow-pin active:scale-[0.98]";
 
   return (
     <div className={`theme-${theme} bg-page-bg text-page-fg ${compact ? "min-h-full" : "min-h-screen"}`}>
-      {/* Non-compact pages leave room at the bottom so the fixed
-          WhatsApp button never covers the footer on small screens. */}
-      <div className={`mx-auto flex w-full max-w-5xl flex-col px-4 ${compact ? "py-8" : "pt-10 pb-28 sm:px-5"}`}>
-        {/* Store header: logo beside the store name, at the top.
-            No @username here — the username stays in the URL only.
-            On phones the identity is centered (logo above the name)
-            so nothing crowds the name; the horizontal layout returns
-            on wider screens. Compact mode (the narrow preview/mockup
-            frames) always uses the centered layout — viewport
-            breakpoints can't be trusted there, since the frame is
-            narrow even on a desktop-width viewport. */}
-        <div className={compact ? "flex w-full flex-col items-center gap-3 text-center" : "flex w-full flex-col items-center gap-3 text-center sm:flex-row sm:items-start sm:gap-5 sm:text-left"}>
-          {data.avatar_url && !avatarFailed ? (
-            <img src={data.avatar_url} alt={name} onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70 sm:h-20 sm:w-20" />
-          ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-page-btn text-2xl font-bold text-page-btn-fg shadow-pin ring-4 ring-white/70 sm:h-20 sm:w-20 sm:text-3xl">{name.charAt(0).toUpperCase() || "?"}</div>
-          )}
-          <div className={compact ? "w-full min-w-0" : "w-full min-w-0 sm:flex-1 sm:pt-0.5"}>
-            <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight sm:text-[32px]">{name}</h1>
-            {data.category && (
-              <p className="mt-2">
-                <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{data.category}</span>
-              </p>
+      <div className={`mx-auto flex w-full max-w-5xl flex-col px-4 ${compact ? "py-8" : "pt-4 pb-12 sm:px-5"}`}>
+        {/* Store header. Live shops use the compact homepage-style
+            bar: small round logo + shop name in one pill row (like
+            the site header), with the cart button at the right end.
+            Category and bio sit compactly below it. Compact mode
+            (dashboard preview frames) keeps the centered layout —
+            viewport breakpoints can't be trusted there, since the
+            frame is narrow even on a desktop-width viewport. No
+            @username anywhere — the username stays in the URL. */}
+        {compact ? (
+          <div className="flex w-full flex-col items-center gap-3 text-center">
+            {data.avatar_url && !avatarFailed ? (
+              <img src={data.avatar_url} alt={name} onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-page-btn text-2xl font-bold text-page-btn-fg shadow-pin ring-4 ring-white/70">{name.charAt(0).toUpperCase() || "?"}</div>
             )}
-            {data.bio && <p className="mt-2 text-pretty text-[15px] leading-relaxed text-page-muted sm:text-base">{data.bio}</p>}
+            <div className="w-full min-w-0">
+              <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</h1>
+              {data.category && (
+                <p className="mt-2">
+                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{data.category}</span>
+                </p>
+              )}
+              {data.bio && <p className="mt-2 text-pretty text-[15px] leading-relaxed text-page-muted">{data.bio}</p>}
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            <header className="sticky top-3 z-40">
+              <div className="flex h-16 w-full items-center gap-3 rounded-full border border-page-border bg-page-btn px-3 text-page-btn-fg shadow-sm sm:px-4">
+                {data.avatar_url && !avatarFailed ? (
+                  <img src={data.avatar_url} alt={name} onError={() => setAvatarFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
+                )}
+                <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{name}</h1>
+                {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} />}
+              </div>
+            </header>
+            {(data.category || data.bio) && (
+              <div className="mt-4 px-1">
+                {data.category && (
+                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{data.category}</span>
+                )}
+                {data.bio && <p className="mt-2 text-pretty text-[15px] leading-relaxed text-page-muted">{data.bio}</p>}
+              </div>
+            )}
+          </>
+        )}
 
         {socials.length > 0 && (
           <div className={`mt-6 flex gap-3 ${compact ? "self-center" : "self-center sm:self-start"}`}>
@@ -122,7 +176,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // the live page widens to 3/4 columns on bigger screens.
           <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
             {items.map((l) => (
-              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={items} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} />
+              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={items} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
             ))}
           </div>
         )}
@@ -139,12 +193,22 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           </div>
         )}
       </div>
-      {/* Floating WhatsApp button, live pages only: shown whenever the
-          seller set a number (the component returns null otherwise).
-          Compact previews and mockups are static illustrations, so
-          this fixed button is skipped there. */}
-      {!compact && (
-        <FloatingWhatsAppButton whatsapp={data.whatsapp} floating="fixed" />
+      {/* Cart sheet, live pages only (compact previews get no cart).
+          The old floating WhatsApp button is gone: ordering happens
+          from the product view and the cart in the header. */}
+      {cartEnabled && (
+        <CartSheet
+          open={cartOpen}
+          onClose={() => setCartOpen(false)}
+          entries={cart}
+          onQuantity={(key, quantity) => setCart((prev) => setCartQuantity(prev, key, quantity))}
+          onRemove={(key) => setCart((prev) => removeFromCart(prev, key))}
+          whatsapp={data.whatsapp}
+          shopName={name}
+          pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`}
+          demoMode={demoMode}
+          onOrderClick={onLinkClick}
+        />
       )}
     </div>
   );

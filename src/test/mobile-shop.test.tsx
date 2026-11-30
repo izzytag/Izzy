@@ -72,14 +72,16 @@ describe("Mobile shop fixes", () => {
     expect(cta.classList.contains("sm:w-auto")).toBe(true);
   });
 
-  it("centers the shop header on phones with no share button", () => {
+  it("uses the compact homepage-style header bar on live shops with no share button", () => {
     const { container } = render(<PublicProfile data={SHOP} theme="light" showBranding />);
 
     const heading = screen.getByRole("heading", { name: "Test Shop" });
-    const header = heading.parentElement?.parentElement;
+    const bar = heading.parentElement;
 
-    expect(header?.classList.contains("flex-col")).toBe(true);
-    expect(header?.classList.contains("sm:flex-row")).toBe(true);
+    // One pill row: small logo + name + cart, like the site header.
+    expect(bar?.classList.contains("rounded-full")).toBe(true);
+    expect(bar?.classList.contains("h-16")).toBe(true);
+    expect(screen.getByRole("button", { name: "View cart" })).toBeTruthy();
     expect(screen.queryByText("Share this shop")).toBeNull();
     expect(container.querySelector("button[aria-label='Share this shop']")).toBeNull();
   });
