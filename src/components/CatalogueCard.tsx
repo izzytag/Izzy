@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, MessageCircle, Minus, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { waCardLink } from "@/lib/themes";
 import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, interactive = true, open: openProp, onOpenChange, siblings, onNavigate }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
+  /** Add this product (chosen option + quantity) to the buyer's cart. Undefined in compact previews, which get no cart. */
+  onAddToCart?: ((item: CatalogueItem, option: string, quantity: number) => void) | undefined;
   /** Dashboard preview frames are static illustrations: pins do not open the full-screen product view (which would cover the dashboard and hide its bottom navigation). Live shops keep the full-screen view + order form. */
   interactive?: boolean;
   /** Controlled open state (the shop page lifts it so buyers can move between products inside the full-screen view). Uncontrolled when omitted. */
@@ -33,6 +35,25 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   const [selectedOption, setSelectedOption] = useState<string>("");
   const productOptions = (item.options ?? []).filter((o) => o.trim());
   const optionLabel = item.option_label?.trim() || "Option";
+  // Cart add: quantity chosen before adding, an option is required
+  // when the product has options, and the button confirms briefly.
+  const [quantity, setQuantity] = useState(1);
+  const [optionError, setOptionError] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
+  const handleAddToCart = () => {
+    if (!onAddToCart) return;
+    if (productOptions.length > 0 && !selectedOption) {
+      setOptionError(true);
+      return;
+    }
+    setOptionError(false);
+    onAddToCart(item, selectedOption, quantity);
+    setJustAdded(true);
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setJustAdded(false), 1600);
+  };
   // Ordering happens in two steps: the buyer first completes the
   // short order form (quantity, date, pickup/delivery, note), and
   // only then does WhatsApp open — with the complete order message.
@@ -47,6 +68,9 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
     setOpen(false);
     setOrdering(false);
     setSelectedOption("");
+    setQuantity(1);
+    setOptionError(false);
+    setJustAdded(false);
   };
 
   // Full-screen product view: lock the page scroll behind it, close
@@ -98,6 +122,32 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // directly; the form's send button is what opens WhatsApp (and
   // records the click).
   const action = demoMode ? demoAction : href ? <Button className="min-h-[52px] w-full rounded-full bg-whatsapp text-[17px] font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" onClick={() => setOrdering(true)}><MessageCircle />{"Order on WhatsApp"}</Button> : null;
+  // Cart add row: quantity stepper + Add to cart pill, above the
+  // single-item Order on WhatsApp pill. Only when the shop page
+  // provides a cart handler (never in compact previews). In demo
+  // shops the cart still works — checkout there shows the demo
+  // notice instead of opening WhatsApp.
+  const cartAction = onAddToCart ? (
+    <div className="space-y-2.5">
+      {optionError && productOptions.length > 0 && !selectedOption && (
+        <p role="alert" className="text-center text-sm font-semibold text-page-fg">Please choose a {optionLabel.toLowerCase()} first</p>
+      )}
+      <div className="flex items-stretch gap-2.5">
+        <div className="flex shrink-0 items-center gap-1 rounded-full border border-page-border bg-page-btn px-1.5 text-page-btn-fg">
+          <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1} className="flex h-11 w-11 items-center justify-center rounded-full transition disabled:opacity-40" aria-label="Decrease quantity">
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="w-7 text-center text-base font-semibold" aria-label={`Quantity ${quantity}`}>{quantity}</span>
+          <button type="button" onClick={() => setQuantity((q) => Math.min(99, q + 1))} className="flex h-11 w-11 items-center justify-center rounded-full transition" aria-label="Increase quantity">
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+        <Button className="min-h-[52px] flex-1 rounded-full bg-page-fg text-[17px] font-semibold text-page-bg shadow-sm hover:bg-page-fg/90" onClick={handleAddToCart} aria-live="polite">
+          {justAdded ? <><Check />Added to cart</> : <><ShoppingCart />Add to cart</>}
+        </Button>
+      </div>
+    </div>
+  ) : null;
   // Pinterest-style pin: the photo is the card — rounded corners,
   // no box or border — with the title and price written below it
   // on the shop background. The photo fades in over a placeholder
@@ -175,9 +225,9 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
                 {productOptions.length > 0 && !demoMode && (
                   <div className="space-y-2 pt-1">
                     <span className="block text-sm font-semibold">{optionLabel}</span>
-                    <div className="flex flex-wrap gap-2" role="group" aria-label={optionLabel}>
+                    <div className={`flex flex-wrap gap-2 ${optionError && !selectedOption ? "rounded-2xl ring-2 ring-page-fg ring-offset-2 ring-offset-page-bg" : ""}`} role="group" aria-label={optionLabel}>
                       {productOptions.map((choice) => (
-                        <button key={choice} type="button" aria-pressed={selectedOption === choice} onClick={() => setSelectedOption(choice)}
+                        <button key={choice} type="button" aria-pressed={selectedOption === choice} onClick={() => { setSelectedOption(choice); setOptionError(false); }}
                           className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${selectedOption === choice ? "border-page-fg bg-page-fg text-page-bg" : "border-page-border bg-page-btn text-page-btn-fg"}`}>
                           {choice}
                         </button>
@@ -217,7 +267,8 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
             hidden. */}
         {!(ordering && !demoMode && href) && (
           <div className="sticky bottom-0 z-10 border-t border-page-border bg-page-bg px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-            <div className="mx-auto w-full max-w-lg">
+            <div className="mx-auto w-full max-w-lg space-y-2.5">
+              {cartAction}
               {action ?? (
                 <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-page-btn px-4 py-3 text-center text-sm leading-relaxed text-page-card-muted">
                   This shop hasn&apos;t added WhatsApp ordering yet.

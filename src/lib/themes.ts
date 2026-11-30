@@ -119,6 +119,65 @@ export function formatOrderTotal(price: string | null | undefined, quantity: num
   return `${parsed.symbol}${grouped}`;
 }
 
+/** One line of a multi-item cart order. */
+export type BagLine = {
+  title: string;
+  quantity: number;
+  price?: string | null | undefined;
+};
+
+/** Grand total across cart lines with usable prices ("₹1,197"). Null when no line has a usable price. */
+export function bagTotal(lines: BagLine[]): string | null {
+  let total = 0;
+  let symbol = "";
+  let any = false;
+  for (const line of lines) {
+    const parsed = parsePriceAmount(line.price);
+    if (!parsed) continue;
+    any = true;
+    if (!symbol) symbol = parsed.symbol;
+    total += parsed.amount * Math.max(1, Math.floor(line.quantity));
+  }
+  if (!any) return null;
+  const grouped = symbol === "₹" ? total.toLocaleString("en-IN") : total.toLocaleString("en-US");
+  return `${symbol}${grouped}`;
+}
+
+/**
+ * The plain-text message for a multi-item cart order: every item with
+ * its quantity, unit price and line total, then the grand total —
+ * one clean message the seller can act on without follow-ups. Lines
+ * whose price has no usable amount show the stored price text as-is
+ * and stay out of the total.
+ */
+export function bagMessage(lines: BagLine[], opts?: { shopName?: string | null | undefined; pageUrl?: string }): string {
+  const shop = opts?.shopName?.trim();
+  const out = [
+    shop ? `Hi! I'd like to place an order from ${shop}'s izzy shop.` : opts?.pageUrl ? `Hi! I'd like to place an order. Found you on ${opts.pageUrl}` : "Hi! I'd like to place an order.",
+    "",
+  ];
+  lines.forEach((line, i) => {
+    const quantity = Math.max(1, Math.floor(line.quantity));
+    const parsed = parsePriceAmount(line.price);
+    if (parsed) {
+      const lineTotal = formatOrderTotal(line.price, quantity);
+      out.push(`${i + 1}. "${line.title}" × ${quantity} — ${parsed.symbol}${parsed.amount.toLocaleString(parsed.symbol === "₹" ? "en-IN" : "en-US")} each — ${lineTotal}`);
+    } else if (line.price?.trim()) {
+      out.push(`${i + 1}. "${line.title}" × ${quantity} — ${line.price.trim()}`);
+    } else {
+      out.push(`${i + 1}. "${line.title}" × ${quantity}`);
+    }
+  });
+  const total = bagTotal(lines);
+  if (total) out.push("", `Total: ${total}`);
+  return out.join("\n");
+}
+
+/** WhatsApp deep link carrying the multi-item cart message. */
+export function waBagLink(num: string, lines: BagLine[], opts?: { shopName?: string | null | undefined; pageUrl?: string }) {
+  return `${waLink(num)}?text=${encodeURIComponent(bagMessage(lines, opts))}`;
+}
+
 /** "2026-12-12" → "12 Dec 2026". Returns the input unchanged when it is not a valid date. */
 export function formatOrderDate(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
