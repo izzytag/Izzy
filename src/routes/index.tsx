@@ -16,6 +16,7 @@ import { DEMO_GLOW_LAB, DEMO_PRIYA, DEMO_THREAD_STUDIO } from "@/lib/demo-shops"
 import { captureReferralFromSearch } from "@/lib/referral";
 import { faqPageJsonLd, seoHead } from "@/lib/seo";
 import { useRegion } from "@/lib/useRegion";
+import { useSession } from "@/lib/useSession";
 import type { ThemeId } from "@/lib/themes";
 
 export const Route = createFileRoute("/")({
@@ -127,6 +128,7 @@ const FAQS = [
 
 export function Landing() {
   const region = useRegion();
+  const signedIn = useSession();
   // Referral capture: arriving via ?ref=<username> stores a first-touch
   // capture (username + timestamp) in localStorage. Attribution itself
   // happens server-side when the new account saves its profile.
@@ -152,7 +154,7 @@ export function Landing() {
             <p className="anim-hero-3 mx-auto mt-5 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Create your own online shop, showcase your products and get orders directly on WhatsApp.</p>
             <div className="anim-hero-4 mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Button asChild size="lg" className="anim-press min-h-[52px] text-base">
-                <Link to="/auth">Create your free shop</Link>
+                {signedIn ? <Link to="/dashboard">Go to my shop</Link> : <Link to="/auth">Create your free shop</Link>}
               </Button>
               <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] border-[#1E2330] bg-transparent text-base text-[#1E2330] hover:bg-white/50 hover:text-[#1E2330]">
                 <a href="#examples">See shop designs</a>

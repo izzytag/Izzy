@@ -3,15 +3,18 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
+import { useSession } from "@/lib/useSession";
 
 /**
  * Marketing header: wordmark left, section anchors centre (they point
  * at homepage sections, so from other pages they go home first),
  * Log in and the primary CTA right. On mobile the anchors collapse
- * into a compact menu panel.
+ * into a compact menu panel. A signed-in seller sees one primary
+ * action instead — "Go to my shop" — in place of Log in / Create.
  */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const signedIn = useSession();
   const anchors = [
     { hash: "features", label: "Features" },
     { hash: "how-it-works", label: "How it works" },
@@ -30,12 +33,20 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link to="/auth" className="hidden h-11 items-center rounded-full px-3 text-base font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex">
-            Log in
-          </Link>
-          <Button asChild className="hidden sm:inline-flex">
-            <Link to="/auth">Create your free shop</Link>
-          </Button>
+          {signedIn ? (
+            <Button asChild>
+              <Link to="/dashboard">Go to my shop</Link>
+            </Button>
+          ) : (
+            <>
+              <Link to="/auth" className="hidden h-11 items-center rounded-full px-3 text-base font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex">
+                Log in
+              </Link>
+              <Button asChild className="hidden sm:inline-flex">
+                <Link to="/auth">Create your free shop</Link>
+              </Button>
+            </>
+          )}
           <button onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full border border-input bg-card md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -49,12 +60,20 @@ export function SiteHeader() {
                 {a.label}
               </Link>
             ))}
-            <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-full px-3 text-base font-medium hover:bg-muted">
-              Log in
-            </Link>
-            <Button asChild className="mt-2 w-full">
-              <Link to="/auth" onClick={() => setOpen(false)}>Create your free shop</Link>
-            </Button>
+            {signedIn ? (
+              <Button asChild className="mt-2 w-full">
+                <Link to="/dashboard" onClick={() => setOpen(false)}>Go to my shop</Link>
+              </Button>
+            ) : (
+              <>
+                <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-full px-3 text-base font-medium hover:bg-muted">
+                  Log in
+                </Link>
+                <Button asChild className="mt-2 w-full">
+                  <Link to="/auth" onClick={() => setOpen(false)}>Create your free shop</Link>
+                </Button>
+              </>
+            )}
           </div>
         </nav>
       )}

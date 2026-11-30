@@ -1,0 +1,65 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+  type RouteComponent,
+} from "@tanstack/react-router";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+// Pin the pricing region so the render stays offline (same as the
+// other homepage tests).
+vi.mock("@/lib/useRegion", () => ({ useRegion: () => "ROW" as const }));
+
+// Controllable session: each test sets the value getSession resolves.
+const authState = vi.hoisted(() => ({ session: null as null | { user: { id: string } } }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn(async () => ({ data: { session: authState.session } })),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+    },
+  },
+}));
+
+import { Landing } from "@/routes/index";
+
+// Landing links to /auth and /dashboard, so render under a minimal
+// test tree with stubs for both (same pattern as slim-homepage).
+async function renderLanding() {
+  const rootRoute = createRootRoute({ component: () => <Outlet /> });
+  const pageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: Landing as RouteComponent });
+  const authRoute = createRoute({ getParentRoute: () => rootRoute, path: "/auth", component: () => null });
+  const dashboardRoute = createRoute({ getParentRoute: () => rootRoute, path: "/dashboard", component: () => null });
+  const testTree = rootRoute.addChildren([pageRoute, authRoute, dashboardRoute]);
+  const router = createRouter({ routeTree: testTree, history: createMemoryHistory({ initialEntries: ["/"] }) });
+  await router.load();
+  return render(<RouterProvider router={router} />);
+}
+
+describe("Go to my shop header", () => {
+  it("signed-out visitor sees Log in and Create your free shop, no Go to my shop", async () => {
+    authState.session = null;
+    await renderLanding();
+    expect(await screen.findByText("Log in")).toBeInTheDocument();
+    expect(screen.getAllByText("Create your free shop").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Go to my shop")).not.toBeInTheDocument();
+  });
+
+  it("signed-in seller sees Go to my shop in header and hero, no Log in", async () => {
+    authState.session = { user: { id: "seller-1" } };
+    await renderLanding();
+    const buttons = await screen.findAllByText("Go to my shop");
+    // Header button + hero primary CTA.
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("Log in")).not.toBeInTheDocument();
+    for (const b of buttons) {
+      expect(b.closest("a")).toHaveAttribute("href", "/dashboard");
+    }
+  });
+});
