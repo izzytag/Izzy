@@ -53,8 +53,8 @@ export type BulkCatalogueProps = {
   userId: string;
   /** Product rows already saved (drafts and live). */
   existingItemCount: number;
-  /** All saved rows, used only to place new products at the end. */
-  totalLinksCount: number;
+  /** Position the first newly published product takes (max + 1). */
+  nextPosition: number;
   isPro: boolean;
   /** Existing product names, sent to AI as naming-style examples. */
   existingTitles?: string[];
@@ -86,7 +86,7 @@ export type BulkCatalogueProps = {
 export function useBulkCatalogue({
   userId,
   existingItemCount,
-  totalLinksCount,
+  nextPosition,
   isPro,
   existingTitles = [],
   onPublished,
@@ -424,7 +424,9 @@ export function useBulkCatalogue({
             userId,
             group,
             imageUrls: urls,
-            position: totalLinksCount + index,
+            // Sequential from max+1 so new products land at the end
+            // without duplicating an existing position.
+            position: nextPosition + index,
           }),
         );
         if (error) {

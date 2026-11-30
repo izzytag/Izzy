@@ -39,8 +39,11 @@ export function reorderSubset<T extends { id: string; position: number }>(
  *  the Products page); editing and deleting happen there, so the
  *  card itself stays simple. hasWhatsApp only steers the summary
  *  copy below. */
-export function DashboardLinkItem({ link, onUpdate, onEdit, hasWhatsApp = false }: {
+export function DashboardLinkItem({ link, orderNumber, onUpdate, onEdit, hasWhatsApp = false }: {
   link: LinkRow;
+  /** 1-based slot in the shop's full product order, shown as a
+   * badge so the seller can see how products will line up. */
+  orderNumber?: number | undefined;
   onUpdate: (id: string, p: Partial<LinkRow>) => void;
   onEdit: (link: LinkRow) => void;
   hasWhatsApp?: boolean;
@@ -56,6 +59,9 @@ export function DashboardLinkItem({ link, onUpdate, onEdit, hasWhatsApp = false 
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`relative flex flex-col overflow-hidden rounded-2xl border bg-background ${isDragging ? "z-10 shadow-soft" : ""}`}>
       <button {...attributes} {...listeners} className="absolute left-1 top-1 z-10 flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm" aria-label="Drag to reorder"><GripVertical className="h-5 w-5" /></button>
+      {orderNumber != null && (
+        <span className="absolute right-1 top-1 z-10 flex h-7 min-w-7 items-center justify-center rounded-full bg-background/90 px-1.5 text-xs font-bold text-muted-foreground shadow-sm" aria-label={`Order ${orderNumber} on your shop`}>#{orderNumber}</span>
+      )}
       <button className="block w-full touch-manipulation text-left" onClick={() => onEdit(link)} aria-label={`Edit ${link.title}`}>
         {link.image_urls?.[0]
           ? <img src={link.image_urls[0]} alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />

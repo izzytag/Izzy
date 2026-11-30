@@ -104,7 +104,7 @@ describe("BulkCataloguePopup", () => {
   const props = {
     userId: "user-1",
     existingItemCount: 0,
-    totalLinksCount: 0,
+    nextPosition: 0,
     isPro: true,
     existingTitles: [],
     onPublished: vi.fn(),
