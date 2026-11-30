@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Globe, LayoutGrid, Link2, MessageCircle } from "lucide-react";
+import { ArrowRight, Globe, LayoutGrid, Link2, MessageCircle, Store } from "lucide-react";
 import { Section } from "@/components/Section";
 import { seoHead } from "@/lib/seo";
 
@@ -19,6 +19,14 @@ export const Route = createFileRoute("/guides/")({
 });
 
 export const GUIDES = [
+  {
+    to: "/guides/your-online-shop-in-three-simple-steps" as const,
+    icon: Store,
+    label: "Getting started",
+    title: "Your online shop in three simple steps",
+    summary:
+      "Create your shop, add your products, and share your link — three simple steps to your own online shop with orders on WhatsApp. Free to start.",
+  },
   {
     to: "/guides/how-to-sell-online-in-india" as const,
     icon: Globe,

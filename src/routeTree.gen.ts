@@ -40,6 +40,7 @@ import { Route as GuidesFreeOnlineCatalogueIndiaRouteImport } from './routes/gui
 import { Route as GuidesHowToSellOnlineInIndiaRouteImport } from './routes/guides.how-to-sell-online-in-india'
 import { Route as GuidesInstagramBioShopLinkSetupRouteImport } from './routes/guides.instagram-bio-shop-link-setup'
 import { Route as GuidesSellOnWhatsappRouteImport } from './routes/guides.sell-on-whatsapp'
+import { Route as GuidesYourOnlineShopInThreeSimpleStepsRouteImport } from './routes/guides.your-online-shop-in-three-simple-steps'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAppearanceRouteImport } from './routes/_authenticated/dashboard.appearance'
@@ -209,6 +210,12 @@ const GuidesSellOnWhatsappRoute = GuidesSellOnWhatsappRouteImport.update({
   path: '/sell-on-whatsapp',
   getParentRoute: () => GuidesRoute,
 } as any)
+const GuidesYourOnlineShopInThreeSimpleStepsRoute =
+  GuidesYourOnlineShopInThreeSimpleStepsRouteImport.update({
+    id: '/your-online-shop-in-three-simple-steps',
+    path: '/your-online-shop-in-three-simple-steps',
+    getParentRoute: () => GuidesRoute,
+  } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
@@ -303,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
+  '/guides/your-online-shop-in-three-simple-steps': typeof GuidesYourOnlineShopInThreeSimpleStepsRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -342,6 +350,7 @@ export interface FileRoutesByTo {
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
+  '/guides/your-online-shop-in-three-simple-steps': typeof GuidesYourOnlineShopInThreeSimpleStepsRoute
   '/admin': typeof AdminIndexRoute
   '/demo': typeof DemoIndexRoute
   '/guides': typeof GuidesIndexRoute
@@ -387,6 +396,7 @@ export interface FileRoutesById {
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
+  '/guides/your-online-shop-in-three-simple-steps': typeof GuidesYourOnlineShopInThreeSimpleStepsRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -432,6 +442,7 @@ export interface FileRouteTypes {
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
     | '/guides/sell-on-whatsapp'
+    | '/guides/your-online-shop-in-three-simple-steps'
     | '/admin/'
     | '/demo/'
     | '/guides/'
@@ -471,6 +482,7 @@ export interface FileRouteTypes {
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
     | '/guides/sell-on-whatsapp'
+    | '/guides/your-online-shop-in-three-simple-steps'
     | '/admin'
     | '/demo'
     | '/guides'
@@ -515,6 +527,7 @@ export interface FileRouteTypes {
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
     | '/guides/sell-on-whatsapp'
+    | '/guides/your-online-shop-in-three-simple-steps'
     | '/admin/'
     | '/demo/'
     | '/guides/'
@@ -765,6 +778,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesSellOnWhatsappRouteImport
       parentRoute: typeof GuidesRoute
     }
+    '/guides/your-online-shop-in-three-simple-steps': {
+      id: '/guides/your-online-shop-in-three-simple-steps'
+      path: '/your-online-shop-in-three-simple-steps'
+      fullPath: '/guides/your-online-shop-in-three-simple-steps'
+      preLoaderRoute: typeof GuidesYourOnlineShopInThreeSimpleStepsRouteImport
+      parentRoute: typeof GuidesRoute
+    }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
       path: '/'
@@ -938,6 +958,7 @@ interface GuidesRouteChildren {
   GuidesHowToSellOnlineInIndiaRoute: typeof GuidesHowToSellOnlineInIndiaRoute
   GuidesInstagramBioShopLinkSetupRoute: typeof GuidesInstagramBioShopLinkSetupRoute
   GuidesSellOnWhatsappRoute: typeof GuidesSellOnWhatsappRoute
+  GuidesYourOnlineShopInThreeSimpleStepsRoute: typeof GuidesYourOnlineShopInThreeSimpleStepsRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
 }
 
@@ -946,6 +967,8 @@ const GuidesRouteChildren: GuidesRouteChildren = {
   GuidesHowToSellOnlineInIndiaRoute: GuidesHowToSellOnlineInIndiaRoute,
   GuidesInstagramBioShopLinkSetupRoute: GuidesInstagramBioShopLinkSetupRoute,
   GuidesSellOnWhatsappRoute: GuidesSellOnWhatsappRoute,
+  GuidesYourOnlineShopInThreeSimpleStepsRoute:
+    GuidesYourOnlineShopInThreeSimpleStepsRoute,
   GuidesIndexRoute: GuidesIndexRoute,
 }
 

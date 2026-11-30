@@ -8,6 +8,7 @@ import { Route as IndexRoute } from "@/routes/index";
 import { Route as PricingRoute } from "@/routes/pricing";
 import { Route as GuidesIndexRoute, GUIDES } from "@/routes/guides.index";
 import { Route as SellOnlineIndiaRoute } from "@/routes/guides.how-to-sell-online-in-india";
+import { Route as ThreeStepsRoute } from "@/routes/guides.your-online-shop-in-three-simple-steps";
 import { Route as SellOnWhatsAppRoute } from "@/routes/guides.sell-on-whatsapp";
 import { Route as BioSetupRoute } from "@/routes/guides.instagram-bio-shop-link-setup";
 import { Route as CatalogueIndiaRoute } from "@/routes/guides.free-online-catalogue-india";
@@ -47,6 +48,7 @@ const STATIC_ROUTES: { path: string; route: unknown }[] = [
   { path: "/pricing", route: PricingRoute },
   { path: "/guides", route: GuidesIndexRoute },
   { path: "/guides/how-to-sell-online-in-india", route: SellOnlineIndiaRoute },
+  { path: "/guides/your-online-shop-in-three-simple-steps", route: ThreeStepsRoute },
   { path: "/guides/sell-on-whatsapp", route: SellOnWhatsAppRoute },
   { path: "/guides/instagram-bio-shop-link-setup", route: BioSetupRoute },
   { path: "/guides/free-online-catalogue-india", route: CatalogueIndiaRoute },
@@ -169,9 +171,10 @@ describe("shop page head tags", () => {
 describe("new guide routes", () => {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
-  it("matches the four guide pages, not the shop route", () => {
+  it("matches the five guide pages, not the shop route", () => {
     const cases: [string, string][] = [
       ["/guides/how-to-sell-online-in-india", "/guides/how-to-sell-online-in-india"],
+      ["/guides/your-online-shop-in-three-simple-steps", "/guides/your-online-shop-in-three-simple-steps"],
       ["/guides/sell-on-whatsapp", "/guides/sell-on-whatsapp"],
       ["/guides/instagram-bio-shop-link-setup", "/guides/instagram-bio-shop-link-setup"],
       ["/guides/free-online-catalogue-india", "/guides/free-online-catalogue-india"],
@@ -181,8 +184,9 @@ describe("new guide routes", () => {
     }
   });
 
-  it("lists all four guides in the guides index", () => {
+  it("lists all five guides in the guides index", () => {
     expect(GUIDES.map((g) => g.to)).toEqual([
+      "/guides/your-online-shop-in-three-simple-steps",
       "/guides/how-to-sell-online-in-india",
       "/guides/sell-on-whatsapp",
       "/guides/instagram-bio-shop-link-setup",
@@ -212,6 +216,7 @@ describe("SEO work 2026-11-24", () => {
         path: "/guides/how-to-sell-online-in-india",
       },
       { route: SellOnWhatsAppRoute, headline: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
+      { route: ThreeStepsRoute, headline: "Your online shop in three simple steps", path: "/guides/your-online-shop-in-three-simple-steps" },
       { route: BioSetupRoute, headline: "How to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
       { route: CatalogueIndiaRoute, headline: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
     ];
