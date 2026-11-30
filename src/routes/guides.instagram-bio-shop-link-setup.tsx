@@ -1,22 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GuideArticle, GuideH2, GuideList, GuideP } from "@/components/GuideArticle";
+import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated, GuideTable } from "@/components/GuideArticle";
 import { articleJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/instagram-bio-shop-link-setup")({
   head: () => ({
     ...seoHead({
-      title: "How to set up a shop link for your Instagram bio — izzy guides",
-      description: "A step-by-step setup: create your shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio — then check it works before you tell anyone about it.",
+      title: "Link in bio: how to set up a shop link for your Instagram bio — izzy guides",
+      description: "Set up your link in bio properly: create your shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio — then check it works before you tell anyone about it.",
       path: "/guides/instagram-bio-shop-link-setup",
-      ogTitle: "How to set up a shop link for your Instagram bio",
+      ogTitle: "Link in bio: how to set up a shop link for your Instagram bio",
       ogDescription: "Create the shop page, put the link in your bio, and check it works — step by step.",
     }),
     scripts: [
       {
         type: "application/ld+json",
         children: articleJsonLd({
-          title: "How to set up a shop link for your Instagram bio",
-          description: "A step-by-step setup: create your shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio — then check it works before you tell anyone about it.",
+          title: "Link in bio: how to set up a shop link for your Instagram bio",
+          description: "Set up your link in bio properly: create your shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio — then check it works before you tell anyone about it.",
           path: "/guides/instagram-bio-shop-link-setup",
         }),
       },
@@ -28,8 +28,8 @@ export const Route = createFileRoute("/guides/instagram-bio-shop-link-setup")({
 function InstagramBioShopLinkSetup() {
   return (
     <GuideArticle
-      title="How to set up a shop link for your Instagram bio"
-      intro="Your Instagram bio holds one link. This guide walks through setting it up properly: creating the shop page behind it, putting the link in your bio, and making sure it works before you tell anyone about it. The whole setup takes a few minutes, and you can change every part of it later."
+      title="Link in bio: how to set up a shop link for your Instagram bio"
+      intro="Your Instagram bio holds one link — your link in bio. This guide walks through setting it up properly: creating the shop page behind it, putting the link in your bio, and making sure it works before you tell anyone about it. The whole setup takes a few minutes, and you can change every part of it later."
     >
       <GuideH2>Why “DM to order” loses people</GuideH2>
       <GuideP>
@@ -41,6 +41,26 @@ function InstagramBioShopLinkSetup() {
         and story, and on every product a button that opens a WhatsApp chat with an enquiry about that item already
         written. The follower&apos;s journey is: tap the bio link, see something they like, tap one button, talk
         to you.
+      </GuideP>
+
+      <GuideH2>Button page or shop link?</GuideH2>
+      <GuideP>
+        Most link-in-bio tools give you a page of buttons — one for your website, one for your WhatsApp, one for
+        your latest post. That helps when you have many places to send people. But if you sell products, a shop
+        link does the selling itself:
+      </GuideP>
+      <GuideTable
+        head={["", "Button page", "Shop link (izzy)"]}
+        rows={[
+          ["What the visitor sees", "A list of buttons to other places", "Your products with photos and prices"],
+          ["Prices visible", "No — the visitor still has to ask", "Yes — on every product card"],
+          ["How ordering works", "Another tap, then a DM from scratch", "Order button opens WhatsApp with the product already in the message"],
+          ["What you maintain", "A list of links", "Your products — prices and photos stay current in one place"],
+        ]}
+      />
+      <GuideP>
+        When a real order comes in, the customer pays you directly — UPI, cash or bank transfer, whatever you both
+        agree on WhatsApp. izzy takes no commission on your orders.
       </GuideP>
 
       <GuideH2>Step 1 — Create your shop page</GuideH2>
@@ -93,6 +113,15 @@ function InstagramBioShopLinkSetup() {
         <li>“Kurtis and suits. Full catalogue in the link below.”</li>
       </GuideList>
 
+      <GuideH2>Step 6 — Place a test order</GuideH2>
+      <GuideP>
+        Before you announce the link, run one full test order yourself — or ask a friend to. Open your shop from
+        the bio link, tap <strong>Order</strong> on a product, and confirm WhatsApp opens a chat with your number
+        and a message naming that product and its price. Send it, reply to it, and walk through the whole flow:
+        confirm the total, agree how payment works (UPI, cash or bank transfer — paid directly to you), and check
+        the enquiry lands where you will actually see it. Two minutes of testing now saves a lost order later.
+      </GuideP>
+
       <GuideH2>Use Stories and Highlights too</GuideH2>
       <GuideList>
         <li><strong>Link stickers:</strong> show a product in a Story, add the link sticker pointing at your shop, and viewers can tap straight through.</li>
@@ -119,6 +148,13 @@ function InstagramBioShopLinkSetup() {
         <li>Offline counts too: your dashboard includes a QR code for your shop — print it for your counter, stall, or packaging, and walk-in customers can open the same shop page on their phones and order later on WhatsApp.</li>
         <li>Check your dashboard&apos;s Analytics now and then: shop views and WhatsApp taps tell you whether the bio link is doing its job. A tap means someone started an enquiry — whether it became a sale happens in your WhatsApp, where only you can see it.</li>
       </GuideList>
+
+      <GuideRelated
+        links={[
+          { to: "/guides/sell-on-whatsapp", label: "How to sell on WhatsApp with a shop link" },
+          { to: "/guides/free-online-catalogue-india", label: "How to create a free online catalogue for your small business in India" },
+        ]}
+      />
     </GuideArticle>
   );
 }

@@ -39,7 +39,7 @@ export const GUIDES = [
     to: "/guides/instagram-bio-shop-link-setup" as const,
     icon: Link2,
     label: "Instagram",
-    title: "How to set up a shop link for your Instagram bio",
+    title: "Link in bio: how to set up a shop link for your Instagram bio",
     summary:
       "A step-by-step setup: create your shop page, add products and prices, connect WhatsApp, and put the link in your bio — then check it works before you tell anyone about it.",
   },

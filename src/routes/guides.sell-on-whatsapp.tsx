@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GuideArticle, GuideH2, GuideList, GuideP } from "@/components/GuideArticle";
+import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/sell-on-whatsapp")({
@@ -130,6 +130,13 @@ function SellOnWhatsApp() {
         <li>Check your dashboard's Analytics now and then: it shows how many people viewed your shop, which products they opened, and how many tapped the WhatsApp button — the honest picture of what's getting attention.</li>
         <li>Share your link again whenever you add something new. A shop nobody visits can't take enquiries.</li>
       </GuideList>
+
+      <GuideRelated
+        links={[
+          { to: "/guides/instagram-bio-shop-link-setup", label: "Link in bio: how to set up a shop link for your Instagram bio" },
+          { to: "/guides/how-to-sell-online-in-india", label: "How to Sell Online in India: A Simple Guide for Small Business Owners" },
+        ]}
+      />
     </GuideArticle>
   );
 }

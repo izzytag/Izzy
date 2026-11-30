@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { GuideArticle, GuideH2, GuideList, GuideP } from "@/components/GuideArticle";
+import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated, GuideTable } from "@/components/GuideArticle";
 import { articleJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/how-to-sell-online-in-india")({
@@ -184,6 +184,82 @@ function HowToSellOnlineInIndia() {
         few minutes a day to answer orders.
       </GuideP>
 
+      <GuideH2>Online selling platforms in India — which one fits you?</GuideH2>
+      <GuideP>
+        If you are comparing selling sites in India, there is no single best selling platform in
+        India for everyone. The right choice depends on where your customers already are, and how
+        much control you want over prices and the customer relationship.
+      </GuideP>
+      <GuideTable
+        head={["Option", "Cost to start", "Commission on orders", "Control", "Best for"]}
+        rows={[
+          [
+            "Marketplace (Amazon, Flipkart, Meesho)",
+            "Free to join; fees on each sale",
+            "A percentage of each sale, varies by category",
+            "The platform sets the rules; the customer belongs to the platform",
+            "Reaching new customers at scale",
+          ],
+          [
+            "Your own shop link (izzy)",
+            "Free to start; Pro is ₹99/month in India",
+            "None — customers pay you directly",
+            "You control prices, products and the customer chat",
+            "Sellers whose customers are on Instagram and WhatsApp",
+          ],
+          [
+            "Full website",
+            "Domain, hosting and setup costs",
+            "Payment gateway fees per transaction",
+            "Full control, but you maintain everything",
+            "Larger stores with technical help",
+          ],
+          [
+            "WhatsApp catalogue",
+            "Free",
+            "None — payment is arranged in the chat",
+            "Lives inside WhatsApp only; no public link to share elsewhere",
+            "Selling to your existing WhatsApp contacts",
+          ],
+        ]}
+      />
+      <GuideP>
+        Many small sellers start with their own shop link because their customers already follow
+        them on Instagram and message them on WhatsApp. A marketplace can come later, when you want
+        customers who have never heard of you.
+      </GuideP>
+
+      <GuideH2>GST and Udyam: the basics</GuideH2>
+      <GuideP>
+        This is general information only, not tax advice. Many home-based sellers start without GST
+        registration. Registration generally becomes required once your turnover crosses the
+        government threshold, and marketplaces often require it before you can sell with them.
+        Udyam registration for micro and small enterprises is free on the official government
+        portal, and it can help with bank loans and government schemes. Rules change, so check the
+        official GST and Udyam portals — or ask a chartered accountant — before you decide.
+      </GuideP>
+
+      <GuideH2>Delivery and cash on delivery</GuideH2>
+      <GuideP>
+        Start with what you can control: local delivery or customer pickup. Add a courier partner
+        when orders come from further away. Cash on delivery builds trust with first-time
+        customers, but confirm every cash-on-delivery order on WhatsApp before you dispatch it —
+        it avoids fake orders and wasted delivery trips. Whatever you offer, state the delivery
+        charge and expected time upfront, in the chat, before the customer confirms.
+      </GuideP>
+
+      <GuideH2>Getting paid by UPI</GuideH2>
+      <GuideList ordered>
+        <li>Confirm the order and the total in the WhatsApp chat, in one message</li>
+        <li>Share your UPI ID or QR code in the same chat</li>
+        <li>The customer pays you directly</li>
+        <li>Verify the payment in your own UPI or bank app — not just from a screenshot</li>
+        <li>Then prepare and dispatch the order</li>
+      </GuideList>
+      <GuideP>
+        Never share an OTP or your UPI PIN with anyone. No genuine payment ever needs it.
+      </GuideP>
+
       <GuideH2>Three mistakes to avoid</GuideH2>
       <GuideList ordered>
         <li>
@@ -212,6 +288,13 @@ function HowToSellOnlineInIndia() {
         </Link>{" "}
         — your products, your prices, your link — and share it today.
       </GuideP>
+
+      <GuideRelated
+        links={[
+          { to: "/guides/free-online-catalogue-india", label: "How to create a free online catalogue for your small business in India" },
+          { to: "/guides/instagram-bio-shop-link-setup", label: "Link in bio: how to set up a shop link for your Instagram bio" },
+        ]}
+      />
     </GuideArticle>
   );
 }

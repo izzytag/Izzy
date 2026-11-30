@@ -95,9 +95,10 @@ describe("public route head tags", () => {
     const parsed = JSON.parse(faqScript!.children!) as {
       mainEntity: { name: string; acceptedAnswer: { text: string } }[];
     };
-    expect(parsed.mainEntity).toHaveLength(4);
+    expect(parsed.mainEntity).toHaveLength(5);
     expect(parsed.mainEntity.map((q) => q.name)).toContain("What is izzy?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Does izzy process payments?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Is izzy really free?");
     expect(parsed.mainEntity.map((q) => q.name)).not.toContain("Can customers order through WhatsApp?");
     expect(parsed.mainEntity.map((q) => q.name)).not.toContain("Can I share my shop on Instagram?");
     expect(parsed.mainEntity.map((q) => q.name)).not.toContain("Do I need technical knowledge?");
@@ -212,7 +213,7 @@ describe("SEO work 2026-11-24", () => {
         path: "/guides/how-to-sell-online-in-india",
       },
       { route: SellOnWhatsAppRoute, headline: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
-      { route: BioSetupRoute, headline: "How to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
+      { route: BioSetupRoute, headline: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
       { route: CatalogueIndiaRoute, headline: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
     ];
     for (const g of guides) {

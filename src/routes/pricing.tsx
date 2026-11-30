@@ -3,11 +3,25 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PricingCards } from "@/components/PricingCards";
 import { proPriceLine } from "@/lib/billing";
+import { regionFromCountryCode, type Region } from "@/lib/geo";
+import { getVisitorCountry } from "@/lib/geo.functions";
 import { faqPageJsonLd, seoHead } from "@/lib/seo";
 import { useRegion } from "@/lib/useRegion";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/pricing")({
+  // Resolve the visitor's pricing region on the server (geo header) so
+  // the server HTML carries the real Pro price — ₹99 in India, $1
+  // elsewhere — instead of a neutral placeholder. Visibility only:
+  // prices themselves are unchanged, and exactly one price is shown.
+  loader: async () => {
+    try {
+      const { country } = await getVisitorCountry();
+      return { initialRegion: regionFromCountryCode(country) };
+    } catch {
+      return { initialRegion: null };
+    }
+  },
   head: () => ({
     ...seoHead({
       title: "Pricing — izzy | Free or Pro",
@@ -24,7 +38,7 @@ export const Route = createFileRoute("/pricing")({
       },
     ],
   }),
-  component: Pricing,
+  component: PricingPage,
 });
 
 const cta = (label: string, primary = false) => (
@@ -58,14 +72,20 @@ const BILLING_FAQ = [
   },
 ];
 
-export function Pricing() {
-  const region = useRegion();
+function PricingPage() {
+  const { initialRegion } = Route.useLoaderData();
+  return <Pricing initialRegion={initialRegion} />;
+}
+
+export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {}) {
+  const region = useRegion(initialRegion);
   return (
     <div className="min-h-screen bg-hero">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-5 py-10">
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
+        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online store — up to 5 products, no card needed.</p>
         <div className="mt-10"><PricingCards region={region} freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>

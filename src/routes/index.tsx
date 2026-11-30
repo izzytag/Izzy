@@ -23,8 +23,8 @@ export const Route = createFileRoute("/")({
   head: () => ({
     // SEO title/description target the searches sellers actually
     // type — "online shop India", "sell on WhatsApp", home bakers
-    // and handmade sellers. The visible H1 and page copy are
-    // unchanged; only the search-facing title/description move.
+    // and handmade sellers. Only the search-facing title/description
+    // move here; the visible H1 carries the free-online-shop intent.
     ...seoHead({
       title: "Create your online shop in India — sell on WhatsApp | izzy",
       description: "Create a free online shop for your home bakery, handmade products or local store. Add photos and prices, share one link, and take orders on WhatsApp — no website needed.",
@@ -124,6 +124,7 @@ const FAQS = [
   { q: "How do I create my online shop?", a: "Sign up free, pick your shop name (your link becomes izzytag.shop/yourname), add your business name and logo, then add products with photos and prices. Most shops are ready to share in a few minutes." },
   { q: "Does izzy process payments?", a: "No. izzy never touches the money for your orders: customers pay you directly — UPI, cash, bank transfer, whatever you both agree on WhatsApp. (If you choose an izzy Pro subscription, that subscription is billed separately.)" },
   { q: "Can I edit my products later?", a: "Anytime. From your dashboard you can change prices, photos and descriptions, hide a product, or prepare new products as drafts and switch them on when you're ready. Changes appear on your shop straight away." },
+  { q: "Is izzy really free?", a: "Yes. The Free plan is a free online store with up to 5 products — $0, no card needed, and no commission on your orders. When your shop grows, Pro (₹99/month in India, $1/month elsewhere) removes the product limit and adds all themes and 30-day analytics." },
 ];
 
 export function Landing() {
@@ -150,8 +151,9 @@ export function Landing() {
             <span className="anim-hero-1 inline-flex items-center rounded-full border border-[#1E2330]/20 bg-white px-3.5 py-1.5 text-sm font-medium text-[#1E2330]">
               For small businesses, creators &amp; local shops
             </span>
-            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl lg:mx-0">Your business deserves more than an Instagram bio.</h1>
-            <p className="anim-hero-3 mx-auto mt-5 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Create your own online shop, showcase your products and get orders directly on WhatsApp.</p>
+            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl lg:mx-0">Your free online shop in India.</h1>
+            <p className="anim-hero-3 mx-auto mt-4 max-w-xl text-2xl font-bold leading-snug text-[#1E2330] lg:mx-0">Your business deserves more than an Instagram bio.</p>
+            <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Create your own free online shop, showcase your products and get orders directly on WhatsApp.</p>
             <div className="anim-hero-4 mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Button asChild size="lg" className="anim-press min-h-[52px] text-base">
                 {signedIn ? <Link to="/dashboard">Go to my shop</Link> : <Link to="/auth">Create your free shop</Link>}
@@ -303,6 +305,13 @@ export function Landing() {
               ))}
             </Accordion>
           </div>
+          <p className="mx-auto mt-8 max-w-3xl text-center text-base text-muted-foreground">
+            New to selling online? Start with our{" "}
+            <Link to="/guides" className="font-semibold text-primary underline underline-offset-2">
+              step-by-step guides
+            </Link>
+            .
+          </p>
         </Reveal>
       </Section>
 
