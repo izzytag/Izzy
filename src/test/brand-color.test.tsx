@@ -40,13 +40,20 @@ import {
   contrastRatio,
   deriveBrandPalette,
   effectiveBrandColor,
+  effectiveBrandColors,
   isMissingBrandColorColumnError,
+  parseBrandColors,
   parseHexColor,
   relativeLuminance,
+  serializeBrandColors,
+  themeSeedColors,
   withoutBrandColorField,
 } from "@/lib/brand-color";
 import { PublicProfile, type PublicData } from "@/components/PublicProfile";
 import { AppearancePage } from "@/routes/_authenticated/dashboard.appearance";
+
+const TRIPLE = { bg: "#FFF7ED", btn: "#7C3AED", text: "#1E2330" };
+const TRIPLE_JSON = serializeBrandColors(TRIPLE);
 
 describe("parseHexColor", () => {
   it("accepts #RRGGBB and RRGGBB, normalising to uppercase with #", () => {
@@ -67,74 +74,104 @@ describe("parseHexColor", () => {
   });
 });
 
-describe("effectiveBrandColor", () => {
-  it("Pro + valid colour applies; free shops ignore it (mirrors effectiveTheme)", () => {
-    expect(effectiveBrandColor("#7C3AED", true)).toBe("#7C3AED");
-    expect(effectiveBrandColor("#7C3AED", false)).toBeNull();
-    expect(effectiveBrandColor("not-a-colour", true)).toBeNull();
-    expect(effectiveBrandColor(null, true)).toBeNull();
-    expect(effectiveBrandColor(undefined, true)).toBeNull();
+describe("parseBrandColors", () => {
+  it("parses the 3-colour JSON, normalising each hex", () => {
+    expect(parseBrandColors('{"bg":"fff7ed","btn":"#7c3aed","text":"#1E2330"}')).toEqual(TRIPLE);
+    expect(parseBrandColors(TRIPLE_JSON)).toEqual(TRIPLE);
+  });
+
+  it("is all-or-nothing: a missing or invalid colour rejects the whole value", () => {
+    expect(parseBrandColors('{"bg":"#FFF7ED","btn":"#7C3AED"}')).toBeNull();
+    expect(parseBrandColors('{"bg":"#FFF7ED","btn":"purple","text":"#1E2330"}')).toBeNull();
+    expect(parseBrandColors('{"bg":123,"btn":"#7C3AED","text":"#1E2330"}')).toBeNull();
+    expect(parseBrandColors("not json")).toBeNull();
+    expect(parseBrandColors("")).toBeNull();
+    expect(parseBrandColors(null)).toBeNull();
+    expect(parseBrandColors(undefined)).toBeNull();
+  });
+
+  it("legacy plain hex is treated as the button colour with derived bg/text", () => {
+    const colors = parseBrandColors("#7C3AED")!;
+    expect(colors.btn).toBe("#7C3AED");
+    expect(relativeLuminance(colors.bg)).toBeGreaterThan(0.8);
+    expect(contrastRatio(colors.text, colors.bg)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
-describe("deriveBrandPalette", () => {
+describe("effectiveBrandColor / effectiveBrandColors", () => {
+  it("Pro + valid colours apply; free shops ignore them (mirrors effectiveTheme)", () => {
+    expect(effectiveBrandColor(TRIPLE_JSON, true)).toBe(TRIPLE_JSON);
+    expect(effectiveBrandColor(TRIPLE_JSON, false)).toBeNull();
+    expect(effectiveBrandColor("#7C3AED", true)).toBe("#7C3AED");
+    expect(effectiveBrandColor("not-a-colour", true)).toBeNull();
+    expect(effectiveBrandColor(null, true)).toBeNull();
+    expect(effectiveBrandColors(TRIPLE_JSON, true)).toEqual(TRIPLE);
+    expect(effectiveBrandColors(TRIPLE_JSON, false)).toBeNull();
+  });
+});
+
+describe("deriveBrandPalette (3 colours)", () => {
   it("returns null for invalid input", () => {
     expect(deriveBrandPalette("nope")).toBeNull();
+    expect(deriveBrandPalette('{"bg":"#FFF7ED"}')).toBeNull();
     expect(deriveBrandPalette(null)).toBeNull();
     expect(deriveBrandPalette(undefined)).toBeNull();
   });
 
-  it("uses the brand colour as the button colour and a near-white tint as background", () => {
-    const palette = deriveBrandPalette("#7C3AED")!;
+  it("uses the seller's background, button and text colours exactly", () => {
+    const palette = deriveBrandPalette(TRIPLE_JSON)!;
+    expect(palette["--page-bg"]).toBe("#FFF7ED");
     expect(palette["--page-btn"]).toBe("#7C3AED");
-    expect(relativeLuminance(palette["--page-bg"])).toBeGreaterThan(0.8);
+    expect(palette["--page-fg"]).toBe("#1E2330");
+    expect(palette["--page-border"]).not.toBe("#FFF7ED");
   });
 
-  it("dark brand colour gets light button text; light brand colour gets dark button text", () => {
-    const dark = deriveBrandPalette("#1E2330")!;
+  it("dark button colour gets light button text; light button colour gets dark button text", () => {
+    const dark = deriveBrandPalette(serializeBrandColors({ bg: "#FFFFFF", btn: "#1E2330", text: "#111111" }))!;
     expect(relativeLuminance(dark["--page-btn-fg"])).toBeGreaterThan(0.5);
-    const light = deriveBrandPalette("#F5D90A")!;
+    const light = deriveBrandPalette(serializeBrandColors({ bg: "#FFFFFF", btn: "#F5D90A", text: "#111111" }))!;
     expect(relativeLuminance(light["--page-btn-fg"])).toBeLessThan(0.1);
   });
 
-  it("every text/background pair clears WCAG AA 4.5:1 across a colour sweep", () => {
-    const hslToHex = (h: number, s: number, l: number) => {
-      const c = (1 - Math.abs(2 * l - 1)) * s;
-      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-      const m = l - c / 2;
-      const [r, g, b] =
-        h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-      const channel = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
-      return `#${channel(r)}${channel(g)}${channel(b)}`.toUpperCase();
+  it("muted text passes 4.5:1 even when the seller's text colour fails on their background", () => {
+    // Text #AAAAAA on bg #BBBBBB is the seller's choice for fg,
+    // but muted must be adjusted away from bg until it passes.
+    const palette = deriveBrandPalette(serializeBrandColors({ bg: "#BBBBBB", btn: "#1E2330", text: "#AAAAAA" }))!;
+    expect(palette["--page-fg"]).toBe("#AAAAAA");
+    expect(palette["--page-muted"]).not.toBe("#AAAAAA");
+    expect(contrastRatio(palette["--page-muted"], palette["--page-bg"])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("derived pairs clear WCAG AA 4.5:1 across random colour combinations", () => {
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
     };
+    const randHex = () =>
+      `#${[0, 1, 2].map(() => Math.floor(rand() * 256).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
     const failures: string[] = [];
-    for (let h = 0; h < 360; h += 15) {
-      for (const s of [0.3, 0.7, 1]) {
-        for (const l of [0.2, 0.35, 0.5, 0.65, 0.8]) {
-          const hex = hslToHex(h, s, l);
-          const p = deriveBrandPalette(hex)!;
-          const pairs: [string, string][] = [
-            [p["--page-fg"], p["--page-bg"]],
-            [p["--page-muted"], p["--page-bg"]],
-            [p["--page-btn-fg"], p["--page-btn"]],
-            [p["--page-card-muted"], p["--page-btn"]],
-          ];
-          for (const [fg, bg] of pairs) {
-            const ratio = contrastRatio(fg, bg);
-            if (ratio < 4.5) failures.push(`${hex}: ${fg} on ${bg} = ${ratio.toFixed(2)}`);
-          }
-        }
+    for (let i = 0; i < 300; i++) {
+      const colors = { bg: randHex(), btn: randHex(), text: randHex() };
+      const p = deriveBrandPalette(serializeBrandColors(colors))!;
+      const pairs: [string, string][] = [
+        [p["--page-muted"], p["--page-bg"]],
+        [p["--page-btn-fg"], p["--page-btn"]],
+        [p["--page-card-muted"], p["--page-btn"]],
+      ];
+      for (const [fg, bg] of pairs) {
+        const ratio = contrastRatio(fg, bg);
+        if (ratio < 4.5) failures.push(`${JSON.stringify(colors)}: ${fg} on ${bg} = ${ratio.toFixed(2)}`);
       }
     }
-    // Greys and extremes too.
-    for (const hex of ["#000000", "#FFFFFF", "#808080", "#767676", "#595959", "#D2E823", "#2665D6"]) {
-      const p = deriveBrandPalette(hex)!;
-      expect(contrastRatio(p["--page-fg"], p["--page-bg"])).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(p["--page-muted"], p["--page-bg"])).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(p["--page-btn-fg"], p["--page-btn"])).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(p["--page-card-muted"], p["--page-btn"])).toBeGreaterThanOrEqual(4.5);
-    }
     expect(failures).toEqual([]);
+  });
+
+  it("themeSeedColors gives picker starting colours per preset theme", () => {
+    expect(themeSeedColors("light")).toEqual({ bg: "#FCFCF9", btn: "#FFFFFF", text: "#121524" });
+    expect(themeSeedColors("chai").bg).toBe("#EBDBC9");
+    expect(themeSeedColors("unknown-theme")).toEqual(themeSeedColors("light"));
+    expect(themeSeedColors(null)).toEqual(themeSeedColors("light"));
   });
 });
 
@@ -157,7 +194,7 @@ describe("isMissingBrandColorColumnError", () => {
   });
 
   it("withoutBrandColorField strips only the brand colour field", () => {
-    expect(withoutBrandColorField({ brand_color: "#7C3AED", theme: "light" })).toEqual({ theme: "light" });
+    expect(withoutBrandColorField({ brand_color: TRIPLE_JSON, theme: "light" })).toEqual({ theme: "light" });
   });
 });
 
@@ -173,46 +210,55 @@ const SHOP: PublicData = {
   links: [{ id: "1", title: "Chocolate cake", url: "", kind: "product", price: "₹499", image_urls: [] }],
 };
 
-function rootStyle(container: HTMLElement): string {
+function rootVar(container: HTMLElement, name: string): string {
   const root = container.firstElementChild as HTMLElement;
-  return root.style.getPropertyValue("--page-btn") || root.getAttribute("style") || "";
+  return root.style.getPropertyValue(name) || root.getAttribute("style") || "";
 }
 
-describe("PublicProfile custom brand colour", () => {
-  it("Pro + valid brand colour: palette vars applied to the storefront root", () => {
+describe("PublicProfile custom theme colours", () => {
+  it("Pro + valid colours: palette vars applied to the storefront root", () => {
+    const { container } = render(
+      <PublicProfile data={{ ...SHOP, brand_color: TRIPLE_JSON }} theme="light" showBranding={false} isPro />,
+    );
+    expect(rootVar(container, "--page-bg")).toContain("#FFF7ED");
+    expect(rootVar(container, "--page-btn")).toContain("#7C3AED");
+    expect(rootVar(container, "--page-fg")).toContain("#1E2330");
+    expect(screen.getByText("Chocolate cake")).toBeTruthy();
+  });
+
+  it("legacy plain-hex value still applies (button colour)", () => {
     const { container } = render(
       <PublicProfile data={{ ...SHOP, brand_color: "#7C3AED" }} theme="light" showBranding={false} isPro />,
     );
-    expect(rootStyle(container)).toContain("#7C3AED");
-    expect(screen.getByText("Chocolate cake")).toBeTruthy();
+    expect(rootVar(container, "--page-btn")).toContain("#7C3AED");
   });
 
   it("free shop ignores brand_color and uses the preset theme", () => {
     const { container } = render(
-      <PublicProfile data={{ ...SHOP, brand_color: "#7C3AED" }} theme="light" showBranding isPro={false} />,
+      <PublicProfile data={{ ...SHOP, brand_color: TRIPLE_JSON }} theme="light" showBranding isPro={false} />,
     );
-    expect(rootStyle(container)).toBe("");
+    expect(rootVar(container, "--page-btn")).toBe("");
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("theme-light");
   });
 
-  it("no isPro prop (demo/homepage callers): brand colour never applies", () => {
+  it("no isPro prop (demo/homepage callers): custom colours never apply", () => {
     const { container } = render(
-      <PublicProfile data={{ ...SHOP, brand_color: "#7C3AED" }} theme="light" showBranding={false} />,
+      <PublicProfile data={{ ...SHOP, brand_color: TRIPLE_JSON }} theme="light" showBranding={false} />,
     );
-    expect(rootStyle(container)).toBe("");
+    expect(rootVar(container, "--page-btn")).toBe("");
   });
 
-  it("invalid stored colour: preset theme, no vars", () => {
+  it("invalid stored value: preset theme, no vars", () => {
     const { container } = render(
-      <PublicProfile data={{ ...SHOP, brand_color: "purple-ish" }} theme="light" showBranding={false} isPro />,
+      <PublicProfile data={{ ...SHOP, brand_color: '{"bg":"#FFF7ED"}' }} theme="light" showBranding={false} isPro />,
     );
-    expect(rootStyle(container)).toBe("");
+    expect(rootVar(container, "--page-btn")).toBe("");
   });
 
   it("no brand colour: preset theme exactly as before", () => {
     const { container } = render(<PublicProfile data={SHOP} theme="chai" showBranding={false} isPro />);
-    expect(rootStyle(container)).toBe("");
+    expect(rootVar(container, "--page-btn")).toBe("");
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("theme-chai");
   });
@@ -253,46 +299,60 @@ function renderAppearance(isPro: boolean, brandColor: string | null = null) {
   );
 }
 
-describe("Shop look custom colour (Pro)", () => {
+describe("Shop look Customize your theme (Pro)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     eqMock.mockResolvedValue({ error: null });
   });
 
-  it("shows the colour picker and hex box; typing a valid hex recolours the live preview", async () => {
+  it("shows one card with Background, Button and Text pickers seeded from the preset theme", async () => {
+    renderAppearance(true);
+    expect(await screen.findByText("Customize your theme")).toBeTruthy();
+    expect(screen.getByLabelText("Pick background colour")).toBeTruthy();
+    expect(screen.getByLabelText("Pick button colour")).toBeTruthy();
+    expect(screen.getByLabelText("Pick text colour")).toBeTruthy();
+    expect((screen.getByLabelText("Background hex code") as HTMLInputElement).value).toBe("#FCFCF9");
+    expect((screen.getByLabelText("Button hex code") as HTMLInputElement).value).toBe("#FFFFFF");
+    expect((screen.getByLabelText("Text hex code") as HTMLInputElement).value).toBe("#121524");
+  });
+
+  it("typing a valid hex recolours the live preview", async () => {
     const { container } = renderAppearance(true);
-    const hexBox = await screen.findByLabelText("Brand colour hex code");
-    expect(screen.getByLabelText("Pick your brand colour")).toBeTruthy();
-    fireEvent.change(hexBox, { target: { value: "#7C3AED" } });
+    const bgBox = await screen.findByLabelText("Background hex code");
+    fireEvent.change(bgBox, { target: { value: "#7C3AED" } });
     const previewRoot = container.querySelector("aside .theme-light") as HTMLElement;
-    expect(previewRoot.style.getPropertyValue("--page-btn") || previewRoot.getAttribute("style") || "").toContain("#7C3AED");
-    expect(screen.getByText(/Your shop uses #7C3AED/)).toBeTruthy();
+    expect(previewRoot.style.getPropertyValue("--page-bg") || previewRoot.getAttribute("style") || "").toContain("#7C3AED");
+    expect(screen.getByText(/Your shop uses your custom colours/)).toBeTruthy();
   });
 
   it("invalid hex shows an error and blocks the save", async () => {
     renderAppearance(true);
-    const hexBox = await screen.findByLabelText("Brand colour hex code");
-    fireEvent.change(hexBox, { target: { value: "not-a-colour" } });
+    const btnBox = await screen.findByLabelText("Button hex code");
+    fireEvent.change(btnBox, { target: { value: "not-a-colour" } });
     expect(screen.getByText("Enter a valid colour like #1E2330.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Enter a valid colour like #1E2330"));
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Enter valid colours like #1E2330"));
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("saves the brand colour with the rest of the appearance patch", async () => {
+  it("saves the 3 colours as JSON with the rest of the appearance patch", async () => {
     renderAppearance(true);
-    const hexBox = await screen.findByLabelText("Brand colour hex code");
-    fireEvent.change(hexBox, { target: { value: "7c3aed" } });
+    const bgBox = await screen.findByLabelText("Background hex code");
+    fireEvent.change(bgBox, { target: { value: "7c3aed" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved"));
-    expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ brand_color: "#7C3AED" }));
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        brand_color: JSON.stringify({ bg: "#7C3AED", btn: "#FFFFFF", text: "#121524" }),
+      }),
+    );
     expect(eqMock).toHaveBeenCalledWith("id", "user-1");
   });
 
-  it("Clear returns to the preset theme (brand_color saved as null)", async () => {
-    renderAppearance(true, "#7C3AED");
-    await screen.findByLabelText("Brand colour hex code");
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+  it("Reset to theme returns to the preset theme (brand_color saved as null)", async () => {
+    renderAppearance(true, TRIPLE_JSON);
+    await screen.findByLabelText("Background hex code");
+    fireEvent.click(screen.getByRole("button", { name: "Reset to theme" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved"));
     expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ brand_color: null }));
@@ -308,12 +368,12 @@ describe("Shop look custom colour (Pro)", () => {
       })
       .mockResolvedValueOnce({ error: null });
     renderAppearance(true);
-    const hexBox = await screen.findByLabelText("Brand colour hex code");
-    fireEvent.change(hexBox, { target: { value: "#7C3AED" } });
+    const bgBox = await screen.findByLabelText("Background hex code");
+    fireEvent.change(bgBox, { target: { value: "#7C3AED" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Custom colour needs a database update before it can save — ask for migration 0014 to be applied. Your other changes were saved.",
+        "Custom colours need a database update before they can save — ask for migration 0014 to be applied. Your other changes were saved.",
       ),
     );
     expect(updateMock).toHaveBeenCalledTimes(2);
@@ -325,29 +385,29 @@ describe("Shop look custom colour (Pro)", () => {
   });
 });
 
-describe("Shop look custom colour (Free)", () => {
+describe("Shop look Customize your theme (Free)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     eqMock.mockResolvedValue({ error: null });
   });
 
-  it("free seller sees the locked block with Pro upsell, no picker", async () => {
+  it("free seller sees the locked card with Pro upsell, no pickers", async () => {
     renderAppearance(false);
-    expect(await screen.findByText("Custom colour is a Pro feature.")).toBeTruthy();
-    expect(screen.getByText("Unlock custom colour with Pro")).toBeTruthy();
-    expect(screen.queryByLabelText("Pick your brand colour")).toBeNull();
-    expect(screen.queryByLabelText("Brand colour hex code")).toBeNull();
+    expect(await screen.findByText("Custom colours are a Pro feature.")).toBeTruthy();
+    expect(screen.getByText("Unlock custom colours with Pro")).toBeTruthy();
+    expect(screen.queryByLabelText("Pick background colour")).toBeNull();
+    expect(screen.queryByLabelText("Background hex code")).toBeNull();
   });
 
-  it("tapping the locked block explains the Pro upgrade", async () => {
+  it("tapping the locked card explains the Pro upgrade", async () => {
     renderAppearance(false);
-    fireEvent.click(await screen.findByRole("button", { name: /Your brand colour/ }));
-    expect(toast).toHaveBeenCalledWith("Pro feature", { description: "Upgrade to Pro to use your own brand colour." });
+    fireEvent.click(await screen.findByRole("button", { name: /Your own colours/ }));
+    expect(toast).toHaveBeenCalledWith("Pro feature", { description: "Upgrade to Pro to customize your theme colours." });
   });
 
   it("free seller save does not send brand_color at all", async () => {
     renderAppearance(false);
-    await screen.findByText("Custom colour is a Pro feature.");
+    await screen.findByText("Custom colours are a Pro feature.");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved"));
     const patch = updateMock.mock.calls[0]?.[0] as Record<string, unknown> | undefined;

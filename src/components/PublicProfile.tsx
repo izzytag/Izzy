@@ -23,7 +23,7 @@ export type PublicData = {
   whatsapp: string | null;
   /** Seller's WhatsApp orders switch (migration 0013). Missing/null = ON. */
   whatsapp_orders_enabled?: boolean | null;
-  /** Pro custom brand colour, #RRGGBB (migration 0014). Missing/null = preset theme. */
+  /** Pro custom theme colours, JSON {"bg","btn","text"} (migration 0014). Missing/null = preset theme. */
   brand_color?: string | null;
   upi_id: string | null;
   links: { id: string; title: string; url: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] }[];
