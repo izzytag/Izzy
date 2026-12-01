@@ -634,6 +634,14 @@ function BulkProductCard({
                 <option value={group.category}>{group.category}</option>
               )}
           </select>
+          <Input
+            aria-label="Or type your own category"
+            value={(PRODUCT_CATEGORIES as readonly string[]).includes(group.category) ? "" : group.category}
+            onChange={(e) => updateGroup(group.id, { category: e.target.value.slice(0, 60) })}
+            placeholder="Or type your own, e.g. Jeans"
+            maxLength={60}
+            className="min-h-[44px]"
+          />
         </div>
       </div>
       <div className="space-y-1.5">
