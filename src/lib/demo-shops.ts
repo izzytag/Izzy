@@ -13,6 +13,7 @@ function product(
   description: string,
   image: string,
   category: string | null = null,
+  opts?: { option_label: string; options: string[] },
 ): PublicData["links"][number] {
   return {
     id,
@@ -23,8 +24,12 @@ function product(
     description,
     image_urls: [image],
     category,
+    ...(opts ? { option_label: opts.option_label, options: opts.options } : {}),
   };
 }
+
+const SPICE = { option_label: "Spice level", options: ["Mild", "Medium", "Hot"] };
+const PORTION = { option_label: "Portion", options: ["Half", "Full"] };
 
 export const DEMO_PRIYA: PublicData = {
   display_name: "Cake Factory",
@@ -155,5 +160,42 @@ export const DEMO_GLOW_LAB: PublicData = {
       "/examples/glow-lip-balm.webp",
       "Skincare",
     ),
+  ],
+};
+
+export const DEMO_SPICE_ROUTE: PublicData = {
+  display_name: "Spice Route",
+  username: "spiceroute",
+  bio: "North Indian kitchen in Bandra. Order on WhatsApp, pay at pickup or delivery.",
+  avatar_url: "/examples/spice-route-logo.webp",
+  socials: {},
+  whatsapp: null,
+  upi_id: null,
+  links: [
+    // Starters
+    product("spice-0", "Paneer Tikka", "₹249", "Char-grilled cottage cheese, mint chutney on the side.", "/examples/spice-paneer-tikka.webp", "Starters", SPICE),
+    product("spice-1", "Chicken 65", "₹299", "Fiery South Indian chicken, curry leaves and lemon.", "/examples/spice-chicken-65.webp", "Starters", SPICE),
+    product("spice-2", "Hara Bhara Kebab", "₹219", "Spinach, peas and potato patties with beetroot mayo.", "/examples/spice-hara-bhara-kebab.webp", "Starters"),
+    product("spice-3", "Masala Papad", "₹99", "Crisp papad topped with onion, tomato and chaat masala.", "/examples/spice-masala-papad.webp", "Starters"),
+    // Main Course
+    product("spice-4", "Butter Chicken", "₹349", "Tandoor chicken simmered in tomato-butter gravy.", "/examples/spice-butter-chicken.webp", "Main Course", SPICE),
+    product("spice-5", "Paneer Butter Masala", "₹289", "Paneer in a rich tomato-cashew gravy, finished with cream.", "/examples/spice-paneer-butter-masala.webp", "Main Course", SPICE),
+    product("spice-6", "Dal Makhani", "₹279", "Black lentils slow-cooked overnight with butter.", "/examples/spice-dal-makhani.webp", "Main Course"),
+    product("spice-7", "Mutton Rogan Josh", "₹429", "Slow-braised mutton in Kashmiri chilli gravy.", "/examples/spice-mutton-rogan-josh.webp", "Main Course", SPICE),
+    // Breads & Rice
+    product("spice-8", "Butter Naan", "₹59", "Tandoor-baked naan brushed with butter.", "/examples/spice-butter-naan.webp", "Breads & Rice"),
+    product("spice-9", "Garlic Naan", "₹79", "Naan topped with garlic and coriander.", "/examples/spice-garlic-naan.webp", "Breads & Rice"),
+    product("spice-10", "Chicken Biryani", "₹299", "Layered basmati with chicken, served with raita.", "/examples/spice-chicken-biryani.webp", "Breads & Rice", PORTION),
+    product("spice-11", "Veg Biryani", "₹229", "Seasonal vegetables layered with basmati, served with raita.", "/examples/spice-veg-biryani.webp", "Breads & Rice", PORTION),
+    // Desserts
+    product("spice-12", "Gulab Jamun", "₹129", "Warm khoya dumplings in rose syrup.", "/examples/spice-gulab-jamun.webp", "Desserts", { option_label: "Pieces", options: ["2 pieces", "4 pieces"] }),
+    product("spice-13", "Malai Kulfi", "₹119", "Dense traditional kulfi with pistachio.", "/examples/spice-kulfi.webp", "Desserts"),
+    product("spice-14", "Rasmalai", "₹149", "Soft chenna discs in chilled saffron milk.", "/examples/spice-rasmalai.webp", "Desserts"),
+    product("spice-15", "Brownie with Ice Cream", "₹179", "Warm chocolate brownie with vanilla ice cream.", "/examples/spice-brownie-ice-cream.webp", "Desserts"),
+    // Drinks
+    product("spice-16", "Masala Chaas", "₹79", "Spiced buttermilk with curry leaf tempering.", "/examples/spice-masala-chaas.webp", "Drinks"),
+    product("spice-17", "Sweet Lassi", "₹99", "Thick Punjabi lassi with a malai top.", "/examples/spice-sweet-lassi.webp", "Drinks"),
+    product("spice-18", "Cold Coffee", "₹149", "Blended cold coffee with vanilla ice cream.", "/examples/spice-cold-coffee.webp", "Drinks"),
+    product("spice-19", "Fresh Lime Soda", "₹89", "Sweet, salted or mixed — made to order.", "/examples/spice-fresh-lime-soda.webp", "Drinks"),
   ],
 };

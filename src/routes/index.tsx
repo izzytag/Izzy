@@ -12,7 +12,7 @@ import { Reveal } from "@/components/Reveal";
 import { Section, SectionHeading } from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { DEMO_GLOW_LAB, DEMO_PRIYA, DEMO_THREAD_STUDIO } from "@/lib/demo-shops";
+import { DEMO_GLOW_LAB, DEMO_PRIYA, DEMO_SPICE_ROUTE, DEMO_THREAD_STUDIO } from "@/lib/demo-shops";
 import { captureReferralFromSearch } from "@/lib/referral";
 import { faqPageJsonLd, seoHead } from "@/lib/seo";
 import { useRegion } from "@/lib/useRegion";
@@ -87,6 +87,11 @@ export const SHOWCASE: { label: string; theme: ThemeId; data: PublicData; demoPa
     label: "Beauty & lifestyle", theme: "mint",
     data: DEMO_GLOW_LAB,
     demoPath: "/demo/glow-lab",
+  },
+  {
+    label: "Restaurant", theme: "chai",
+    data: DEMO_SPICE_ROUTE,
+    demoPath: "/demo/spice-route",
   },
 ];
 
