@@ -269,6 +269,7 @@ export type Database = {
           upi_id: string | null
           username: string | null
           whatsapp: string | null
+          whatsapp_orders_enabled: boolean
         }
         Insert: {
           avatar_url?: string | null
@@ -284,6 +285,7 @@ export type Database = {
           upi_id?: string | null
           username?: string | null
           whatsapp?: string | null
+          whatsapp_orders_enabled?: boolean
         }
         Update: {
           avatar_url?: string | null
@@ -299,6 +301,7 @@ export type Database = {
           upi_id?: string | null
           username?: string | null
           whatsapp?: string | null
+          whatsapp_orders_enabled?: boolean
         }
         Relationships: [
           {

@@ -6,8 +6,10 @@ import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
+  /** Seller switched WhatsApp orders off: the product stays fully visible, but ordering is paused — no Order button, no order form, no Add to cart; the action bar shows "Orders are paused right now." Never set for demo shops. */
+  ordersPaused?: boolean | undefined;
   /** Add this product (chosen option + quantity) to the buyer's cart. Undefined in compact previews, which get no cart. */
   onAddToCart?: ((item: CatalogueItem, option: string, quantity: number) => void) | undefined;
   /** Dashboard preview frames are static illustrations: pins do not open the full-screen product view (which would cover the dashboard and hide its bottom navigation). Live shops keep the full-screen view + order form. */
@@ -120,14 +122,23 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // WhatsApp green is the designated colour for WhatsApp actions.
   // The order button opens the order form instead of WhatsApp
   // directly; the form's send button is what opens WhatsApp (and
-  // records the click).
-  const action = demoMode ? demoAction : href ? <Button className="min-h-[52px] w-full rounded-full bg-whatsapp text-[17px] font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" onClick={() => setOrdering(true)}><MessageCircle />{"Order on WhatsApp"}</Button> : null;
+  // records the click). When the seller has paused WhatsApp
+  // orders (and has a number), the action is the paused note in
+  // the same muted style as the no-WhatsApp note below — the
+  // product itself stays fully visible.
+  const pausedAction = (
+    <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-page-btn px-4 py-3 text-center text-sm leading-relaxed text-page-card-muted">
+      Orders are paused right now.
+    </p>
+  );
+  const action = demoMode ? demoAction : ordersPaused && href ? pausedAction : href ? <Button className="min-h-[52px] w-full rounded-full bg-whatsapp text-[17px] font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" onClick={() => setOrdering(true)}><MessageCircle />{"Order on WhatsApp"}</Button> : null;
   // Cart add row: quantity stepper + Add to cart pill, above the
   // single-item Order on WhatsApp pill. Only when the shop page
-  // provides a cart handler (never in compact previews). In demo
-  // shops the cart still works — checkout there shows the demo
-  // notice instead of opening WhatsApp.
-  const cartAction = onAddToCart ? (
+  // provides a cart handler (never in compact previews) and
+  // ordering is not paused. In demo shops the cart still works —
+  // checkout there shows the demo notice instead of opening
+  // WhatsApp.
+  const cartAction = onAddToCart && !ordersPaused ? (
     <div className="space-y-2.5">
       {optionError && productOptions.length > 0 && !selectedOption && (
         <p role="alert" className="text-center text-sm font-semibold text-page-fg">Please choose a {optionLabel.toLowerCase()} first</p>
@@ -177,7 +188,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
           <p className="min-w-0 flex-1 truncate text-base font-semibold">{item.title}</p>
         </div>
         <div className="flex-1 overflow-y-auto">
-          {ordering && !demoMode && href ? (
+          {ordering && !demoMode && !ordersPaused && href ? (
             <div className="mx-auto w-full max-w-lg px-4 pb-8 pt-2">
               <div className="rounded-2xl bg-background p-4 text-foreground shadow-sm">
                 <OrderForm item={item} whatsapp={whatsapp ?? ""} shopName={shopName} pageUrl={pageUrl} onLinkClick={onLinkClick} onBack={() => setOrdering(false)} selectedOption={selectedOption} onSelectedOption={setSelectedOption} />
@@ -265,7 +276,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
             the phone's safe area. While the order form is open the
             form carries its own send/back actions, so this bar is
             hidden. */}
-        {!(ordering && !demoMode && href) && (
+        {!(ordering && !demoMode && !ordersPaused && href) && (
           <div className="sticky bottom-0 z-10 border-t border-page-border bg-page-bg px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
             <div className="mx-auto w-full max-w-lg space-y-2.5">
               {cartAction}

@@ -3,6 +3,7 @@ import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
 import { isCatalogueProduct } from "@/lib/catalogue";
+import { ordersEnabled } from "@/lib/whatsapp-orders";
 import { deriveCategories, filterByCategory } from "@/lib/category-tabs";
 import { addToCart, cartStorageKey, parseCart, removeFromCart, serializeCart, setCartQuantity, type CartEntry } from "@/lib/cart";
 import { CatalogueCard, type CatalogueItem } from "@/components/CatalogueCard";
@@ -19,6 +20,8 @@ export type PublicData = {
   avatar_url: string | null;
   socials: Record<string, string>;
   whatsapp: string | null;
+  /** Seller's WhatsApp orders switch (migration 0013). Missing/null = ON. */
+  whatsapp_orders_enabled?: boolean | null;
   upi_id: string | null;
   links: { id: string; title: string; url: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] }[];
 };
@@ -43,7 +46,13 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const name = data.display_name || data.username || "";
-  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v));
+  // Seller's WhatsApp orders switch (migration 0013): when OFF the
+  // shop stays fully visible but every WhatsApp path goes away —
+  // order buttons, cart, and the WhatsApp social icon too, so a
+  // paused shop never shows a WhatsApp option. Demo shops are
+  // never paused.
+  const acceptingOrders = demoMode || ordersEnabled(data);
+  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v) && (acceptingOrders || k !== "whatsapp"));
   const items = data.links.filter(isCatalogueProduct);
   // Category tabs: small pills under the header ("All | Jeans |
   // Cake") filtering the grid, derived from the products' own
@@ -58,7 +67,10 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   // dashboard previews are static illustrations and get no cart.
   // Saved on the buyer's phone per shop; restored lines drop
   // products that no longer exist and take current prices.
-  const cartEnabled = !compact && !!data.username;
+  // When the seller has paused WhatsApp orders the whole cart
+  // goes away (no cart button, no Add to cart) and the product
+  // view shows the paused note instead.
+  const cartEnabled = !compact && !!data.username && acceptingOrders;
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const cartLoaded = useRef(false);
@@ -191,7 +203,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           <div className="mx-auto mt-8 flex w-full max-w-[420px] flex-col items-center gap-3 rounded-[28px] border border-page-border bg-page-btn p-8 text-center text-page-btn-fg shadow-sm">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-page-bg"><ShoppingBag className="h-6 w-6 text-page-muted" /></div>
             <p className="text-pretty text-base leading-relaxed">
-              {data.whatsapp
+              {data.whatsapp && acceptingOrders
                 ? "No products yet. Check back soon — or message the seller on WhatsApp."
                 : "No products yet. Check back soon."}
             </p>
@@ -205,7 +217,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // the live page widens to 3/4 columns on bigger screens.
           <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
             {visibleItems.map((l) => (
-              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
             ))}
           </div>
         )}
