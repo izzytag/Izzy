@@ -5,10 +5,12 @@ import { Camera, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BUSINESS_CATEGORIES } from "@/lib/categories";
 import { processCataloguePhoto } from "@/lib/catalogue";
+import { isMissingOrdersColumnError } from "@/lib/whatsapp-orders";
 import { waCardLink } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 type Profile = {
@@ -16,6 +18,8 @@ type Profile = {
   bio: string | null;
   category: string | null;
   whatsapp: string | null;
+  /** WhatsApp orders switch (migration 0013). Missing/null = ON. */
+  whatsapp_orders_enabled?: boolean | null;
   avatar_url: string | null;
   username: string | null;
 };
@@ -25,7 +29,11 @@ type Profile = {
  * description and the WhatsApp number orders go to. Shown on the
  * dashboard Home tab and in My Shop's Edit mode. Changes are
  * saved only when the user taps Save (logo uploads save at once,
- * as before). The WhatsApp number is normalised to digits first:
+ * as before). The one exception is the "Accept WhatsApp orders"
+ * switch under the number: it saves the moment it is flipped
+ * (optimistic, reverted with a toast on error), so a seller can
+ * pause orders immediately without saving the whole form. The
+ * WhatsApp number is normalised to digits first:
  * empty is fine, a bare 10-digit Indian number gets the 91
  * country code, 11–15 digits are taken as already complete, and
  * anything else is an inline error that is never saved.
@@ -36,6 +44,10 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   const [bio, setBio] = useState(p.bio ?? "");
   const [category, setCategory] = useState(p.category ?? "");
   const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
+  // Missing column (migration 0013 not applied yet) reads as ON —
+  // today's behaviour. The switch flips optimistically and saves
+  // at once; on error it flips back with a toast.
+  const [acceptOrders, setAcceptOrders] = useState(p.whatsapp_orders_enabled !== false);
   const [avatar, setAvatar] = useState(p.avatar_url);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [saveNote, setSaveNote] = useState("");
@@ -72,6 +84,24 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
     if (norm.prefixed) setSaveNote(`Saved as +91 ${norm.prefixed}`);
     qc.invalidateQueries({ queryKey: ["account"] });
     return true;
+  }
+
+  async function toggleOrders(next: boolean) {
+    setAcceptOrders(next);
+    const { error } = await supabase.from("profiles").update({ whatsapp_orders_enabled: next }).eq("id", userId);
+    if (!error) {
+      qc.invalidateQueries({ queryKey: ["account"] });
+      return;
+    }
+    // The optimistic flip was wrong — put the switch back and say
+    // so plainly. Before migration 0013 is applied the column
+    // does not exist yet, so the switch cannot save at all.
+    setAcceptOrders(!next);
+    if (isMissingOrdersColumnError(error)) {
+      toast.error("The orders on/off switch needs a database update before it can save — ask for migration 0013 to be applied.");
+    } else {
+      toast.error(error.message);
+    }
   }
 
   function editField(set: (v: string) => void) {
@@ -160,6 +190,13 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
           <Input id="shop-wa" value={whatsapp} onChange={(e) => editField(setWhatsapp)(e.target.value)} placeholder="98765 43210" inputMode="tel" />
           <p className="text-sm text-muted-foreground">Visitors use this number to order on WhatsApp. Include the country code — for India, start with 91.</p>
           {whatsappError && <p className="text-sm font-medium text-destructive">{whatsappError}</p>}
+        </div>
+        <div className="flex min-h-[44px] items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Label htmlFor="shop-wa-orders">Accept WhatsApp orders</Label>
+            <p className="text-sm text-muted-foreground">When off, buyers can see your shop but cannot order.</p>
+          </div>
+          <Switch id="shop-wa-orders" checked={acceptOrders} onCheckedChange={(v) => void toggleOrders(v)} aria-label="Accept WhatsApp orders" />
         </div>
         {enquiryText && (
           <div className="rounded-xl bg-muted p-4">
