@@ -155,6 +155,7 @@ function LiveShop({ data }: { data: LiveData }) {
       data={{ ...profile, socials: (profile.socials as Record<string, string>) ?? {}, links }}
       theme={effectiveTheme(profile.theme, pro)}
       showBranding={!pro}
+      isPro={pro}
       reportable
       onLinkClick={onClick}
       onProductView={onProductView}

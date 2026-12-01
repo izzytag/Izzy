@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
+import { brandColorStyle, effectiveBrandColor } from "@/lib/brand-color";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { ordersEnabled } from "@/lib/whatsapp-orders";
 import { deriveCategories, filterByCategory } from "@/lib/category-tabs";
@@ -22,6 +23,8 @@ export type PublicData = {
   whatsapp: string | null;
   /** Seller's WhatsApp orders switch (migration 0013). Missing/null = ON. */
   whatsapp_orders_enabled?: boolean | null;
+  /** Pro custom theme colours, JSON {"bg","btn","text"} (migration 0014). Missing/null = preset theme. */
+  brand_color?: string | null;
   upi_id: string | null;
   links: { id: string; title: string; url: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] }[];
 };
@@ -34,8 +37,10 @@ export type PublicData = {
  * server already excludes them; the filter here keeps dashboard
  * previews honest too, since they pass raw rows).
  */
-export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode }: {
+export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro }: {
   data: PublicData; theme: ThemeId; showBranding: boolean; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; compact?: boolean; reportable?: boolean; demoMode?: boolean | undefined;
+  /** Pro shops may override the preset theme with a custom brand colour; free shops ignore brand_color (mirrors effectiveTheme). */
+  isPro?: boolean | undefined;
 }) {
   const [showUpi, setShowUpi] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -100,7 +105,10 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   const btn = "flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-page-border bg-page-btn px-5 py-3.5 text-center text-base font-semibold text-page-btn-fg shadow-sm transition hover:-translate-y-0.5 hover:shadow-pin active:scale-[0.98]";
 
   return (
-    <div className={`theme-${theme} bg-page-bg text-page-fg ${compact ? "min-h-full" : "min-h-screen"}`}>
+    <div
+      className={`theme-${theme} bg-page-bg text-page-fg ${compact ? "min-h-full" : "min-h-screen"}`}
+      style={brandColorStyle(effectiveBrandColor(data.brand_color, !!isPro))}
+    >
       <div className={`mx-auto flex w-full max-w-5xl flex-col px-4 ${compact ? "py-8" : "pt-4 pb-12 sm:px-5"}`}>
         {/* Store header. Live shops use the compact homepage-style
             bar: small round logo + shop name in one pill row (like
