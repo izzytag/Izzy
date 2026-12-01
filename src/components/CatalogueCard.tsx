@@ -233,7 +233,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
                 <h2 className="break-words text-2xl font-bold leading-tight tracking-tight">{item.title}</h2>
                 {item.price && <p className="break-words text-2xl font-bold tracking-tight">{item.price}</p>}
                 {item.description && <p className="whitespace-pre-wrap break-words text-pretty text-base leading-relaxed">{item.description}</p>}
-                {productOptions.length > 0 && !demoMode && (
+                {productOptions.length > 0 && (
                   <div className="space-y-2 pt-1">
                     <span className="block text-sm font-semibold">{optionLabel}</span>
                     <div className={`flex flex-wrap gap-2 ${optionError && !selectedOption ? "rounded-2xl ring-2 ring-page-fg ring-offset-2 ring-offset-page-bg" : ""}`} role="group" aria-label={optionLabel}>

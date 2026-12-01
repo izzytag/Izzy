@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { routeTree } from "@/routeTree.gen";
 import { DemoShopPage } from "@/routes/demo";
 import { SHOWCASE } from "@/routes/index";
-import { DEMO_GLOW_LAB, DEMO_PRIYA, DEMO_THREAD_STUDIO } from "@/lib/demo-shops";
+import { DEMO_GLOW_LAB, DEMO_PRIYA, DEMO_SPICE_ROUTE, DEMO_THREAD_STUDIO } from "@/lib/demo-shops";
 import type { PublicData } from "@/components/PublicProfile";
 
 // The demo page needs router context for its signup links, but the
@@ -162,6 +162,78 @@ describe("Glow Lab demo shop", () => {
   });
 });
 
+describe("Spice Route demo shop", () => {
+  it("matches the /demo/spice-route route, not the /$username shop page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/demo/spice-route");
+
+    expect(matches.at(-1)?.routeId).toBe("/demo/spice-route");
+  });
+
+  it("renders the demo banner and all 20 menu items", async () => {
+    renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
+
+    expect(await screen.findByText("Demo shop")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Spice Route" })).toBeInTheDocument();
+    expect(DEMO_SPICE_ROUTE.links).toHaveLength(20);
+    for (const item of DEMO_SPICE_ROUTE.links) {
+      expect(screen.getByText(item.title)).toBeInTheDocument();
+    }
+    expect(screen.getByText("₹349")).toBeInTheDocument();
+  });
+
+  it("shows the 5 category tabs and filters by category", async () => {
+    renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
+    await screen.findByText("Demo shop");
+
+    for (const tab of ["All", "Starters", "Main Course", "Breads & Rice", "Desserts", "Drinks"]) {
+      expect(screen.getByRole("tab", { name: tab })).toBeInTheDocument();
+    }
+
+    fireEvent.click(screen.getByRole("tab", { name: "Desserts" }));
+
+    expect(screen.getByText("Gulab Jamun")).toBeInTheDocument();
+    expect(screen.queryByText("Butter Chicken")).not.toBeInTheDocument();
+    expect(screen.queryByText("Paneer Tikka")).not.toBeInTheDocument();
+  });
+
+  it("shows product options in the product dialog", async () => {
+    renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
+    await screen.findByText("Demo shop");
+
+    fireEvent.click(screen.getByRole("button", { name: "View Butter Chicken" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Spice level")).toBeInTheDocument();
+    expect(within(dialog).getByText("Mild")).toBeInTheDocument();
+    expect(within(dialog).getByText("Medium")).toBeInTheDocument();
+    expect(within(dialog).getByText("Hot")).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Medium" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Add to cart/ }));
+    expect(await within(dialog).findByText(/Added to cart/)).toBeInTheDocument();
+  });
+
+  it("keeps demo checkout behaviour: signup CTA, no WhatsApp links", async () => {
+    const { container } = renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
+    await screen.findByText("Demo shop");
+
+    expect(container.querySelectorAll('a[href*="wa.me"]')).toHaveLength(0);
+    expect(container.querySelectorAll('a[href*="whatsapp"]')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "View Chicken Biryani" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByText(/Order on WhatsApp/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/This is a demo shop/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Create your own shop" })).toHaveAttribute(
+      "href",
+      "/auth",
+    );
+  });
+});
+
 describe("Homepage showcase demo links", () => {
   it("sends each showcase card to its own demo store", () => {
     const byName = new Map(SHOWCASE.map((s) => [s.data.display_name, s.demoPath]));
@@ -169,6 +241,7 @@ describe("Homepage showcase demo links", () => {
     expect(byName.get("Thread Studio")).toBe("/demo/thread-studio");
     expect(byName.get("Cake Factory")).toBe("/demo");
     expect(byName.get("Glow Lab")).toBe("/demo/glow-lab");
+    expect(byName.get("Spice Route")).toBe("/demo/spice-route");
   });
 });
 
@@ -228,5 +301,14 @@ describe("Demo route branch (real route tree)", () => {
 
     expect(await screen.findByRole("heading", { name: "Cake Factory" })).toBeInTheDocument();
     expect(screen.getByText("Chocolate cake")).toBeInTheDocument();
+  });
+
+  it("renders Spice Route's menu at /demo/spice-route, not Cake Factory's", async () => {
+    renderRealDemoBranch("/demo/spice-route");
+
+    expect(await screen.findByRole("heading", { name: "Spice Route" })).toBeInTheDocument();
+    expect(screen.getByText("Butter Chicken")).toBeInTheDocument();
+    expect(screen.getByText("₹349")).toBeInTheDocument();
+    expect(screen.queryByText("Chocolate cake")).not.toBeInTheDocument();
   });
 });

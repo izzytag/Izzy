@@ -34,6 +34,7 @@ import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscript
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoGlowLabRouteImport } from './routes/demo.glow-lab'
+import { Route as DemoSpiceRouteRouteImport } from './routes/demo.spice-route'
 import { Route as DemoThreadStudioRouteImport } from './routes/demo.thread-studio'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
 import { Route as GuidesFreeOnlineCatalogueIndiaRouteImport } from './routes/guides.free-online-catalogue-india'
@@ -176,6 +177,11 @@ const DemoGlowLabRoute = DemoGlowLabRouteImport.update({
   path: '/glow-lab',
   getParentRoute: () => DemoRoute,
 } as any)
+const DemoSpiceRouteRoute = DemoSpiceRouteRouteImport.update({
+  id: '/spice-route',
+  path: '/spice-route',
+  getParentRoute: () => DemoRoute,
+} as any)
 const DemoThreadStudioRoute = DemoThreadStudioRouteImport.update({
   id: '/thread-studio',
   path: '/thread-studio',
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/support': typeof AdminSupportRoute
   '/demo/glow-lab': typeof DemoGlowLabRoute
+  '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/support': typeof AdminSupportRoute
   '/demo/glow-lab': typeof DemoGlowLabRoute
+  '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
@@ -382,6 +390,7 @@ export interface FileRoutesById {
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/support': typeof AdminSupportRoute
   '/demo/glow-lab': typeof DemoGlowLabRoute
+  '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/admin/support'
     | '/demo/glow-lab'
+    | '/demo/spice-route'
     | '/demo/thread-studio'
     | '/guides/free-online-catalogue-india'
     | '/guides/how-to-sell-online-in-india'
@@ -466,6 +476,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/admin/support'
     | '/demo/glow-lab'
+    | '/demo/spice-route'
     | '/demo/thread-studio'
     | '/guides/free-online-catalogue-india'
     | '/guides/how-to-sell-online-in-india'
@@ -510,6 +521,7 @@ export interface FileRouteTypes {
     | '/admin/subscriptions'
     | '/admin/support'
     | '/demo/glow-lab'
+    | '/demo/spice-route'
     | '/demo/thread-studio'
     | '/guides/free-online-catalogue-india'
     | '/guides/how-to-sell-online-in-india'
@@ -723,6 +735,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoGlowLabRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/demo/spice-route': {
+      id: '/demo/spice-route'
+      path: '/spice-route'
+      fullPath: '/demo/spice-route'
+      preLoaderRoute: typeof DemoSpiceRouteRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/demo/thread-studio': {
       id: '/demo/thread-studio'
       path: '/thread-studio'
@@ -921,12 +940,14 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DemoRouteChildren {
   DemoGlowLabRoute: typeof DemoGlowLabRoute
+  DemoSpiceRouteRoute: typeof DemoSpiceRouteRoute
   DemoThreadStudioRoute: typeof DemoThreadStudioRoute
   DemoIndexRoute: typeof DemoIndexRoute
 }
 
 const DemoRouteChildren: DemoRouteChildren = {
   DemoGlowLabRoute: DemoGlowLabRoute,
+  DemoSpiceRouteRoute: DemoSpiceRouteRoute,
   DemoThreadStudioRoute: DemoThreadStudioRoute,
   DemoIndexRoute: DemoIndexRoute,
 }
