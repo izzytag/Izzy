@@ -12,6 +12,7 @@ function product(
   price: string,
   description: string,
   image: string,
+  category: string | null = null,
 ): PublicData["links"][number] {
   return {
     id,
@@ -21,7 +22,7 @@ function product(
     price,
     description,
     image_urls: [image],
-    category: null,
+    category,
   };
 }
 
@@ -40,6 +41,7 @@ export const DEMO_PRIYA: PublicData = {
       "₹499",
       "Rich Belgian chocolate, baked fresh to order.",
       "/examples/chocolate-cake.webp",
+      "Cakes",
     ),
     product(
       "demo-1",
@@ -47,6 +49,7 @@ export const DEMO_PRIYA: PublicData = {
       "₹199",
       "Slow-fermented, crusty and fresh every morning.",
       "/examples/sourdough-loaf.webp",
+      "Breads",
     ),
     product(
       "demo-2",
@@ -54,6 +57,7 @@ export const DEMO_PRIYA: PublicData = {
       "₹899",
       "The same Belgian chocolate cake, baked as a 1 kg celebration cake.",
       "/examples/priya-cake-1kg.webp",
+      "Cakes",
     ),
     product(
       "demo-3",
@@ -61,6 +65,7 @@ export const DEMO_PRIYA: PublicData = {
       "₹349",
       "Two slow-fermented loaves, baked fresh every morning.",
       "/examples/priya-sourdough-two.webp",
+      "Breads",
     ),
   ],
 };
@@ -80,6 +85,7 @@ export const DEMO_THREAD_STUDIO: PublicData = {
       "₹299",
       "Speckled ceramic mug, handmade in small batches.",
       "/examples/ceramic-mug.webp",
+      "Home",
     ),
     product(
       "thread-1",
@@ -87,6 +93,7 @@ export const DEMO_THREAD_STUDIO: PublicData = {
       "₹499",
       "Compact canvas sling bag with an adjustable strap.",
       "/examples/thread-sling-bag.webp",
+      "Bags",
     ),
     product(
       "thread-2",
@@ -94,6 +101,7 @@ export const DEMO_THREAD_STUDIO: PublicData = {
       "₹449",
       "A larger everyday tote in sage green, with an inner pocket.",
       "/examples/thread-tote-large.webp",
+      "Bags",
     ),
     product(
       "thread-3",
@@ -101,6 +109,7 @@ export const DEMO_THREAD_STUDIO: PublicData = {
       "₹299",
       "Soft cotton scarf, hand-block printed.",
       "/examples/thread-scarf.webp",
+      "Accessories",
     ),
   ],
 };
@@ -120,6 +129,7 @@ export const DEMO_GLOW_LAB: PublicData = {
       "₹299",
       "Lavender and vanilla soy candle, hand-poured.",
       "/examples/handmade-candle.webp",
+      "Home",
     ),
     product(
       "glow-1",
@@ -127,6 +137,7 @@ export const DEMO_GLOW_LAB: PublicData = {
       "₹899",
       "Vitamin C serum for a daily glow, in a larger bottle.",
       "/examples/glow-serum-50ml.webp",
+      "Skincare",
     ),
     product(
       "glow-2",
@@ -134,6 +145,7 @@ export const DEMO_GLOW_LAB: PublicData = {
       "₹399",
       "Whipped shea body butter, lightly scented.",
       "/examples/glow-body-butter.webp",
+      "Skincare",
     ),
     product(
       "glow-3",
@@ -141,6 +153,7 @@ export const DEMO_GLOW_LAB: PublicData = {
       "₹149",
       "Tinted lip balm with shea butter.",
       "/examples/glow-lip-balm.webp",
+      "Skincare",
     ),
   ],
 };

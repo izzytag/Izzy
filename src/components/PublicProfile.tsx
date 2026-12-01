@@ -3,6 +3,7 @@ import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
 import { isCatalogueProduct } from "@/lib/catalogue";
+import { deriveCategories, filterByCategory } from "@/lib/category-tabs";
 import { addToCart, cartStorageKey, parseCart, removeFromCart, serializeCart, setCartQuantity, type CartEntry } from "@/lib/cart";
 import { CatalogueCard, type CatalogueItem } from "@/components/CatalogueCard";
 import { ReportShopButton } from "@/components/ReportShopButton";
@@ -44,6 +45,15 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   const name = data.display_name || data.username || "";
   const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v));
   const items = data.links.filter(isCatalogueProduct);
+  // Category tabs: small pills under the header ("All | Jeans |
+  // Cake") filtering the grid, derived from the products' own
+  // categories. Shown only on live pages (not compact dashboard
+  // previews) and only when the shop has 2+ categories among its
+  // live products — otherwise the page is exactly as before.
+  const categories = deriveCategories(items);
+  const showCategoryTabs = !compact && categories.length >= 2;
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const visibleItems = showCategoryTabs ? filterByCategory(items, activeCategory) : items;
   // Buyer cart: live storefronts and demo shops only — compact
   // dashboard previews are static illustrations and get no cart.
   // Saved on the buyer's phone per shop; restored lines drop
@@ -117,6 +127,25 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                 <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{name}</h1>
                 {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} />}
               </div>
+              {showCategoryTabs && (
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product categories">
+                  {[null, ...categories].map((category) => {
+                    const selected = activeCategory === category;
+                    return (
+                      <button
+                        key={category ?? "__all"}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => { setActiveCategory(category); setOpenItemId(null); }}
+                        className={`flex min-h-[44px] max-w-[160px] shrink-0 items-center rounded-full px-4 text-sm font-semibold shadow-sm transition active:scale-95 ${selected ? "bg-page-fg text-page-bg" : "border border-page-border bg-page-btn text-page-btn-fg"}`}
+                      >
+                        <span className="truncate">{category ?? "All"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </header>
             {(data.category || data.bio) && (
               <div className="mt-4 px-1">
@@ -175,8 +204,8 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // wide, so it always stays 2 columns like a real phone;
           // the live page widens to 3/4 columns on bigger screens.
           <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
-            {items.map((l) => (
-              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={items} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+            {visibleItems.map((l) => (
+              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
             ))}
           </div>
         )}

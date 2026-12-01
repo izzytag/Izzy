@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -131,6 +131,24 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
 }) {
   const uid = useId();
   const [customChoice, setCustomChoice] = useState("");
+  // Seller-typed category (e.g. "Jeans"): the input holds the value
+  // whenever the saved category is not one of the presets.
+  const isCustomCategory = !!category && !PRODUCT_CATEGORIES.includes(category as (typeof PRODUCT_CATEGORIES)[number]);
+  const [customCategory, setCustomCategory] = useState(isCustomCategory ? category : "");
+  useEffect(() => {
+    if (isCustomCategory) setCustomCategory(category);
+  }, [category, isCustomCategory]);
+  const applyCustomCategory = () => {
+    const value = customCategory.trim().slice(0, 60);
+    if (!value) return;
+    onCategory(value);
+    // A custom category carries no option preset; the option
+    // fields below stay editable, as with "Other".
+    if (category !== value) {
+      onOptionLabel("");
+      onOptions([]);
+    }
+  };
 
   return <div className="space-y-3">
     <div className="space-y-2">
@@ -158,8 +176,16 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
           </button>
         ))}
       </div>
-      {category && !PRODUCT_CATEGORIES.includes(category as (typeof PRODUCT_CATEGORIES)[number]) && (
-        <p className="text-sm text-muted-foreground">Saved category: {category}. Tap a category above to change it.</p>
+      <div className="flex gap-2">
+        <Input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCustomCategory(); } }}
+          placeholder="Add your own category, e.g. Jeans" aria-label="Add your own category" maxLength={60} className="min-h-[44px]" />
+        <Button type="button" variant="outline" className="min-h-[44px] shrink-0" onClick={applyCustomCategory}>
+          + Add
+        </Button>
+      </div>
+      {isCustomCategory && (
+        <p className="text-sm text-muted-foreground">Your category: {category}. Tap a category above or type a new one to change it.</p>
       )}
     </div>
     {category && (
