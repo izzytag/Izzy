@@ -8,8 +8,8 @@ import { type ThemeId } from "@/lib/themes";
  * WhatsApp button renders inside it (the live shop shows the
  * button; in the frame it would cover catalogue cards).
  */
-export function PhonePreview(props: { data: PublicData; theme: ThemeId; showBranding: boolean }) {
-  const { data, theme, showBranding } = props;
+export function PhonePreview(props: { data: PublicData; theme: ThemeId; showBranding: boolean; isPro?: boolean | undefined }) {
+  const { data, theme, showBranding, isPro } = props;
   return (
     <div className="mx-auto w-full max-w-[300px]">
       <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -21,6 +21,7 @@ export function PhonePreview(props: { data: PublicData; theme: ThemeId; showBran
             data={data}
             theme={theme}
             showBranding={showBranding}
+            isPro={isPro}
             compact
           />
         </div>

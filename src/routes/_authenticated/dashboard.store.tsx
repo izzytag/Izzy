@@ -77,7 +77,7 @@ function MyShopPage() {
 
       {mode === "preview" ? (
         <div className="mx-auto w-full max-w-[420px]">
-          <PhonePreview data={preview} theme={effectiveTheme(p.theme, pro)} showBranding={!pro} />
+          <PhonePreview data={preview} theme={effectiveTheme(p.theme, pro)} showBranding={!pro} isPro={pro} />
         </div>
       ) : (
         <BusinessDetails profile={p} userId={acc.user.id} />
