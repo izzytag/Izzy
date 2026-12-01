@@ -123,6 +123,28 @@ describe("PublicProfile WhatsApp orders switch", () => {
     expect(screen.getByRole("link", { name: "Create your own shop" })).toBeTruthy();
     expect(screen.queryByText("Orders are paused right now.")).toBeNull();
   });
+
+  it("OFF: the WhatsApp social icon is hidden, other socials stay", () => {
+    render(<PublicProfile data={{ ...SHOP, socials: { whatsapp: "919999999999", instagram: "cakefactory" }, whatsapp_orders_enabled: false }} theme="light" showBranding={false} />);
+    expect(screen.queryByRole("link", { name: "whatsapp" })).toBeNull();
+    expect(screen.getByRole("link", { name: "instagram" })).toBeTruthy();
+  });
+
+  it("ON: the WhatsApp social icon shows alongside other socials", () => {
+    render(<PublicProfile data={{ ...SHOP, socials: { whatsapp: "919999999999", instagram: "cakefactory" } }} theme="light" showBranding={false} />);
+    expect(screen.getByRole("link", { name: "whatsapp" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "instagram" })).toBeTruthy();
+  });
+
+  it("an already-open order form closes when orders are paused", () => {
+    const { rerender } = render(<PublicProfile data={SHOP} theme="light" showBranding={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "View Chocolate cake" }));
+    fireEvent.click(screen.getByRole("button", { name: /Order on WhatsApp/ }));
+    expect(screen.getByText("Send order on WhatsApp")).toBeTruthy();
+    rerender(<PublicProfile data={{ ...SHOP, whatsapp_orders_enabled: false }} theme="light" showBranding={false} />);
+    expect(screen.queryByText("Send order on WhatsApp")).toBeNull();
+    expect(screen.getByText("Orders are paused right now.")).toBeTruthy();
+  });
 });
 
 const PROFILE = {

@@ -46,7 +46,13 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const name = data.display_name || data.username || "";
-  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v));
+  // Seller's WhatsApp orders switch (migration 0013): when OFF the
+  // shop stays fully visible but every WhatsApp path goes away —
+  // order buttons, cart, and the WhatsApp social icon too, so a
+  // paused shop never shows a WhatsApp option. Demo shops are
+  // never paused.
+  const acceptingOrders = demoMode || ordersEnabled(data);
+  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v) && (acceptingOrders || k !== "whatsapp"));
   const items = data.links.filter(isCatalogueProduct);
   // Category tabs: small pills under the header ("All | Jeans |
   // Cake") filtering the grid, derived from the products' own
@@ -63,9 +69,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   // products that no longer exist and take current prices.
   // When the seller has paused WhatsApp orders the whole cart
   // goes away (no cart button, no Add to cart) and the product
-  // view shows the paused note instead — the shop itself stays
-  // fully visible. Demo shops are never paused.
-  const acceptingOrders = demoMode || ordersEnabled(data);
+  // view shows the paused note instead.
   const cartEnabled = !compact && !!data.username && acceptingOrders;
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);

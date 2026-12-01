@@ -188,7 +188,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
           <p className="min-w-0 flex-1 truncate text-base font-semibold">{item.title}</p>
         </div>
         <div className="flex-1 overflow-y-auto">
-          {ordering && !demoMode && href ? (
+          {ordering && !demoMode && !ordersPaused && href ? (
             <div className="mx-auto w-full max-w-lg px-4 pb-8 pt-2">
               <div className="rounded-2xl bg-background p-4 text-foreground shadow-sm">
                 <OrderForm item={item} whatsapp={whatsapp ?? ""} shopName={shopName} pageUrl={pageUrl} onLinkClick={onLinkClick} onBack={() => setOrdering(false)} selectedOption={selectedOption} onSelectedOption={setSelectedOption} />
@@ -276,7 +276,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
             the phone's safe area. While the order form is open the
             form carries its own send/back actions, so this bar is
             hidden. */}
-        {!(ordering && !demoMode && href) && (
+        {!(ordering && !demoMode && !ordersPaused && href) && (
           <div className="sticky bottom-0 z-10 border-t border-page-border bg-page-bg px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
             <div className="mx-auto w-full max-w-lg space-y-2.5">
               {cartAction}
