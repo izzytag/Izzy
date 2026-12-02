@@ -8,6 +8,7 @@ import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CatalogueDetails, CataloguePhotos } from "@/components/CatalogueEditor";
 import { sanitizeOptionLabel, sanitizeOptions } from "@/lib/product-categories";
+import { alignOptionPrices } from "@/lib/option-prices";
 import { MENU_CATEGORIES } from "@/lib/shop-type";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { LinkRow } from "@/components/DashboardLinkItem";
@@ -20,6 +21,7 @@ export type ProductFormData = {
   category: string | null;
   option_label: string | null;
   options: string[];
+  option_prices: string[];
 };
 
 type FormState = {
@@ -30,9 +32,10 @@ type FormState = {
   category: string;
   optionLabel: string;
   options: string[];
+  optionPrices: string[];
 };
 
-const EMPTY: FormState = { title: "", price: "", desc: "", images: [], category: "", optionLabel: "", options: [] };
+const EMPTY: FormState = { title: "", price: "", desc: "", images: [], category: "", optionLabel: "", options: [], optionPrices: [] };
 
 function fromLink(link: LinkRow): FormState {
   return {
@@ -43,6 +46,7 @@ function fromLink(link: LinkRow): FormState {
     category: link.category ?? "",
     optionLabel: link.option_label ?? "",
     options: link.options ?? [],
+    optionPrices: link.option_prices ?? [],
   };
 }
 
@@ -52,14 +56,18 @@ function fromLink(link: LinkRow): FormState {
 export function buildProductData(s: FormState): ProductFormData {
   const cleanOptions = sanitizeOptions(s.options);
   const cleanLabel = cleanOptions.length > 0 ? sanitizeOptionLabel(s.optionLabel) : null;
+  const price = s.price.trim().slice(0, 30) || null;
   return {
     title: s.title.trim().slice(0, 80),
-    price: s.price.trim().slice(0, 30) || null,
+    price,
     description: s.desc.trim().slice(0, 4000) || null,
     image_urls: s.images,
     category: s.category.trim().slice(0, 60) || null,
     option_label: cleanLabel,
     options: cleanLabel ? cleanOptions : [],
+    // Variation prices follow the sanitised choices; a blank or
+    // unusable price falls back to the base price at save time.
+    option_prices: cleanLabel ? alignOptionPrices(cleanOptions, s.options, s.optionPrices, price) : [],
   };
 }
 
@@ -154,6 +162,8 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
         category={form.category} onCategory={(v) => set({ category: v })}
         optionLabel={form.optionLabel} onOptionLabel={(v) => set({ optionLabel: v })}
         options={form.options} onOptions={(v) => set({ options: v })}
+        optionPrices={form.optionPrices} onOptionPrices={(v) => set({ optionPrices: v })}
+        basePrice={form.price}
         description={form.desc} onDescription={(v) => set({ desc: v })}
       />
       {link && (

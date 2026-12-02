@@ -103,15 +103,26 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // dashboard order exactly.
     const fullLinks = await sb
       .from("links")
-      .select("id, title, url, kind, price, description, image_urls, category, option_label, options")
+      .select("id, title, url, kind, price, description, image_urls, category, option_label, options, option_prices")
       .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
     let links = fullLinks.data;
     if (fullLinks.error) {
-      const bareLinks = await sb
+      // Variation prices (migration 0016) may not exist yet either:
+      // retry with options only, then bare. Each step treats the
+      // missing data as "base price for every variation".
+      const noPrices = await sb
         .from("links")
-        .select("id, title, url, kind, price, description, image_urls, category")
+        .select("id, title, url, kind, price, description, image_urls, category, option_label, options")
         .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
-      links = (bareLinks.data ?? []).map((l) => ({ ...l, option_label: null, options: [] as string[] }));
+      if (noPrices.data) {
+        links = noPrices.data.map((l) => ({ ...l, option_prices: [] as string[] }));
+      } else if (noPrices.error) {
+        const bareLinks = await sb
+          .from("links")
+          .select("id, title, url, kind, price, description, image_urls, category")
+          .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
+        links = (bareLinks.data ?? []).map((l) => ({ ...l, option_label: null, options: [] as string[], option_prices: [] as string[] }));
+      }
     }
     const { data: isPro } = await sb.rpc("is_pro", { _uid: profile.id });
     return { suspended: false as const, profile, links: links ?? [], isPro: !!isPro };

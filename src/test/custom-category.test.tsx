@@ -23,7 +23,7 @@ function Harness({ initialCategory = "" }: { initialCategory?: string }) {
         onDescription={setDescription}
       />
       <p data-testid="saved-category">
-        {buildProductData({ title: "T", price: "", desc: "", images: [], category, optionLabel, options }).category ?? "none"}
+        {buildProductData({ title: "T", price: "", desc: "", images: [], category, optionLabel, options, optionPrices: [] }).category ?? "none"}
       </p>
     </>
   );

@@ -5,6 +5,7 @@
  * keyed per shop. Pure helpers here so the rules are testable
  * without a browser.
  */
+import { optionPriceFor } from "@/lib/option-prices";
 
 export type CartEntry = {
   /** `${productId}|${option}` — same product + same option merges into one line. */
@@ -78,12 +79,13 @@ export function serializeCart(entries: CartEntry[]): string {
  * Restore a saved cart against the shop's current products: lines
  * whose product no longer exists (deleted or hidden) are dropped,
  * and each surviving line takes the product's CURRENT price so the
- * WhatsApp total is never stale. Anything malformed yields an
- * empty cart.
+ * WhatsApp total is never stale. A line with a chosen variation
+ * (encoded in its key as `${id}|${option}`) takes that variation's
+ * current price. Anything malformed yields an empty cart.
  */
 export function parseCart(
   raw: string | null,
-  products: { id: string; price?: string | null | undefined }[],
+  products: { id: string; price?: string | null | undefined; options?: string[] | null | undefined; option_prices?: string[] | null | undefined }[],
 ): CartEntry[] {
   if (!raw) return [];
   let parsed: unknown;
@@ -101,7 +103,10 @@ export function parseCart(
     if (typeof r.id !== "string" || typeof r.key !== "string" || typeof r.title !== "string") continue;
     const product = byId.get(r.id);
     if (!product) continue;
-    out.push({ key: r.key, id: r.id, title: r.title, price: product.price, quantity: clampQuantity(typeof r.quantity === "number" ? r.quantity : 1) });
+    // The key carries the chosen variation ("id|Half"); price the
+    // line by that variation's current price, base price otherwise.
+    const option = r.key.slice(r.id.length + 1);
+    out.push({ key: r.key, id: r.id, title: r.title, price: optionPriceFor(product, option), quantity: clampQuantity(typeof r.quantity === "number" ? r.quantity : 1) });
   }
   return out;
 }

@@ -13,7 +13,7 @@ function product(
   description: string,
   image: string,
   category: string | null = null,
-  opts?: { option_label: string; options: string[] },
+  opts?: { option_label: string; options: string[]; option_prices?: string[] },
 ): PublicData["links"][number] {
   return {
     id,
@@ -24,7 +24,7 @@ function product(
     description,
     image_urls: [image],
     category,
-    ...(opts ? { option_label: opts.option_label, options: opts.options } : {}),
+    ...(opts ? { option_label: opts.option_label, options: opts.options, ...(opts.option_prices ? { option_prices: opts.option_prices } : {}) } : {}),
   };
 }
 
@@ -188,10 +188,10 @@ export const DEMO_SPICE_ROUTE: PublicData = {
     // Breads & Rice
     product("spice-8", "Butter Naan", "₹59", "Tandoor-baked naan brushed with butter.", "/examples/spice-butter-naan.webp", "Breads & Rice"),
     product("spice-9", "Garlic Naan", "₹79", "Naan topped with garlic and coriander.", "/examples/spice-garlic-naan.webp", "Breads & Rice"),
-    product("spice-10", "Chicken Biryani", "₹299", "Layered basmati with chicken, served with raita.", "/examples/spice-chicken-biryani.webp", "Breads & Rice", PORTION),
-    product("spice-11", "Veg Biryani", "₹229", "Seasonal vegetables layered with basmati, served with raita.", "/examples/spice-veg-biryani.webp", "Breads & Rice", PORTION),
+    product("spice-10", "Chicken Biryani", "₹299", "Layered basmati with chicken, served with raita.", "/examples/spice-chicken-biryani.webp", "Breads & Rice", { ...PORTION, option_prices: ["₹199", "₹299"] }),
+    product("spice-11", "Veg Biryani", "₹229", "Seasonal vegetables layered with basmati, served with raita.", "/examples/spice-veg-biryani.webp", "Breads & Rice", { ...PORTION, option_prices: ["₹149", "₹229"] }),
     // Desserts
-    product("spice-12", "Gulab Jamun", "₹129", "Warm khoya dumplings in rose syrup.", "/examples/spice-gulab-jamun.webp", "Desserts", { option_label: "Pieces", options: ["2 pieces", "4 pieces"] }),
+    product("spice-12", "Gulab Jamun", "₹129", "Warm khoya dumplings in rose syrup.", "/examples/spice-gulab-jamun.webp", "Desserts", { option_label: "Pieces", options: ["2 pieces", "4 pieces"], option_prices: ["₹129", "₹229"] }),
     product("spice-13", "Malai Kulfi", "₹119", "Dense traditional kulfi with pistachio.", "/examples/spice-kulfi.webp", "Desserts"),
     product("spice-14", "Rasmalai", "₹149", "Soft chenna discs in chilled saffron milk.", "/examples/spice-rasmalai.webp", "Desserts"),
     product("spice-15", "Brownie with Ice Cream", "₹179", "Warm chocolate brownie with vanilla ice cream.", "/examples/spice-brownie-ice-cream.webp", "Desserts"),
