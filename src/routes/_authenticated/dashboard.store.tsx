@@ -7,6 +7,7 @@ import { effectiveTheme, THEMES } from "@/lib/themes";
 import { TESTING_FREE, testingBanner, effectiveIsPro } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
 import { BusinessDetails } from "@/components/BusinessDetails";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { PhonePreview } from "@/components/PhonePreview";
 import { DashboardLoading } from "@/components/DashboardLoading";
 
@@ -33,6 +34,7 @@ function MyShopPage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
   const { data: links } = useSuspenseQuery(linksQuery(acc.user.id));
   const p = acc.profile;
+  const words = typeWords(shopTypeOf(p));
   const pro = effectiveIsPro(acc.isPro);
   const [mode, setMode] = useState<"preview" | "edit">("preview");
 
@@ -45,12 +47,12 @@ function MyShopPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">My Shop</h1>
-        <p className="mt-1 text-base text-muted-foreground">See your shop as buyers see it, or tap Edit to change your details.</p>
+        <h1 className="text-2xl font-bold sm:text-3xl">{words.myPlace}</h1>
+        <p className="mt-1 text-base text-muted-foreground">See your {words.place} as buyers see it, or tap Edit to change your details.</p>
       </div>
 
       {/* Preview / Edit toggle — Preview selected by default */}
-      <div className="flex rounded-full border bg-card p-1" role="tablist" aria-label="My Shop mode">
+      <div className="flex rounded-full border bg-card p-1" role="tablist" aria-label={`${words.myPlace} mode`}>
         <button
           type="button"
           role="tab"

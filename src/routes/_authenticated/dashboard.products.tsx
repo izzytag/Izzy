@@ -17,6 +17,7 @@ import { DashboardLinkItem, reorderSubset, type LinkRow } from "@/components/Das
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
 import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
 import { hasOptionFields, isMissingOptionColumnError, withoutOptionFields } from "@/lib/product-categories";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { nextPosition, positionsToHeal } from "@/lib/product-order";
 
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -49,6 +50,8 @@ function ProductsPage() {
   const { data: links } = useSuspenseQuery(linksQuery(acc.user.id));
   const qc = useQueryClient();
   const p = acc.profile;
+  const words = typeWords(shopTypeOf(p));
+  const menuMode = shopTypeOf(p) === "menu";
   const [popup, setPopup] = useState<{ mode: "new" } | { mode: "edit"; link: LinkRow } | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -115,7 +118,7 @@ function ProductsPage() {
     setStatusFilter("all");
     setLinks((l) => [...l, row]);
     if (data.option_label) void updateLink(row.id, { option_label: data.option_label, options: data.options });
-    toast.success("Product saved as draft — switch it on to publish.");
+    toast.success(menuMode ? "Dish saved as draft — switch it on to publish." : "Product saved as draft — switch it on to publish.");
   }
 
   async function updateLink(id: string, patch: Partial<LinkRow>) {
@@ -167,16 +170,16 @@ function ProductsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">Products</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{words.items}</h1>
         <p className="mt-1 text-base text-muted-foreground">
-          Everything you add appears on your shop page. {acc.isPro ? `${itemCount} items.` : `${itemCount} of ${FREE_LINK_LIMIT} free items used.`}
+          Everything you add appears on your {words.place} page. {acc.isPro ? `${itemCount} items.` : `${itemCount} of ${FREE_LINK_LIMIT} free items used.`}
         </p>
       </div>
 
       <section className="rounded-xl border bg-card p-5 sm:p-6">
-        <Button onClick={openAdd} className="min-h-[52px] w-full text-base font-semibold"><ShoppingBag className="h-4 w-4" /> Add product</Button>
+        <Button onClick={openAdd} className="min-h-[52px] w-full text-base font-semibold"><ShoppingBag className="h-4 w-4" /> {words.addItem}</Button>
         <Button variant="outline" onClick={() => setBulkOpen(true)} aria-haspopup="dialog" className="mt-3 min-h-[52px] w-full text-base font-semibold"><Images className="h-4 w-4" /> Upload photos in bulk</Button>
-        {!p.whatsapp && storeRows.some((l) => l.enabled) && (
+        {!menuMode && !p.whatsapp && storeRows.some((l) => l.enabled) && (
           <p className="mt-3 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground">
             Add your WhatsApp number in <Link to="/dashboard/store" className="font-semibold underline">My Shop</Link>, so visitors can order on WhatsApp.
           </p>
@@ -210,7 +213,7 @@ function ProductsPage() {
           <div className="mt-5 space-y-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className="pl-9" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${words.itemsLower}`} aria-label={`Search ${words.itemsLower}`} className="pl-9" />
             </div>
             <div className="flex gap-2" role="group" aria-label="Filter by availability">
               {([["all", `All (${itemCount})`], ["live", `Live (${liveCount})`], ["drafts", `Drafts (${itemCount - liveCount})`]] as const).map(([key, label]) => (
@@ -231,19 +234,20 @@ function ProductsPage() {
         </DndContext>
         {storeRows.length > 0 && visibleRows.length === 0 && (
           <div className="mt-6 text-center">
-            <p className="text-base text-muted-foreground">No products match your search.</p>
+            <p className="text-base text-muted-foreground">No {words.itemsLower} match your search.</p>
             <p className="mx-auto mt-1 max-w-md text-base text-muted-foreground">Try a different name, or clear the search and filter to see everything.</p>
             <Button variant="outline" className="mt-3" onClick={() => { setQuery(""); setStatusFilter("all"); }}>Clear search &amp; filter</Button>
           </div>
         )}
         {storeRows.length === 0 && (
           <div className="mt-6 text-center">
-            <p className="text-base text-muted-foreground">No products yet.</p>
-            <p className="mx-auto mt-1 max-w-md text-base text-muted-foreground">Add your first product above — it starts switched off, so you can add its photo and price before anyone sees it.</p>
+            <p className="text-base text-muted-foreground">No {words.itemsLower} yet.</p>
+            <p className="mx-auto mt-1 max-w-md text-base text-muted-foreground">Add your first {words.item} above — it starts switched off, so you can add its photo and price before anyone sees it.</p>
           </div>
         )}
       </section>
       <ProductFormPopup
+        menuMode={menuMode}
         open={popup !== null}
         onOpenChange={(o) => { if (!o) setPopup(null); }}
         userId={acc.user.id}

@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Logo } from "@/components/Logo";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -61,6 +62,12 @@ function DashboardLayout() {
   const signOut = useSignOut();
   const p = data.profile;
   const businessName = p.display_name || p.username || "Your shop";
+  // Menu Card sellers see menu words in the nav ("Menu items",
+  // "My Menu"); shop wording is exactly as before.
+  const words = typeWords(shopTypeOf(p));
+  const navMain = NAV_MAIN.map((n) =>
+    n.to === "/dashboard/products" ? { ...n, label: words.items } : n.to === "/dashboard/store" ? { ...n, label: words.myPlace } : n,
+  );
 
   return (
     <div className="min-h-dvh touch-manipulation bg-background lg:flex">
@@ -71,7 +78,7 @@ function DashboardLayout() {
           <Badge variant={data.isPro ? "default" : "secondary"}>{data.isPro ? "Pro" : "Free"}</Badge>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
-          {NAV_MAIN.map((n) => (
+          {navMain.map((n) => (
             <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }}
               className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-base font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
               activeProps={{ className: "bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary" }}>
@@ -153,7 +160,7 @@ function DashboardLayout() {
       {/* ---------- Mobile bottom navigation ---------- */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} aria-label="Dashboard">
         <div className="grid grid-cols-4">
-          {NAV_MAIN.map((n) => (
+          {navMain.map((n) => (
             <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }}
               className={cn("flex min-h-[60px] touch-manipulation flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-muted-foreground transition")}
               activeProps={{ className: "text-primary" }}>

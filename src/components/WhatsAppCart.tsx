@@ -8,13 +8,14 @@ import { cartCount, type CartEntry } from "@/lib/cart";
  * a count badge. Always visible on live shops (even when empty) so
  * buyers can find their cart; tapping opens the cart sheet.
  */
-export function CartButton({ entries, onOpen }: { entries: CartEntry[]; onOpen: () => void }) {
+export function CartButton({ entries, onOpen, menuMode }: { entries: CartEntry[]; onOpen: () => void; menuMode?: boolean | undefined }) {
   const count = cartCount(entries);
+  const noun = menuMode ? "order" : "cart";
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={count > 0 ? `View cart, ${count} item${count === 1 ? "" : "s"}` : "View cart"}
+      aria-label={count > 0 ? `View ${noun}, ${count} item${count === 1 ? "" : "s"}` : `View ${noun}`}
       className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm transition active:scale-95"
     >
       <ShoppingCart className="h-5 w-5" />
@@ -50,6 +51,7 @@ export function CartSheet({
   shopName,
   pageUrl,
   demoMode,
+  menuMode,
   onOrderClick,
 }: {
   open: boolean;
@@ -61,6 +63,14 @@ export function CartSheet({
   shopName?: string | null | undefined;
   pageUrl: string;
   demoMode?: boolean | undefined;
+  /**
+   * Menu Card mode (shop_type 'menu'): the cart is a saved
+   * order the customer shows — items and quantities only, NO
+   * prices and NO total (tax differs per item), and no
+   * WhatsApp checkout. Prices stay on the menu items
+   * themselves; only this saved order hides them.
+   */
+  menuMode?: boolean | undefined;
   onOrderClick?: ((id: string) => void) | undefined;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -81,15 +91,18 @@ export function CartSheet({
 
   if (!open) return null;
   const lines: BagLine[] = entries.map((e) => ({ title: e.title, quantity: e.quantity, price: e.price }));
-  const total = bagTotal(lines);
-  const canOrder = !demoMode && whatsapp && /\d{6,}/.test(whatsapp.replace(/\D/g, ""));
+  // Menu mode never totals the saved order (tax differs per
+  // item) and never offers WhatsApp checkout.
+  const total = menuMode ? null : bagTotal(lines);
+  const canOrder = !menuMode && !demoMode && whatsapp && /\d{6,}/.test(whatsapp.replace(/\D/g, ""));
+  const heading = menuMode ? "Your order" : "Your cart";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Your cart" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 animate-in fade-in-0 duration-200 sm:items-center">
-      <button type="button" aria-label="Close cart" onClick={onClose} className="absolute inset-0 cursor-default" />
+    <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 animate-in fade-in-0 duration-200 sm:items-center">
+      <button type="button" aria-label={menuMode ? "Close order" : "Close cart"} onClick={onClose} className="absolute inset-0 cursor-default" />
       <div className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] bg-page-bg text-page-fg shadow-pin animate-in slide-in-from-bottom-4 duration-200 sm:rounded-[28px]">
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-5">
-          <h2 className="text-[22px] font-bold leading-tight tracking-tight">Your cart</h2>
+          <h2 className="text-[22px] font-bold leading-tight tracking-tight">{heading}</h2>
           <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm transition active:scale-95">
             <X className="h-5 w-5" />
           </button>
@@ -98,17 +111,17 @@ export function CartSheet({
         <div className="flex-1 overflow-y-auto px-5">
           {entries.length === 0 ? (
             <p className="py-10 text-center text-base leading-relaxed text-page-muted">
-              Your cart is empty. Open a product and tap Add to cart.
+              {menuMode ? "Your order is empty. Open a dish and tap Add to cart." : "Your cart is empty. Open a product and tap Add to cart."}
             </p>
           ) : (
             <ul className="divide-y divide-page-border">
               {entries.map((e) => {
-                const lineTotal = formatOrderTotal(e.price, e.quantity);
+                const lineTotal = menuMode ? null : formatOrderTotal(e.price, e.quantity);
                 return (
                   <li key={e.key} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[15px] font-semibold leading-snug">{e.title}</p>
-                      {e.price && <p className="mt-0.5 text-sm text-page-muted">{e.price} each</p>}
+                      {!menuMode && e.price && <p className="mt-0.5 text-sm text-page-muted">{e.price} each</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <button type="button" onClick={() => onQuantity(e.key, e.quantity - 1)} disabled={e.quantity <= 1} className="flex h-11 w-11 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg transition disabled:opacity-40" aria-label={`Decrease quantity of ${e.title}`}>
@@ -138,7 +151,23 @@ export function CartSheet({
                 <p className="text-xl font-bold">{total}</p>
               </div>
             )}
-            {demoMode ? (
+            {menuMode ? (
+              <div className="space-y-2.5">
+                <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-page-btn px-4 py-3 text-center text-sm leading-relaxed text-page-card-muted">
+                  Your order is saved on this phone. Show it at the counter to place your order.
+                </p>
+                {demoMode && (
+                  <>
+                    <p className="text-sm leading-relaxed text-page-muted">
+                      This is a demo menu. On your own menu card, customers save their order here — items and quantities, no prices, no total.
+                    </p>
+                    <a href="/auth" className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-page-fg px-5 text-[17px] font-semibold text-page-bg">
+                      Create your own menu card
+                    </a>
+                  </>
+                )}
+              </div>
+            ) : demoMode ? (
               <div className="space-y-2.5">
                 <p className="text-sm leading-relaxed text-page-muted">
                   This is a demo shop. On your own shop, this button opens WhatsApp with the full order message ready:

@@ -8,6 +8,7 @@ import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CatalogueDetails, CataloguePhotos } from "@/components/CatalogueEditor";
 import { sanitizeOptionLabel, sanitizeOptions } from "@/lib/product-categories";
+import { MENU_CATEGORIES } from "@/lib/shop-type";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { LinkRow } from "@/components/DashboardLinkItem";
 
@@ -72,7 +73,7 @@ export function buildProductData(s: FormState): ProductFormData {
  * stays on the product card; Delete lives here, two-step, away
  * from Save.
  */
-export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, onSaveEdit, onDelete }: {
+export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, onSaveEdit, onDelete, menuMode }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userId: string;
@@ -81,6 +82,8 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
   onSaveNew: (data: ProductFormData) => void;
   onSaveEdit: (id: string, data: ProductFormData) => void;
   onDelete: (id: string) => void;
+  /** Menu Card mode: "Add Dish" wording + menu section categories. */
+  menuMode?: boolean | undefined;
 }) {
   const isMobile = useIsMobile();
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -126,26 +129,28 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
     onOpenChange(false);
   }
 
-  const title = link ? "Edit product" : "Add product";
+  const noun = menuMode ? "dish" : "product";
+  const title = link ? `Edit ${noun}` : menuMode ? "Add Dish" : "Add product";
 
   const body = (
     <div className="space-y-4">
       <div className="space-y-2">
-        <p className="text-sm font-medium">Product photos</p>
+        <p className="text-sm font-medium">{menuMode ? "Dish photos" : "Product photos"}</p>
         <CataloguePhotos userId={userId} images={form.images} onImages={(v) => set({ images: v })} onUploadingChange={setPhotosUploading} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="product-name">Product name</Label>
-        <Input id="product-name" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Product name" maxLength={80} />
+        <Label htmlFor="product-name">{menuMode ? "Dish name" : "Product name"}</Label>
+        <Input id="product-name" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={menuMode ? "Dish name" : "Product name"} maxLength={80} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="product-price">Price</Label>
         <Input id="product-price" value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="Price, e.g. ₹499" maxLength={30} />
         {!form.price.trim() && (
-          <p className="text-sm text-muted-foreground">Add a price — products without a price get fewer orders.</p>
+          <p className="text-sm text-muted-foreground">Add a price — {menuMode ? "dishes" : "products"} without a price get fewer orders.</p>
         )}
       </div>
       <CatalogueDetails
+        categories={menuMode ? MENU_CATEGORIES : undefined}
         category={form.category} onCategory={(v) => set({ category: v })}
         optionLabel={form.optionLabel} onOptionLabel={(v) => set({ optionLabel: v })}
         options={form.options} onOptions={(v) => set({ options: v })}
@@ -161,7 +166,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
           ) : (
             <button type="button" onClick={handleDelete}
               className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-muted-foreground touch-manipulation hover:text-destructive">
-              <Trash2 className="h-4 w-4" /> Delete product
+              <Trash2 className="h-4 w-4" /> Delete {noun}
             </button>
           )}
         </div>
@@ -172,7 +177,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
   const actions = (
     <>
       <Button className="min-h-[52px] flex-1 text-base font-semibold" onClick={save} disabled={photosUploading}>
-        <Check className="h-4 w-4" /> {photosUploading ? "Uploading photos…" : link ? "Save product" : "Save product"}
+        <Check className="h-4 w-4" /> {photosUploading ? "Uploading photos…" : `Save ${noun}`}
       </Button>
       <Button variant="outline" className="min-h-[52px] px-5" onClick={() => onOpenChange(false)}>
         <X className="h-4 w-4" /> Cancel
@@ -190,7 +195,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2">{body}</div>
           <DrawerFooter className="border-t">
             <div className="flex gap-2">{actions}</div>
-            {!link && <p className="text-center text-sm text-muted-foreground">Nothing is saved until you tap Save product.</p>}
+            {!link && <p className="text-center text-sm text-muted-foreground">Nothing is saved until you tap Save {noun}.</p>}
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
@@ -207,7 +212,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
         <DialogFooter className="flex-row gap-2 border-t pt-3">
           {actions}
         </DialogFooter>
-        {!link && <p className="text-center text-sm text-muted-foreground">Nothing is saved until you tap Save product.</p>}
+        {!link && <p className="text-center text-sm text-muted-foreground">Nothing is saved until you tap Save {noun}.</p>}
       </DialogContent>
     </Dialog>
   );

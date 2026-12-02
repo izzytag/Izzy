@@ -30,49 +30,60 @@ export const getPublicPage = createServerFn({ method: "GET" })
     const sb = publicClient();
     // The full select includes the Step 02/06 columns (category,
     // suspended), the WhatsApp orders switch
-    // (whatsapp_orders_enabled, migration 0013) and the custom
-    // brand colour (brand_color, migration 0014). If any of
+    // (whatsapp_orders_enabled, migration 0013), the custom
+    // brand colour (brand_color, migration 0014) and the
+    // shop/menu type (shop_type, migration 0015). If any of
     // them is missing — e.g. a fresh environment where
-    // migrations 0006/0008/0013/0014 have not run — PostgREST
-    // errors the whole query, which would 404 every shop.
-    // Mirror the stats.ts pattern with a cascade: full select,
-    // then without brand_color (no custom colour — preset
-    // theme), then the pre-0013 select (orders treated as ON —
-    // today's behaviour), then the pre-0006/0008 column set
+    // migrations 0006/0008/0013/0014/0015 have not run —
+    // PostgREST errors the whole query, which would 404 every
+    // shop. Mirror the stats.ts pattern with a cascade: full
+    // select, then without shop_type (treated as 'shop' —
+    // today's behaviour), then without brand_color (no custom
+    // colour — preset theme), then the pre-0013 select (orders
+    // treated as ON), then the pre-0006/0008 column set
     // (category=null, suspended=false, orders ON). A missing
     // optional column must never take every storefront down,
-    // and a missing 0014 or 0013 must not lose the category
+    // and a missing 0015/0014/0013 must not lose the category
     // chip or the suspended flag.
     const full = await sb
       .from("profiles")
-      .select("id, username, display_name, bio, category, avatar_url, theme, brand_color, socials, whatsapp, whatsapp_orders_enabled, upi_id, suspended")
+      .select("id, username, display_name, bio, category, avatar_url, theme, brand_color, shop_type, socials, whatsapp, whatsapp_orders_enabled, upi_id, suspended")
       .eq("username", data.username)
       .maybeSingle();
     type ProfileRow = NonNullable<typeof full.data>;
     let profile: ProfileRow | null = full.data;
     if (full.error) {
-      const noBrandColor = await sb
+      const noShopType = await sb
         .from("profiles")
-        .select("id, username, display_name, bio, category, avatar_url, theme, socials, whatsapp, whatsapp_orders_enabled, upi_id, suspended")
+        .select("id, username, display_name, bio, category, avatar_url, theme, brand_color, socials, whatsapp, whatsapp_orders_enabled, upi_id, suspended")
         .eq("username", data.username)
         .maybeSingle();
-      if (noBrandColor.data) {
-        profile = { ...noBrandColor.data, brand_color: null } as ProfileRow;
-      } else if (noBrandColor.error) {
-        const preOrders = await sb
+      if (noShopType.data) {
+        profile = { ...noShopType.data, shop_type: "shop" } as ProfileRow;
+      } else if (noShopType.error) {
+        const noBrandColor = await sb
           .from("profiles")
-          .select("id, username, display_name, bio, category, avatar_url, theme, socials, whatsapp, upi_id, suspended")
+          .select("id, username, display_name, bio, category, avatar_url, theme, socials, whatsapp, whatsapp_orders_enabled, upi_id, suspended")
           .eq("username", data.username)
           .maybeSingle();
-        if (preOrders.data) {
-          profile = { ...preOrders.data, whatsapp_orders_enabled: true, brand_color: null } as ProfileRow;
-        } else if (preOrders.error) {
-          const bare = await sb
+        if (noBrandColor.data) {
+          profile = { ...noBrandColor.data, brand_color: null, shop_type: "shop" } as ProfileRow;
+        } else if (noBrandColor.error) {
+          const preOrders = await sb
             .from("profiles")
-            .select("id, username, display_name, bio, avatar_url, theme, socials, whatsapp, upi_id")
+            .select("id, username, display_name, bio, category, avatar_url, theme, socials, whatsapp, upi_id, suspended")
             .eq("username", data.username)
             .maybeSingle();
-          if (bare.data) profile = { ...bare.data, category: null, suspended: false, whatsapp_orders_enabled: true, brand_color: null } as ProfileRow;
+          if (preOrders.data) {
+            profile = { ...preOrders.data, whatsapp_orders_enabled: true, brand_color: null, shop_type: "shop" } as ProfileRow;
+          } else if (preOrders.error) {
+            const bare = await sb
+              .from("profiles")
+              .select("id, username, display_name, bio, avatar_url, theme, socials, whatsapp, upi_id")
+              .eq("username", data.username)
+              .maybeSingle();
+            if (bare.data) profile = { ...bare.data, category: null, suspended: false, whatsapp_orders_enabled: true, brand_color: null, shop_type: "shop" } as ProfileRow;
+          }
         }
       }
     }
