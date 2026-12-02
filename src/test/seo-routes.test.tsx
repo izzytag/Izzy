@@ -95,10 +95,10 @@ describe("public route head tags", () => {
     const parsed = JSON.parse(faqScript!.children!) as {
       mainEntity: { name: string; acceptedAnswer: { text: string } }[];
     };
-    expect(parsed.mainEntity).toHaveLength(5);
-    expect(parsed.mainEntity.map((q) => q.name)).toContain("What is izzy?");
-    expect(parsed.mainEntity.map((q) => q.name)).toContain("Does izzy process payments?");
-    expect(parsed.mainEntity.map((q) => q.name)).toContain("Is izzy really free?");
+    expect(parsed.mainEntity).toHaveLength(7);
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("What is Izzy?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Does Izzy process payments?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Is Izzy really free?");
     expect(parsed.mainEntity.map((q) => q.name)).not.toContain("Can customers order through WhatsApp?");
     expect(parsed.mainEntity.map((q) => q.name)).not.toContain("Can I share my shop on Instagram?");
     expect(parsed.mainEntity.map((q) => q.name)).not.toContain("Do I need technical knowledge?");
@@ -116,9 +116,10 @@ describe("public route head tags", () => {
       mainEntity: { name: string }[];
     };
     expect(parsed["@type"]).toBe("FAQPage");
-    expect(parsed.mainEntity).toHaveLength(6);
+    expect(parsed.mainEntity).toHaveLength(7);
     expect(parsed.mainEntity.map((q) => q.name)).toContain("How does billing work?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("How do I cancel?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Does Pro cost the same for a Menu Card?");
   });
 });
 

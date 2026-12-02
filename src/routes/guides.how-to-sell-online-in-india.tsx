@@ -33,7 +33,7 @@ function HowToSellOnlineInIndia() {
   return (
     <GuideArticle
       title="How to Sell Online in India: A Simple Guide for Small Business Owners"
-      intro="You do not need a big website, a tech team, or a large budget to sell online in India. If you already sell to people around you — from your home, your shop, or your Instagram page — you can start selling online with three simple things: one place where customers can see your products and prices, a way to take orders, and a link you can share everywhere."
+      intro="You do not need a big website, a tech team, or a large budget to sell online in India. If you already sell to people around you — from your home, your shop, or your Instagram page — you can start selling online with three simple things: one place where customers can see your products and prices, a way to take orders, and a link you can share everywhere. Running a restaurant or cafe instead? The same three steps work with a menu card: dishes and prices in one place, a saved order at the counter, and a QR code on every table."
     >
       <img
         src="/guides/how-to-sell-online-in-india-hero.webp"

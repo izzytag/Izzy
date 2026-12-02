@@ -133,7 +133,7 @@ describe("animated homepage", () => {
     expect(screen.getByText("Thread Studio")).toBeInTheDocument();
     expect(screen.getByText("Glow Lab")).toBeInTheDocument();
     expect(screen.getByText("Spice Route")).toBeInTheDocument();
-    expect(screen.getAllByText("View demo shop")).toHaveLength(4);
+    expect(screen.getAllByText("View demo")).toHaveLength(4);
     // The old phone-mockup grid and its separate button are gone.
     expect(screen.queryByText("Try a demo shop")).toBeNull();
   });

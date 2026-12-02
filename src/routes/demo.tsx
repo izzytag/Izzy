@@ -24,7 +24,7 @@ function DemoLayout() {
 // The /demo shop, kept exported for the products-only test.
 export const DEMO_SHOP: PublicData = DEMO_PRIYA;
 
-export function DemoBanner() {
+export function DemoBanner({ menu = false }: { menu?: boolean } = {}) {
   return (
     // On phones the banner scrolls away with the page (a sticky banner
     // would eat the top of a small screen); on wider screens it stays
@@ -33,14 +33,14 @@ export function DemoBanner() {
     <div className="border-b border-border bg-card/95 backdrop-blur sm:sticky sm:top-0 sm:z-40">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
         <span className="inline-flex items-center rounded-full bg-primary px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-primary-foreground">
-          Demo shop
+          {menu ? "Demo menu" : "Demo"}
         </span>
         <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground">
-          This is an example shop built with izzy. Nothing here is for sale — try it, then create
+          This is an example built with Izzy. Nothing here is for sale — try it, then create
           your own.
         </p>
         <Button asChild size="sm" className="min-h-[44px] w-full px-5 text-sm sm:w-auto">
-          <Link to="/auth">Create your own shop</Link>
+          <Link to="/auth">Create your own page</Link>
         </Button>
       </div>
     </div>
@@ -50,7 +50,7 @@ export function DemoBanner() {
 export function DemoShopPage({ shop = DEMO_PRIYA }: { shop?: PublicData } = {}) {
   return (
     <div className="min-h-screen bg-background">
-      <DemoBanner />
+      <DemoBanner menu={shop.shop_type === "menu"} />
       <PublicProfile data={shop} theme="light" showBranding demoMode />
     </div>
   );

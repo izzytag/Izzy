@@ -5,11 +5,11 @@ import { DEMO_SPICE_ROUTE } from "@/lib/demo-shops";
 export const Route = createFileRoute("/demo/spice-route")({
   head: () => ({
     meta: [
-      { title: "Spice Route — Demo shop — izzy" },
+      { title: "Spice Route — Demo menu — izzy" },
       {
         name: "description",
         content:
-          "Try an example izzy shop: browse Spice Route's menu, open a dish, and see how ordering on WhatsApp works.",
+          "Try an example Izzy menu card: browse the dishes, save an order, and see how it works at the counter.",
       },
       // An example shop is not a real business — keep it out of search results.
       { name: "robots", content: "noindex" },

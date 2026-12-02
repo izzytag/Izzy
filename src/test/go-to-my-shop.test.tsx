@@ -42,19 +42,19 @@ async function renderLanding() {
   return render(<RouterProvider router={router} />);
 }
 
-describe("Go to my shop header", () => {
-  it("signed-out visitor sees Log in and Create your free shop, no Go to my shop", async () => {
+describe("Go to my dashboard header", () => {
+  it("signed-out visitor sees Log in and Create your free shop, no Go to my dashboard", async () => {
     authState.session = null;
     await renderLanding();
     expect(await screen.findByText("Log in")).toBeInTheDocument();
     expect(screen.getAllByText("Create your free shop").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Go to my shop")).not.toBeInTheDocument();
+    expect(screen.queryByText("Go to my dashboard")).not.toBeInTheDocument();
   });
 
-  it("signed-in seller sees Go to my shop in header and hero, no Log in", async () => {
+  it("signed-in seller sees Go to my dashboard in header and hero, no Log in", async () => {
     authState.session = { user: { id: "seller-1" } };
     await renderLanding();
-    const buttons = await screen.findAllByText("Go to my shop");
+    const buttons = await screen.findAllByText("Go to my dashboard");
     // Header button + hero primary CTA.
     expect(buttons.length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("Log in")).not.toBeInTheDocument();

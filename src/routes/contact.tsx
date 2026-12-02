@@ -40,11 +40,11 @@ function ContactPage() {
       <div className="bg-hero"><SiteHeader /></div>
       <main className="mx-auto max-w-md px-5 py-12">
         <h1 className="text-3xl font-extrabold">Contact us</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Questions, feedback or need help with your page? Send us a message and we'll reply by email.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Questions about your shop or menu card, feedback, or need help with your page? Send us a message and we'll reply by email.</p>
         {sent ? (
           <div className="mt-8 rounded-3xl border bg-card p-6 text-center shadow-soft">
             <h2 className="text-xl font-bold">Message sent</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Thanks for reaching out — we'll get back to you at {email}.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Thank you — we will reply to {email}.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl border bg-card p-6 shadow-soft">

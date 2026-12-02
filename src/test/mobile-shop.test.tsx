@@ -62,9 +62,9 @@ describe("Mobile shop fixes", () => {
   it("keeps the demo banner non-sticky on phones and full-widths its call to action", async () => {
     renderDemoPage();
 
-    const pill = await screen.findByText("Demo shop");
+    const pill = await screen.findByText("Demo");
     const banner = pill.parentElement?.parentElement;
-    const cta = screen.getByRole("link", { name: "Create your own shop" });
+    const cta = screen.getByRole("link", { name: "Create your own page" });
 
     expect(banner?.classList.contains("sm:sticky")).toBe(true);
     expect(banner?.classList.contains("sticky")).toBe(false);

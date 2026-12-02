@@ -14,7 +14,7 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-[1.4fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-3 max-w-xs leading-relaxed text-muted-foreground">Your business. Your products. One shop link.</p>
+            <p className="mt-3 max-w-xs leading-relaxed text-muted-foreground">Your business. Your products or dishes. One link.</p>
           </div>
           <nav aria-label="Site links">
             <ul className="space-y-2.5 text-muted-foreground">

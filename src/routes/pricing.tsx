@@ -25,10 +25,10 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     ...seoHead({
       title: "Pricing — izzy | Free or Pro",
-      description: "Start free with 5 products. Go Pro (monthly): unlimited products, all themes, no branding, full analytics.",
+      description: "Start free with 5 products or dishes. Go Pro (monthly): unlimited items, all themes, custom colours, no branding, full analytics. One plan for Shops and Menu Cards.",
       path: "/pricing",
       ogTitle: "izzy pricing — Free or Pro",
-      ogDescription: "Unlimited products, all themes and no branding (Pro, monthly).",
+      ogDescription: "Unlimited items, all themes, custom colours and no branding (Pro, monthly). One plan for Shops and Menu Cards.",
     }),
     // FAQ structured data for the billing questions rendered below.
     scripts: [
@@ -60,7 +60,7 @@ const BILLING_FAQ = [
   },
   {
     q: "What happens when Pro ends?",
-    a: "Your shop moves back to Free and nothing is deleted — all your products stay live. If you have more than 5, you just can't add new ones until you're under the Free limit or back on Pro. Pro themes stop applying, the \"Made with Izzy\" footer returns, and analytics goes back to the last 7 days.",
+    a: "Your page moves back to Free and nothing is deleted — all your items stay live, whether you run a Shop or a Menu Card. If you have more than 5, you just can't add new ones until you're under the Free limit or back on Pro. Pro themes and custom colours stop applying, the \"Made with Izzy\" footer returns, and analytics goes back to the last 7 days.",
   },
   {
     q: "Is there an annual plan or a discount?",
@@ -69,6 +69,10 @@ const BILLING_FAQ = [
   {
     q: "What if a payment goes wrong?",
     a: "Pro only activates after Razorpay confirms your payment on our server — a failed payment never activates Pro and is never charged as a subscription. If a charge looks wrong or Pro didn't switch on after a successful payment, contact us and we'll sort it out.",
+  },
+  {
+    q: "Does Pro cost the same for a Menu Card?",
+    a: "Yes. One Pro plan covers both page types. Switch between Shop and Menu Card anytime — your plan, link and items carry over.",
   },
 ];
 
@@ -85,7 +89,7 @@ export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {
       <main className="mx-auto max-w-3xl px-5 py-10">
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
-        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online store — up to 5 products, no card needed.</p>
+        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online store or menu card — up to 5 items, no card needed. One plan covers both: your page is a Shop or a Menu Card, the price is the same.</p>
         <div className="mt-10"><PricingCards region={region} freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>

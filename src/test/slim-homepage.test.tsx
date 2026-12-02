@@ -42,10 +42,10 @@ describe("slimmed homepage", () => {
     expect(screen.queryByText("Can customers order through WhatsApp?")).toBeNull();
     expect(screen.queryByText("Can I share my shop on Instagram?")).toBeNull();
     expect(screen.queryByText("Do I need technical knowledge?")).toBeNull();
-    expect(screen.getByText("What is izzy?")).toBeInTheDocument();
+    expect(screen.getByText("What is Izzy?")).toBeInTheDocument();
     expect(screen.getByText("How do I create my online shop?")).toBeInTheDocument();
-    expect(screen.getByText("Does izzy process payments?")).toBeInTheDocument();
-    expect(screen.getByText("Can I edit my products later?")).toBeInTheDocument();
+    expect(screen.getByText("Does Izzy process payments?")).toBeInTheDocument();
+    expect(screen.getByText("Can I edit my items later?")).toBeInTheDocument();
   });
 
   it("no longer renders the Basic analytics feature block or the trust strip", async () => {
@@ -57,7 +57,7 @@ describe("slimmed homepage", () => {
     expect(screen.queryByText("Orders through WhatsApp")).toBeNull();
     // The merged link + QR block and the catalog block remain.
     expect(screen.getByText("One link and a QR code")).toBeInTheDocument();
-    expect(screen.getByText("Beautiful online catalog")).toBeInTheDocument();
+    expect(screen.getByText("A catalogue that sells for you")).toBeInTheDocument();
   });
 
   it("keeps the WhatsApp conversation mockup but drops the numbered steps", async () => {
@@ -69,11 +69,20 @@ describe("slimmed homepage", () => {
     expect(screen.queryByText("You take it from there")).toBeNull();
   });
 
+  it("renders the Two ways to use Izzy section with Shop and Menu Card", async () => {
+    await renderPage("/", Landing);
+
+    expect(screen.getByText("Two ways to use Izzy")).toBeInTheDocument();
+    expect(screen.getByText("Choose the page that fits your business.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Shop" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Menu Card" })).toBeInTheDocument();
+  });
+
   it("has no language switcher and a single footer tagline", async () => {
     await renderPage("/", Landing);
 
     expect(screen.queryByLabelText("Switch language")).toBeNull();
-    expect(screen.getAllByText("Your business. Your products. One shop link.")).toHaveLength(1);
+    expect(screen.getAllByText("Your business. Your products or dishes. One link.")).toHaveLength(1);
   });
 });
 
@@ -100,7 +109,7 @@ describe("slimmed pricing page", () => {
     await renderPage("/pricing", Pricing);
 
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText("Your business. Your products. One shop link.")).toBeInTheDocument();
+    expect(within(footer).getByText("Your business. Your products or dishes. One link.")).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "Guides" })).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "Terms" })).toBeInTheDocument();
   });

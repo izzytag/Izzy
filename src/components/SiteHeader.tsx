@@ -10,7 +10,7 @@ import { useSession } from "@/lib/useSession";
  * at homepage sections, so from other pages they go home first),
  * Log in and the primary CTA right. On mobile the anchors collapse
  * into a compact menu panel. A signed-in seller sees one primary
- * action instead — "Go to my shop" — in place of Log in / Create.
+ * action instead — "Go to my dashboard" — in place of Log in / Create.
  */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           {signedIn ? (
             <Button asChild>
-              <Link to="/dashboard">Go to my shop</Link>
+              <Link to="/dashboard">Go to my dashboard</Link>
             </Button>
           ) : (
             <>
@@ -43,7 +43,7 @@ export function SiteHeader() {
                 Log in
               </Link>
               <Button asChild className="hidden sm:inline-flex">
-                <Link to="/auth">Create your free shop</Link>
+                <Link to="/auth">Create your free page</Link>
               </Button>
             </>
           )}
@@ -62,7 +62,7 @@ export function SiteHeader() {
             ))}
             {signedIn ? (
               <Button asChild className="mt-2 w-full">
-                <Link to="/dashboard" onClick={() => setOpen(false)}>Go to my shop</Link>
+                <Link to="/dashboard" onClick={() => setOpen(false)}>Go to my dashboard</Link>
               </Button>
             ) : (
               <>
@@ -70,7 +70,7 @@ export function SiteHeader() {
                   Log in
                 </Link>
                 <Button asChild className="mt-2 w-full">
-                  <Link to="/auth" onClick={() => setOpen(false)}>Create your free shop</Link>
+                  <Link to="/auth" onClick={() => setOpen(false)}>Create your free page</Link>
                 </Button>
               </>
             )}
