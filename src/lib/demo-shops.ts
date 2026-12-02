@@ -166,7 +166,10 @@ export const DEMO_GLOW_LAB: PublicData = {
 export const DEMO_SPICE_ROUTE: PublicData = {
   display_name: "Spice Route",
   username: "spiceroute",
-  bio: "North Indian kitchen in Bandra. Order on WhatsApp, pay at pickup or delivery.",
+  // Menu Card demo: prices on the dishes, saved order without
+  // prices or total, no WhatsApp ordering.
+  shop_type: "menu",
+  bio: "North Indian kitchen in Bandra. Save your order here and show it at the counter.",
   avatar_url: "/examples/spice-route-logo.webp",
   socials: {},
   whatsapp: null,

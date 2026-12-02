@@ -10,6 +10,7 @@ import { clearReferralCapture, readReferralCapture } from "@/lib/referral";
 import { claimReferralAttribution } from "@/lib/referral.functions";
 import { processCataloguePhoto } from "@/lib/catalogue";
 import { validateUsername } from "@/lib/themes";
+import { isMissingShopTypeColumnError, shopTypeOf, typeWords, type ShopType } from "@/lib/shop-type";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
   component: OnboardingPage,
 });
 
-const STEP_LABELS = ["Business", "WhatsApp", "Shop link", "Done"];
+const STEP_LABELS = ["Type", "Business", "WhatsApp", "Shop link", "Done"];
 
 /** Dial codes offered at the WhatsApp step. India first (the default). */
 const COUNTRIES = [
@@ -109,14 +110,17 @@ function maskWhatsapp(num: string): string {
   return `+${num.slice(0, ccLen)} ••••• ${num.slice(-3)}`;
 }
 
-/** Resume where the owner left off: every step reads saved values. */
+/** Resume where the owner left off: every step reads saved values.
+ * Anyone who already started (business name saved) skips the
+ * Type question — their type defaults to Shop and can be
+ * changed later in Business details. */
 function initialStep(p: { display_name: string | null; whatsapp: string | null }): number {
-  if (p.display_name && p.whatsapp) return 2;
-  if (p.display_name) return 1;
+  if (p.display_name && p.whatsapp) return 3;
+  if (p.display_name) return 2;
   return 0;
 }
 
-function OnboardingPage() {
+export function OnboardingPage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -124,6 +128,13 @@ function OnboardingPage() {
 
   const [step, setStep] = useState(() => initialStep(p));
   const [busy, setBusy] = useState(false);
+
+  // Page type (step 0): Shop or Menu Card. Skip = Shop (the
+  // default). Saved on Continue; changeable later in Business
+  // details. Pre-migration the save fails honestly but
+  // onboarding continues — the type simply stays Shop.
+  const [pageType, setPageType] = useState<ShopType>(shopTypeOf(p));
+  const words = typeWords(pageType);
 
   // Business information (step 0)
   const [name, setName] = useState(p.display_name ?? "");
@@ -223,6 +234,21 @@ function OnboardingPage() {
     }
   }
 
+  async function saveType() {
+    setBusy(true);
+    const { error } = await supabase.from("profiles").update({ shop_type: pageType }).eq("id", acc.user.id);
+    setBusy(false);
+    if (error) {
+      toast.error(isMissingShopTypeColumnError(error)
+        ? "The shop/menu choice needs a database update before it can save — ask for migration 0015 to be applied. Continuing as a shop for now."
+        : error.message);
+      if (!isMissingShopTypeColumnError(error)) return;
+    } else {
+      qc.invalidateQueries({ queryKey: ["account"] });
+    }
+    setStep(1);
+  }
+
   async function saveBusiness(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) { setNameError("Give your business a name — this is what customers see at the top of your shop."); return; }
@@ -237,7 +263,7 @@ function OnboardingPage() {
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["account"] });
     void maybeClaimReferral();
-    setStep(1);
+    setStep(2);
   }
 
   async function saveWhatsapp(e: React.FormEvent) {
@@ -251,7 +277,7 @@ function OnboardingPage() {
     if (error) return void toast.error(error.message);
     setSavedWhatsapp(built.value);
     qc.invalidateQueries({ queryKey: ["account"] });
-    setStep(2);
+    setStep(3);
   }
 
   async function saveUsername(e: React.FormEvent) {
@@ -263,7 +289,7 @@ function OnboardingPage() {
     if (error) return void toast.error(error.code === "23505" ? "That username is taken" : error.message);
     setSavedUsername(u);
     qc.invalidateQueries({ queryKey: ["account"] });
-    setStep(3);
+    setStep(4);
   }
 
   const selectClass = "h-[52px] w-full appearance-none rounded-lg border border-input bg-card px-3 pr-9 text-base text-foreground";
@@ -286,6 +312,35 @@ function OnboardingPage() {
 
         <div className="mt-6 rounded-xl border bg-card p-6 shadow-soft sm:p-8">
           {step === 0 && (
+            <div>
+              <h1 className="text-2xl font-bold">What are you creating?</h1>
+              <p className="mt-1 text-base text-muted-foreground">Pick one — you can change it later in Business details.</p>
+              <div className="mt-6 grid gap-3" role="group" aria-label="Page type">
+                <button
+                  type="button"
+                  aria-pressed={pageType === "shop"}
+                  onClick={() => setPageType("shop")}
+                  className={`min-h-[44px] rounded-xl border-2 p-4 text-left transition ${pageType === "shop" ? "border-primary bg-primary-soft" : "hover:bg-muted/60"}`}
+                >
+                  <span className="block text-lg font-bold">Create a Shop</span>
+                  <span className="mt-1 block text-base leading-relaxed text-muted-foreground">Sell products. Customers browse your catalogue and order on WhatsApp, with prices and totals.</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={pageType === "menu"}
+                  onClick={() => setPageType("menu")}
+                  className={`min-h-[44px] rounded-xl border-2 p-4 text-left transition ${pageType === "menu" ? "border-primary bg-primary-soft" : "hover:bg-muted/60"}`}
+                >
+                  <span className="block text-lg font-bold">Create a Menu Card</span>
+                  <span className="mt-1 block text-base leading-relaxed text-muted-foreground">For restaurants and cafes. Prices show on dishes; customers save their order and show it at the counter.</span>
+                </button>
+              </div>
+              <Button onClick={() => void saveType()} disabled={busy} className="mt-8 min-h-[52px] w-full text-lg">{busy ? "Saving…" : "Select"}</Button>
+              <button type="button" onClick={() => { setPageType("shop"); setStep(1); }} className="mt-3 min-h-[44px] w-full text-base font-medium text-primary">Skip</button>
+            </div>
+          )}
+
+          {step === 1 && (
             <form onSubmit={saveBusiness}>
               <h1 className="text-2xl font-bold">About your business</h1>
               <p className="mt-1 text-base text-muted-foreground">This is what customers see at the top of your shop. You can change everything later.</p>
@@ -329,7 +384,7 @@ function OnboardingPage() {
             </form>
           )}
 
-          {step === 1 && (
+          {step === 2 && (
             <form onSubmit={saveWhatsapp}>
               <h1 className="text-2xl font-bold">Where should your customers contact you?</h1>
               <p className="mt-1 text-base leading-relaxed text-muted-foreground">
@@ -372,12 +427,12 @@ function OnboardingPage() {
                   number, and the seller is reminded in My Shop and on
                   the Products page. A number that IS entered is still
                   fully validated by saveWhatsapp above. */}
-              <button type="button" onClick={() => setStep(2)} className="mt-3 min-h-[44px] w-full text-base font-medium text-primary">Skip for now</button>
-              <button type="button" onClick={() => setStep(0)} className="mt-1 min-h-[44px] w-full text-base font-medium text-muted-foreground">Back</button>
+              <button type="button" onClick={() => setStep(3)} className="mt-3 min-h-[44px] w-full text-base font-medium text-primary">Skip for now</button>
+              <button type="button" onClick={() => setStep(1)} className="mt-1 min-h-[44px] w-full text-base font-medium text-muted-foreground">Back</button>
             </form>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <form onSubmit={saveUsername}>
               <h1 className="text-2xl font-bold">Create your shop link</h1>
               <p className="mt-1 text-base leading-relaxed text-muted-foreground">
@@ -399,18 +454,18 @@ function OnboardingPage() {
               <Button type="submit" disabled={!u || !!uErr || availability !== "available" || busy} className="mt-6 min-h-[52px] w-full text-lg">
                 {busy ? "Creating…" : "Confirm my shop link"}
               </Button>
-              <button type="button" onClick={() => setStep(1)} className="mt-3 min-h-[44px] w-full text-base font-medium text-muted-foreground">Back</button>
+              <button type="button" onClick={() => setStep(2)} className="mt-3 min-h-[44px] w-full text-base font-medium text-muted-foreground">Back</button>
             </form>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <div className="text-center">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary">
                 <PartyPopper className="h-7 w-7" />
               </span>
               <h1 className="mt-4 text-3xl font-bold">Your business is ready to get started!</h1>
               <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-                Your shop is live at its link. Add your first product from the dashboard and it will appear there straight away.
+                Your {words.place} is live at its link. Add your first {words.item} from the dashboard and it will appear there straight away.
               </p>
               <dl className="mt-6 space-y-3 rounded-xl bg-muted p-4 text-left">
                 <div>
@@ -428,13 +483,13 @@ function OnboardingPage() {
               </dl>
               <Button onClick={() => navigate({ to: "/dashboard" })} className="mt-8 min-h-[52px] w-full text-lg">Go to dashboard</Button>
               <Button variant="outline" asChild className="mt-3 min-h-[52px] w-full text-lg">
-                <a href={`/${savedUsername}`} target="_blank" rel="noreferrer">Preview my shop</a>
+                <a href={`/${savedUsername}`} target="_blank" rel="noreferrer">Preview my {words.place}</a>
               </Button>
             </div>
           )}
         </div>
 
-        {step < 3 && (
+        {step < 4 && (
           <p className="mt-4 text-center text-sm text-muted-foreground">Your answers save as you go — you can leave and pick up where you left off.</p>
         )}
       </div>

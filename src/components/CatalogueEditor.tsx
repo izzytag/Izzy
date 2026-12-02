@@ -123,17 +123,20 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
 }
 
 /** Category, buyer options and description for one product. */
-export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLabel, options, onOptions, description, onDescription }: {
+export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLabel, options, onOptions, description, onDescription, categories }: {
   category: string; onCategory: (v: string) => void;
   optionLabel: string; onOptionLabel: (v: string) => void;
   options: string[]; onOptions: (v: string[]) => void;
   description: string; onDescription: (v: string) => void;
+  /** Category chips to offer. Defaults to the shop categories; menu mode passes the menu sections. */
+  categories?: readonly string[] | undefined;
 }) {
   const uid = useId();
   const [customChoice, setCustomChoice] = useState("");
+  const categoryChips = categories ?? PRODUCT_CATEGORIES;
   // Seller-typed category (e.g. "Jeans"): the input holds the value
   // whenever the saved category is not one of the presets.
-  const isCustomCategory = !!category && !PRODUCT_CATEGORIES.includes(category as (typeof PRODUCT_CATEGORIES)[number]);
+  const isCustomCategory = !!category && !categoryChips.includes(category);
   const [customCategory, setCustomCategory] = useState(isCustomCategory ? category : "");
   useEffect(() => {
     if (isCustomCategory) setCustomCategory(category);
@@ -159,7 +162,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
           className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${!category ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground"}`}>
           No category
         </button>
-        {PRODUCT_CATEGORIES.map((c) => (
+        {categoryChips.map((c) => (
           <button key={c} type="button" aria-pressed={category === c}
             onClick={() => {
               onCategory(c);

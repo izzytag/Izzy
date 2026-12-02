@@ -226,8 +226,10 @@ describe("Spice Route demo shop", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByText(/Order on WhatsApp/)).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/This is a demo shop/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Create your own shop" })).toHaveAttribute(
+    // Spice Route is the Menu Card demo (shop_type 'menu'): the
+    // demo action speaks menu, not shop.
+    expect(within(dialog).getByText(/This is a demo menu/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Create your own menu card" })).toHaveAttribute(
       "href",
       "/auth",
     );

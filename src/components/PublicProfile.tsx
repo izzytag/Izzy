@@ -5,6 +5,7 @@ import { isCompleteSocial, socialUrl, upiLink, type ThemeId } from "@/lib/themes
 import { brandColorStyle, effectiveBrandColor } from "@/lib/brand-color";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { ordersEnabled } from "@/lib/whatsapp-orders";
+import { isMenu } from "@/lib/shop-type";
 import { deriveCategories, filterByCategory } from "@/lib/category-tabs";
 import { addToCart, cartStorageKey, parseCart, removeFromCart, serializeCart, setCartQuantity, type CartEntry } from "@/lib/cart";
 import { CatalogueCard, type CatalogueItem } from "@/components/CatalogueCard";
@@ -25,6 +26,8 @@ export type PublicData = {
   whatsapp_orders_enabled?: boolean | null;
   /** Pro custom theme colours, JSON {"bg","btn","text"} (migration 0014). Missing/null = preset theme. */
   brand_color?: string | null;
+  /** 'shop' | 'menu' (migration 0015). Missing/null/unknown = shop. Menu = saved order without prices, no WhatsApp ordering. */
+  shop_type?: string | null;
   upi_id: string | null;
   links: { id: string; title: string; url: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] }[];
 };
@@ -57,7 +60,12 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   // paused shop never shows a WhatsApp option. Demo shops are
   // never paused.
   const acceptingOrders = demoMode || ordersEnabled(data);
-  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v) && (acceptingOrders || k !== "whatsapp"));
+  // Menu Card mode: prices stay on the items, Add to cart still
+  // saves the order, but WhatsApp is removed entirely — no
+  // order buttons, no checkout, no WhatsApp social icon. The
+  // orders ON/OFF switch still pauses the saved order too.
+  const menuMode = isMenu(data);
+  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v) && ((acceptingOrders && !menuMode) || k !== "whatsapp"));
   const items = data.links.filter(isCatalogueProduct);
   // Category tabs: small pills under the header ("All | Jeans |
   // Cake") filtering the grid, derived from the products' own
@@ -145,7 +153,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
                 )}
                 <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{name}</h1>
-                {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} />}
+                {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} menuMode={menuMode} />}
               </div>
               {showCategoryTabs && (
                 <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product categories">
@@ -211,9 +219,11 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           <div className="mx-auto mt-8 flex w-full max-w-[420px] flex-col items-center gap-3 rounded-[28px] border border-page-border bg-page-btn p-8 text-center text-page-btn-fg shadow-sm">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-page-bg"><ShoppingBag className="h-6 w-6 text-page-muted" /></div>
             <p className="text-pretty text-base leading-relaxed">
-              {data.whatsapp && acceptingOrders
-                ? "No products yet. Check back soon — or message the seller on WhatsApp."
-                : "No products yet. Check back soon."}
+              {menuMode
+                ? "No menu items yet. Check back soon."
+                : data.whatsapp && acceptingOrders
+                  ? "No products yet. Check back soon — or message the seller on WhatsApp."
+                  : "No products yet. Check back soon."}
             </p>
           </div>
         ) : (
@@ -225,7 +235,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // the live page widens to 3/4 columns on bigger screens.
           <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
             {visibleItems.map((l) => (
-              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
             ))}
           </div>
         )}
@@ -256,6 +266,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           shopName={name}
           pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`}
           demoMode={demoMode}
+          menuMode={menuMode}
           onOrderClick={onLinkClick}
         />
       )}

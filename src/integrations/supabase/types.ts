@@ -271,6 +271,7 @@ export type Database = {
           username: string | null
           whatsapp: string | null
           whatsapp_orders_enabled: boolean
+          shop_type: string
         }
         Insert: {
           avatar_url?: string | null
@@ -288,6 +289,7 @@ export type Database = {
           username?: string | null
           whatsapp?: string | null
           whatsapp_orders_enabled?: boolean
+          shop_type?: string
         }
         Update: {
           avatar_url?: string | null
@@ -305,6 +307,7 @@ export type Database = {
           username?: string | null
           whatsapp?: string | null
           whatsapp_orders_enabled?: boolean
+          shop_type?: string
         }
         Relationships: [
           {

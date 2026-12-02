@@ -6,8 +6,15 @@ import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
+  /**
+   * Menu Card mode (shop_type 'menu'): the dish keeps its price
+   * everywhere here, Add to cart still saves the order, but
+   * there is NO WhatsApp order button and no order form — the
+   * saved order is shown at the counter instead.
+   */
+  menuMode?: boolean | undefined;
   /** Seller switched WhatsApp orders off: the product stays fully visible, but ordering is paused — no Order button, no order form, no Add to cart; the action bar shows "Orders are paused right now." Never set for demo shops. */
   ordersPaused?: boolean | undefined;
   /** Add this product (chosen option + quantity) to the buyer's cart. Undefined in compact previews, which get no cart. */
@@ -27,7 +34,9 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   const [failedPhotos, setFailedPhotos] = useState<ReadonlySet<number>>(new Set());
   const photos = item.image_urls ?? [];
   const Icon = ShoppingBag;
-  const href = whatsapp && /\d{6,}/.test(whatsapp.replace(/\D/g, "")) ? waCardLink(whatsapp, item.kind ?? "product", item.title, `${pageUrl}#item-${item.id}`, { price: item.price, shopName }) : null;
+  // Menu mode has no WhatsApp path at all: no link, so no Order
+  // button and no order form can render.
+  const href = !menuMode && whatsapp && /\d{6,}/.test(whatsapp.replace(/\D/g, "")) ? waCardLink(whatsapp, item.kind ?? "product", item.title, `${pageUrl}#item-${item.id}`, { price: item.price, shopName }) : null;
   const [internalOpen, setInternalOpen] = useState(false);
   const open = openProp ?? internalOpen;
   const setOpen = (v: boolean) => {
@@ -111,7 +120,12 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // WhatsApp number, so the order action is replaced by a signup
   // call to action — a visitor can never message a wrong number or
   // mistake the demo for a real shop. Live shops are unaffected.
-  const demoAction = (
+  const demoAction = menuMode ? (
+    <div className="space-y-2.5">
+      <p className="text-center text-sm leading-relaxed text-page-muted">This is a demo menu. On your own menu card, customers save their order with Add to cart and show it at the counter.</p>
+      <Button asChild className="min-h-[52px] w-full rounded-full text-[17px] font-semibold"><a href="/auth">Create your own menu card</a></Button>
+    </div>
+  ) : (
     <div className="space-y-2.5">
       <p className="text-center text-sm leading-relaxed text-page-muted">This is a demo shop. On your own shop, this button opens WhatsApp with the order message ready.</p>
       <Button asChild className="min-h-[52px] w-full rounded-full text-[17px] font-semibold"><a href="/auth">Create your own shop</a></Button>
@@ -131,7 +145,9 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
       Orders are paused right now.
     </p>
   );
-  const action = demoMode ? demoAction : ordersPaused && href ? pausedAction : href ? <Button className="min-h-[52px] w-full rounded-full bg-whatsapp text-[17px] font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" onClick={() => setOrdering(true)}><MessageCircle />{"Order on WhatsApp"}</Button> : null;
+  // Menu mode: no WhatsApp action ever — the cart row above is
+  // the whole ordering path. A paused menu still says so.
+  const action = demoMode ? demoAction : menuMode ? (ordersPaused ? pausedAction : null) : ordersPaused && href ? pausedAction : href ? <Button className="min-h-[52px] w-full rounded-full bg-whatsapp text-[17px] font-semibold text-whatsapp-foreground shadow-sm hover:bg-whatsapp/90" onClick={() => setOrdering(true)}><MessageCircle />{"Order on WhatsApp"}</Button> : null;
   // Cart add row: quantity stepper + Add to cart pill, above the
   // single-item Order on WhatsApp pill. Only when the shop page
   // provides a cart handler (never in compact previews) and
@@ -249,7 +265,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
               </div>
               {moreItems.length > 0 && onNavigate && (
                 <div className="mx-auto w-full max-w-lg px-5 pb-8">
-                  <h3 className="pb-3 text-base font-semibold">More from this shop</h3>
+                  <h3 className="pb-3 text-base font-semibold">{menuMode ? "More from this menu" : "More from this shop"}</h3>
                   <div className="grid grid-cols-2 gap-2">
                     {moreItems.map((s) => (
                       <button key={s.id} type="button" onClick={() => onNavigate(s)} aria-label={`View ${s.title}`} className="text-left transition active:scale-[0.99]">
@@ -280,11 +296,11 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
           <div className="sticky bottom-0 z-10 border-t border-page-border bg-page-bg px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
             <div className="mx-auto w-full max-w-lg space-y-2.5">
               {cartAction}
-              {action ?? (
+              {action ?? (menuMode ? null : (
                 <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-page-btn px-4 py-3 text-center text-sm leading-relaxed text-page-card-muted">
                   This shop hasn&apos;t added WhatsApp ordering yet.
                 </p>
-              )}
+              ))}
             </div>
           </div>
         )}
