@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { proPriceLine } from "@/lib/billing";
 import type { Region } from "@/lib/geo";
 
-const FREE = ["Up to 5 products", "Your shop at izzytag.shop/yourname", "Light & Dark themes", "WhatsApp & UPI buttons", "QR code for your shop", "7-day analytics", "\"Made with Izzy\" footer"];
-const PRO = ["Unlimited products", "Your shop at izzytag.shop/yourname", "All 8 themes", "No izzy branding", "30-day analytics", "Priority support"];
+const FREE = ["Up to 5 items (products or dishes)", "Your page at izzytag.shop/yourname", "Light & Dark themes", "WhatsApp ordering (Shop) · Saved order (Menu Card)", "UPI button and QR code", "7-day analytics", "\"Made with Izzy\" footer"];
+const PRO = ["Unlimited items (products or dishes)", "Your page at izzytag.shop/yourname", "All 8 themes + your own brand colours", "No Izzy branding", "30-day analytics", "Priority support"];
 
 /** Region-aware pricing cards: exactly ONE Pro price per visitor. */
 export function PricingCards({ freeCta, proCta, region }: { freeCta: ReactNode; proCta: ReactNode; region: Region | "loading" }) {

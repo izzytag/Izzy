@@ -29,7 +29,7 @@ function FreeOnlineCatalogueIndia() {
   return (
     <GuideArticle
       title="How to create a free online catalogue for your small business in India"
-      intro="A catalogue is the simplest form of selling online: your products, with photos and prices, in one place you can share. For a small business in India it can cost nothing to start. This guide covers what a good catalogue contains, how to build one with a phone, and what “free” honestly includes — so you know exactly what you are getting before you begin."
+      intro="A catalogue is the simplest form of selling online: your products, with photos and prices, in one place you can share. For a small business in India it can cost nothing to start. This guide covers what a good catalogue contains, how to build one with a phone, and what “free” honestly includes — so you know exactly what you are getting before you begin. The same catalogue works as a restaurant menu card — dishes, photos and prices in one place, with a QR code for your tables."
     >
       <GuideH2>What a good catalogue contains</GuideH2>
       <GuideP>

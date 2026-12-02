@@ -25,7 +25,7 @@ export const GUIDES = [
     label: "Selling online",
     title: "How to Sell Online in India: A Simple Guide for Small Business Owners",
     summary:
-      "Three simple steps to start selling online in India: one shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Free to start.",
+      "Three simple steps to start selling online in India: one shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Restaurants can run the same steps with a menu card. Free to start.",
   },
   {
     to: "/guides/sell-on-whatsapp" as const,
@@ -63,8 +63,8 @@ function GuidesIndex() {
           Guides for selling online
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          Practical, no-jargon help for small businesses, creators and local shops — written around
-          how your customers already buy: through WhatsApp.
+          Practical, no-jargon help for small businesses, creators, local shops and restaurants — written around
+          how your customers already buy: through WhatsApp, and at the counter.
         </p>
       </div>
       <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2">

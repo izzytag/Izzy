@@ -53,8 +53,8 @@ describe("Demo shop", () => {
   it("renders the demo banner and the example shop", async () => {
     renderDemoPage();
 
-    expect(await screen.findByText("Demo shop")).toBeInTheDocument();
-    expect(screen.getByText(/This is an example shop built with izzy/)).toBeInTheDocument();
+    expect(await screen.findByText("Demo")).toBeInTheDocument();
+    expect(screen.getByText(/This is an example built with Izzy/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Cake Factory" })).toBeInTheDocument();
     expect(screen.getByText("Chocolate cake")).toBeInTheDocument();
     expect(screen.getByText("₹499")).toBeInTheDocument();
@@ -63,14 +63,14 @@ describe("Demo shop", () => {
   it("links the banner call to action to /auth", async () => {
     renderDemoPage();
 
-    const cta = await screen.findByRole("link", { name: "Create your own shop" });
+    const cta = await screen.findByRole("link", { name: "Create your own page" });
 
     expect(cta).toHaveAttribute("href", "/auth");
   });
 
   it("contains no WhatsApp links anywhere on the page", async () => {
     const { container } = renderDemoPage();
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo");
 
     expect(container.querySelectorAll('a[href*="wa.me"]')).toHaveLength(0);
     expect(container.querySelectorAll('a[href*="whatsapp"]')).toHaveLength(0);
@@ -78,7 +78,7 @@ describe("Demo shop", () => {
 
   it("shows a signup call to action, not a WhatsApp order button, in the product dialog", async () => {
     renderDemoPage();
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo");
 
     fireEvent.click(screen.getByRole("button", { name: "View Chocolate cake" }));
 
@@ -104,7 +104,7 @@ describe("Thread Studio demo shop", () => {
   it("renders the demo banner and the Thread Studio shop", async () => {
     renderDemoPage(DEMO_THREAD_STUDIO, "/demo/thread-studio");
 
-    expect(await screen.findByText("Demo shop")).toBeInTheDocument();
+    expect(await screen.findByText("Demo")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Thread Studio" })).toBeInTheDocument();
     expect(screen.getByText("Canvas sling bag")).toBeInTheDocument();
     expect(screen.getByText("₹499")).toBeInTheDocument();
@@ -113,14 +113,14 @@ describe("Thread Studio demo shop", () => {
   it("links the banner call to action to /auth", async () => {
     renderDemoPage(DEMO_THREAD_STUDIO, "/demo/thread-studio");
 
-    const cta = await screen.findByRole("link", { name: "Create your own shop" });
+    const cta = await screen.findByRole("link", { name: "Create your own page" });
 
     expect(cta).toHaveAttribute("href", "/auth");
   });
 
   it("contains no WhatsApp links anywhere on the page", async () => {
     const { container } = renderDemoPage(DEMO_THREAD_STUDIO, "/demo/thread-studio");
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo");
 
     expect(container.querySelectorAll('a[href*="wa.me"]')).toHaveLength(0);
     expect(container.querySelectorAll('a[href*="whatsapp"]')).toHaveLength(0);
@@ -139,7 +139,7 @@ describe("Glow Lab demo shop", () => {
   it("renders the demo banner and the Glow Lab shop", async () => {
     renderDemoPage(DEMO_GLOW_LAB, "/demo/glow-lab");
 
-    expect(await screen.findByText("Demo shop")).toBeInTheDocument();
+    expect(await screen.findByText("Demo")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Glow Lab" })).toBeInTheDocument();
     expect(screen.getByText("Soy candle")).toBeInTheDocument();
     expect(screen.getByText("₹299")).toBeInTheDocument();
@@ -148,14 +148,14 @@ describe("Glow Lab demo shop", () => {
   it("links the banner call to action to /auth", async () => {
     renderDemoPage(DEMO_GLOW_LAB, "/demo/glow-lab");
 
-    const cta = await screen.findByRole("link", { name: "Create your own shop" });
+    const cta = await screen.findByRole("link", { name: "Create your own page" });
 
     expect(cta).toHaveAttribute("href", "/auth");
   });
 
   it("contains no WhatsApp links anywhere on the page", async () => {
     const { container } = renderDemoPage(DEMO_GLOW_LAB, "/demo/glow-lab");
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo");
 
     expect(container.querySelectorAll('a[href*="wa.me"]')).toHaveLength(0);
     expect(container.querySelectorAll('a[href*="whatsapp"]')).toHaveLength(0);
@@ -174,7 +174,7 @@ describe("Spice Route demo shop", () => {
   it("renders the demo banner and all 20 menu items", async () => {
     renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
 
-    expect(await screen.findByText("Demo shop")).toBeInTheDocument();
+    expect(await screen.findByText("Demo menu")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Spice Route" })).toBeInTheDocument();
     expect(DEMO_SPICE_ROUTE.links).toHaveLength(20);
     for (const item of DEMO_SPICE_ROUTE.links) {
@@ -185,7 +185,7 @@ describe("Spice Route demo shop", () => {
 
   it("shows the 5 category tabs and filters by category", async () => {
     renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo menu");
 
     for (const tab of ["All", "Starters", "Main Course", "Breads & Rice", "Desserts", "Drinks"]) {
       expect(screen.getByRole("tab", { name: tab })).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe("Spice Route demo shop", () => {
 
   it("shows product options in the product dialog", async () => {
     renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo menu");
 
     fireEvent.click(screen.getByRole("button", { name: "View Butter Chicken" }));
 
@@ -217,7 +217,7 @@ describe("Spice Route demo shop", () => {
 
   it("keeps demo checkout behaviour: signup CTA, no WhatsApp links", async () => {
     const { container } = renderDemoPage(DEMO_SPICE_ROUTE, "/demo/spice-route");
-    await screen.findByText("Demo shop");
+    await screen.findByText("Demo menu");
 
     expect(container.querySelectorAll('a[href*="wa.me"]')).toHaveLength(0);
     expect(container.querySelectorAll('a[href*="whatsapp"]')).toHaveLength(0);
