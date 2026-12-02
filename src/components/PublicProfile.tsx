@@ -8,6 +8,7 @@ import { ordersEnabled } from "@/lib/whatsapp-orders";
 import { isMenu } from "@/lib/shop-type";
 import { deriveCategories, filterByCategory } from "@/lib/category-tabs";
 import { addToCart, cartStorageKey, parseCart, removeFromCart, serializeCart, setCartQuantity, type CartEntry } from "@/lib/cart";
+import { optionPriceFor } from "@/lib/option-prices";
 import { CatalogueCard, type CatalogueItem } from "@/components/CatalogueCard";
 import { ReportShopButton } from "@/components/ReportShopButton";
 import { CartButton, CartSheet } from "@/components/WhatsAppCart";
@@ -29,7 +30,7 @@ export type PublicData = {
   /** 'shop' | 'menu' (migration 0015). Missing/null/unknown = shop. Menu = saved order without prices, no WhatsApp ordering. */
   shop_type?: string | null;
   upi_id: string | null;
-  links: { id: string; title: string; url: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] }[];
+  links: { id: string; title: string; url: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[]; option_prices?: string[] }[];
 };
 
 /**
@@ -108,7 +109,9 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
     }
   }, [cart, cartEnabled, data.username]);
   const handleAddToCart = (item: CatalogueItem, option: string, quantity: number) => {
-    setCart((prev) => addToCart(prev, item, item.option_label?.trim() || "Option", option, quantity));
+    // The cart line carries the chosen variation's price (base
+    // price when the variation has none of its own).
+    setCart((prev) => addToCart(prev, { ...item, price: optionPriceFor(item, option) }, item.option_label?.trim() || "Option", option, quantity));
   };
   const btn = "flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border border-page-border bg-page-btn px-5 py-3.5 text-center text-base font-semibold text-page-btn-fg shadow-sm transition hover:-translate-y-0.5 hover:shadow-pin active:scale-[0.98]";
 

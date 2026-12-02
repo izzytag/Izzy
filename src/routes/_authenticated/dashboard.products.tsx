@@ -17,6 +17,7 @@ import { DashboardLinkItem, reorderSubset, type LinkRow } from "@/components/Das
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
 import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
 import { hasOptionFields, isMissingOptionColumnError, withoutOptionFields } from "@/lib/product-categories";
+import { hasOptionPricesField, isMissingOptionPricesColumnError, withoutOptionPricesField } from "@/lib/option-prices";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { nextPosition, positionsToHeal } from "@/lib/product-order";
 
@@ -117,7 +118,7 @@ function ProductsPage() {
     setQuery("");
     setStatusFilter("all");
     setLinks((l) => [...l, row]);
-    if (data.option_label) void updateLink(row.id, { option_label: data.option_label, options: data.options });
+    if (data.option_label) void updateLink(row.id, { option_label: data.option_label, options: data.options, option_prices: data.option_prices });
     toast.success(menuMode ? "Dish saved as draft — switch it on to publish." : "Product saved as draft — switch it on to publish.");
   }
 
@@ -125,11 +126,24 @@ function ProductsPage() {
     setLinks((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     const { error } = await supabase.from("links").update(patch).eq("id", id);
     if (!error) return;
+    // Before migration 0016 is applied, option_prices does not
+    // exist yet. Retry without it (options themselves still save)
+    // and tell the seller plainly what did not save.
+    if (hasOptionPricesField(patch as Record<string, unknown>) && isMissingOptionPricesColumnError(error)) {
+      const fallback = withoutOptionPricesField(patch as Record<string, unknown>) as Partial<LinkRow>;
+      const retry = await supabase.from("links").update(fallback).eq("id", id);
+      if (!retry.error) {
+        toast.error("Product saved. Variation prices need a database update before they can save — ask for migration 0016 to be applied.");
+        return;
+      }
+      toast.error(retry.error.message);
+      return;
+    }
     // Before migration 0011 is applied, option_label/options do not
     // exist yet. Retry without them so the rest of the product still
     // saves, and tell the seller plainly what did not save.
     if (hasOptionFields(patch as Record<string, unknown>) && isMissingOptionColumnError(error)) {
-      const fallback = withoutOptionFields(patch as Record<string, unknown>) as Partial<LinkRow>;
+      const fallback = withoutOptionPricesField(withoutOptionFields(patch as Record<string, unknown>)) as Partial<LinkRow>;
       const retry = await supabase.from("links").update(fallback).eq("id", id);
       if (!retry.error) {
         toast.error("Product saved. Options need a database update before they can save — ask for migration 0011 to be applied.");

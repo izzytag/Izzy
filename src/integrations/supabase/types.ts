@@ -176,6 +176,7 @@ export type Database = {
           image_urls: string[]
           kind: string
           option_label: string | null
+          option_prices: string[]
           options: string[]
           position: number
           price: string | null
@@ -192,6 +193,7 @@ export type Database = {
           image_urls?: string[]
           kind?: string
           option_label?: string | null
+          option_prices?: string[]
           options?: string[]
           position?: number
           price?: string | null
@@ -208,6 +210,7 @@ export type Database = {
           image_urls?: string[]
           kind?: string
           option_label?: string | null
+          option_prices?: string[]
           options?: string[]
           position?: number
           price?: string | null

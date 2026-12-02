@@ -17,6 +17,7 @@ const LINK: LinkRow = {
   category: "Clothes",
   option_label: null,
   options: [],
+  option_prices: [],
   position: 2,
   enabled: true,
   created_at: "2026-11-01T00:00:00Z",

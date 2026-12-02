@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, MessageCircle, Minus, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { waCardLink } from "@/lib/themes";
+import { cardPriceLabel, optionPriceFor, ownOptionPrice } from "@/lib/option-prices";
 import { OrderForm } from "@/components/OrderForm";
 
-export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[] };
+export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[]; option_prices?: string[] };
 
 export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
@@ -46,6 +47,10 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   const [selectedOption, setSelectedOption] = useState<string>("");
   const productOptions = (item.options ?? []).filter((o) => o.trim());
   const optionLabel = item.option_label?.trim() || "Option";
+  // Variation prices: the pin shows the lowest ("₹199 onwards"),
+  // the product view follows the chosen variation's price.
+  const pinPrice = cardPriceLabel(item);
+  const viewPrice = selectedOption ? optionPriceFor(item, selectedOption) : pinPrice;
   // Cart add: quantity chosen before adding, an option is required
   // when the product has options, and the button confirms briefly.
   const [quantity, setQuantity] = useState(1);
@@ -183,7 +188,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
       {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading="lazy" decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
       <div className="space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
-        {item.price && <p className="break-words text-base font-bold tracking-tight text-page-fg">{item.price}</p>}
+        {pinPrice && <p className="break-words text-base font-bold tracking-tight text-page-fg">{pinPrice}</p>}
       </div>
     </>);
   if (!interactive) {
@@ -247,18 +252,21 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
               <div className="mx-auto w-full max-w-lg space-y-3 px-5 pb-6 pt-5">
                 {item.category && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-page-muted">{item.category}</p>}
                 <h2 className="break-words text-2xl font-bold leading-tight tracking-tight">{item.title}</h2>
-                {item.price && <p className="break-words text-2xl font-bold tracking-tight">{item.price}</p>}
+                {viewPrice && <p className="break-words text-2xl font-bold tracking-tight">{viewPrice}</p>}
                 {item.description && <p className="whitespace-pre-wrap break-words text-pretty text-base leading-relaxed">{item.description}</p>}
                 {productOptions.length > 0 && (
                   <div className="space-y-2 pt-1">
                     <span className="block text-sm font-semibold">{optionLabel}</span>
                     <div className={`flex flex-wrap gap-2 ${optionError && !selectedOption ? "rounded-2xl ring-2 ring-page-fg ring-offset-2 ring-offset-page-bg" : ""}`} role="group" aria-label={optionLabel}>
-                      {productOptions.map((choice) => (
+                      {productOptions.map((choice) => {
+                        const choicePrice = ownOptionPrice(item, choice);
+                        return (
                         <button key={choice} type="button" aria-pressed={selectedOption === choice} onClick={() => { setSelectedOption(choice); setOptionError(false); }}
                           className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${selectedOption === choice ? "border-page-fg bg-page-fg text-page-bg" : "border-page-border bg-page-btn text-page-btn-fg"}`}>
-                          {choice}
+                          {choice}{choicePrice ? ` — ${choicePrice}` : ""}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -276,7 +284,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
                         )}
                         <span className="block px-1 pt-2">
                           <span className="block break-words text-[15px] font-semibold leading-snug">{s.title}</span>
-                          {s.price && <span className="block break-words text-base font-bold tracking-tight">{s.price}</span>}
+                          {cardPriceLabel(s) && <span className="block break-words text-base font-bold tracking-tight">{cardPriceLabel(s)}</span>}
                         </span>
                       </button>
                     ))}

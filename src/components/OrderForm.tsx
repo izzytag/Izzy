@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MessageCircle, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatOrderTotal, waOrderLink, type OrderFulfilment } from "@/lib/themes";
+import { optionPriceFor, ownOptionPrice } from "@/lib/option-prices";
 import type { CatalogueItem } from "@/components/CatalogueCard";
 
 /** Today's date as YYYY-MM-DD in local time, for the date input's minimum. */
@@ -45,9 +46,12 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
   const missing = productOptions.length > 0 && !chosenOption
     ? `Choose a ${optionLabel.toLowerCase()} first.`
     : !dateNeeded ? "Add the date you need it by." : needsAddress && !address.trim() ? "Add the delivery address." : null;
-  const total = formatOrderTotal(item.price, quantity);
+  // The chosen variation's price drives the total and the
+  // WhatsApp message (base price when it has none of its own).
+  const unitPrice = optionPriceFor(item, chosenOption);
+  const total = formatOrderTotal(unitPrice, quantity);
   const href = !missing
-    ? waOrderLink(whatsapp, item.title, pageUrl, { quantity, dateNeeded, fulfilment, address, note, optionLabel, option: chosenOption || null }, { price: item.price, shopName })
+    ? waOrderLink(whatsapp, item.title, pageUrl, { quantity, dateNeeded, fulfilment, address, note, optionLabel, option: chosenOption || null }, { price: unitPrice, shopName })
     : null;
 
   const fulfilmentButton = (value: OrderFulfilment, label: string) => (
@@ -72,19 +76,22 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
 
       <p className="break-words text-base leading-relaxed">
         <span className="font-semibold">{item.title}</span>
-        {item.price && <span className="text-muted-foreground"> · {item.price} each</span>}
+        {unitPrice && <span className="text-muted-foreground"> · {unitPrice} each</span>}
       </p>
 
       {productOptions.length > 0 && (
         <div className="space-y-2">
           <span className="block text-sm font-semibold">{optionLabel}</span>
           <div className="flex flex-wrap gap-2" role="group" aria-label={optionLabel}>
-            {productOptions.map((choice) => (
+            {productOptions.map((choice) => {
+              const choicePrice = ownOptionPrice(item, choice);
+              return (
               <button key={choice} type="button" aria-pressed={chosenOption === choice} onClick={() => onSelectedOption?.(choice)}
                 className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${chosenOption === choice ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground"}`}>
-                {choice}
+                {choice}{choicePrice ? ` — ${choicePrice}` : ""}
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -113,7 +120,7 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
           >
             <Plus className="h-5 w-5" />
           </Button>
-          {total && <p className="ml-auto break-words text-base font-bold">Total: {total}{quantity > 1 && item.price ? ` (${quantity} × ${item.price.trim()})` : ""}</p>}
+          {total && <p className="ml-auto break-words text-base font-bold">Total: {total}{quantity > 1 && unitPrice ? ` (${quantity} × ${unitPrice.trim()})` : ""}</p>}
         </div>
       </div>
 

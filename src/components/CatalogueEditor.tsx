@@ -123,14 +123,28 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
 }
 
 /** Category, buyer options and description for one product. */
-export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLabel, options, onOptions, description, onDescription, categories }: {
+export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLabel, options, onOptions, optionPrices, onOptionPrices, basePrice, description, onDescription, categories }: {
   category: string; onCategory: (v: string) => void;
   optionLabel: string; onOptionLabel: (v: string) => void;
   options: string[]; onOptions: (v: string[]) => void;
+  /** Price per option, same index as options. Blank = base price. */
+  optionPrices?: string[] | undefined; onOptionPrices?: ((v: string[]) => void) | undefined;
+  /** The product's base price — prefilled into new variation rows. */
+  basePrice?: string | undefined;
   description: string; onDescription: (v: string) => void;
   /** Category chips to offer. Defaults to the shop categories; menu mode passes the menu sections. */
   categories?: readonly string[] | undefined;
 }) {
+  const prices = optionPrices ?? [];
+  const setPrices = (v: string[]) => onOptionPrices?.(v);
+  // Keep prices aligned whenever the option list changes: a new
+  // choice starts at the base price, a removed choice takes its
+  // price with it.
+  const changeOptions = (next: string[]) => {
+    const byChoice = new Map(options.map((o, i) => [o.trim().toLowerCase(), prices[i] ?? ""]));
+    onOptions(next);
+    setPrices(next.map((o) => byChoice.get(o.trim().toLowerCase()) ?? basePrice ?? ""));
+  };
   const uid = useId();
   const [customChoice, setCustomChoice] = useState("");
   const categoryChips = categories ?? PRODUCT_CATEGORIES;
@@ -149,7 +163,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
     // fields below stay editable, as with "Other".
     if (category !== value) {
       onOptionLabel("");
-      onOptions([]);
+      changeOptions([]);
     }
   };
 
@@ -158,7 +172,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
       <Label>Category <span className="font-normal text-muted-foreground">(optional)</span></Label>
       <p className="text-sm text-muted-foreground">Tap one category. The right option appears below — for example, sizes for clothes or volume for liquids. Skip this and the product saves as before.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Product category">
-        <button type="button" aria-pressed={!category} onClick={() => { onCategory(""); onOptionLabel(""); onOptions([]); }}
+        <button type="button" aria-pressed={!category} onClick={() => { onCategory(""); onOptionLabel(""); changeOptions([]); }}
           className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${!category ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground"}`}>
           No category
         </button>
@@ -171,7 +185,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
               // their own yet, or when switching category entirely.
               if (category !== c) {
                 onOptionLabel(preset.optionLabel ?? "");
-                onOptions(preset.options);
+                changeOptions(preset.options);
               }
             }}
             className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold transition ${category === c ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground"}`}>
@@ -200,15 +214,18 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
           <p className="text-sm text-muted-foreground">Buyers pick one choice on your shop page. Leave the name empty for no option.</p>
         </div>
         {options.length > 0 && (
-          <div className="flex flex-wrap gap-2" aria-label="Option choices">
-            {options.map((choice) => (
-              <span key={choice} className="inline-flex min-h-[44px] items-center gap-1 rounded-full border bg-background py-1 pl-4 pr-1 text-sm font-semibold">
-                {choice}
-                <button type="button" aria-label={`Remove ${choice}`} onClick={() => onOptions(removeOptionChoice(options, choice))}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+          <div className="space-y-2" aria-label="Option choices">
+            <p className="text-sm text-muted-foreground">Set a price for each choice. Leave a price as the main price if it costs the same — buyers see the lowest price first.</p>
+            {options.map((choice, i) => (
+              <div key={choice} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{choice}</span>
+                <Input value={prices[i] ?? ""} onChange={(e) => setPrices(options.map((_, j) => (j === i ? e.target.value : prices[j] ?? "")))}
+                  placeholder={basePrice || "₹499"} aria-label={`Price for ${choice}`} maxLength={30} className="min-h-[44px] w-32 shrink-0" />
+                <button type="button" aria-label={`Remove ${choice}`} onClick={() => changeOptions(removeOptionChoice(options, choice))}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
-              </span>
+              </div>
             ))}
           </div>
         )}
@@ -216,7 +233,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
           <Input value={customChoice} onChange={(e) => setCustomChoice(e.target.value)} placeholder="Add your own choice"
             aria-label="Add your own choice" maxLength={30} className="min-h-[44px]" />
           <Button type="button" variant="outline" className="min-h-[44px] shrink-0"
-            onClick={() => { const next = addOptionChoice(options, customChoice); onOptions(next); if (next.length !== sanitizeOptions(options).length || next.includes(customChoice.trim())) setCustomChoice(""); }}>
+            onClick={() => { const next = addOptionChoice(options, customChoice); changeOptions(next); if (next.length !== sanitizeOptions(options).length || next.includes(customChoice.trim())) setCustomChoice(""); }}>
             + Add your own
           </Button>
         </div>
@@ -230,16 +247,18 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
 }
 
 /** Photos + details together, in the original order. */
-export function CatalogueEditor({ userId, images, onImages, category, onCategory, optionLabel, onOptionLabel, options, onOptions, description, onDescription, onUploadingChange }: {
+export function CatalogueEditor({ userId, images, onImages, category, onCategory, optionLabel, onOptionLabel, options, onOptions, optionPrices, onOptionPrices, basePrice, description, onDescription, onUploadingChange }: {
   userId: string; images: string[]; onImages: (v: string[]) => void;
   category: string; onCategory: (v: string) => void;
   optionLabel: string; onOptionLabel: (v: string) => void;
   options: string[]; onOptions: (v: string[]) => void;
+  optionPrices?: string[] | undefined; onOptionPrices?: ((v: string[]) => void) | undefined;
+  basePrice?: string | undefined;
   description: string; onDescription: (v: string) => void;
   onUploadingChange?: (uploading: boolean) => void;
 }) {
   return <div className="space-y-3">
     <CataloguePhotos userId={userId} images={images} onImages={onImages} onUploadingChange={onUploadingChange} />
-    <CatalogueDetails category={category} onCategory={onCategory} optionLabel={optionLabel} onOptionLabel={onOptionLabel} options={options} onOptions={onOptions} description={description} onDescription={onDescription} />
+    <CatalogueDetails category={category} onCategory={onCategory} optionLabel={optionLabel} onOptionLabel={onOptionLabel} options={options} onOptions={onOptions} optionPrices={optionPrices} onOptionPrices={onOptionPrices} basePrice={basePrice} description={description} onDescription={onDescription} />
   </div>;
 }
