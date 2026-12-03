@@ -6,7 +6,7 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     ...seoHead({
       title: "Privacy Policy — izzy",
-      description: "How izzy collects, uses and protects your data.",
+      description: "How izzy collects, uses, stores and protects account, shop, menu card, order and contact information when you use izzytag.shop.",
       path: "/privacy",
     }),
   }),

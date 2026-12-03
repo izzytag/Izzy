@@ -41,10 +41,12 @@ export type PublicData = {
  * server already excludes them; the filter here keeps dashboard
  * previews honest too, since they pass raw rows).
  */
-export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro }: {
+export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro, shopNameHeading = true }: {
   data: PublicData; theme: ThemeId; showBranding: boolean; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; compact?: boolean; reportable?: boolean; demoMode?: boolean | undefined;
   /** Pro shops may override the preset theme with a custom brand colour; free shops ignore brand_color (mirrors effectiveTheme). */
   isPro?: boolean | undefined;
+  /** False for decorative embeds (homepage phone mockup) so the host page keeps exactly one H1. */
+  shopNameHeading?: boolean | undefined;
 }) {
   const [showUpi, setShowUpi] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -132,12 +134,16 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
         {compact ? (
           <div className="flex w-full flex-col items-center gap-3 text-center">
             {data.avatar_url && !avatarFailed ? (
-              <img src={data.avatar_url} alt={name} onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
+              <img src={data.avatar_url} alt={`${name} logo`} onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
             ) : (
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-page-btn text-2xl font-bold text-page-btn-fg shadow-pin ring-4 ring-white/70">{name.charAt(0).toUpperCase() || "?"}</div>
             )}
             <div className="w-full min-w-0">
-              <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</h1>
+              {shopNameHeading ? (
+                <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</h1>
+              ) : (
+                <div className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</div>
+              )}
               {data.category && (
                 <p className="mt-2">
                   <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{data.category}</span>
@@ -151,7 +157,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
             <header className="sticky top-3 z-40">
               <div className="flex h-16 w-full items-center gap-3 rounded-full border border-page-border bg-page-btn px-3 text-page-btn-fg shadow-sm sm:px-4">
                 {data.avatar_url && !avatarFailed ? (
-                  <img src={data.avatar_url} alt={name} onError={() => setAvatarFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                  <img src={data.avatar_url} alt={`${name} logo`} onError={() => setAvatarFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
                 ) : (
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
                 )}
@@ -236,11 +242,14 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // In the compact dashboard preview the frame is only 300px
           // wide, so it always stays 2 columns like a real phone;
           // the live page widens to 3/4 columns on bigger screens.
-          <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
-            {visibleItems.map((l) => (
-              <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
-            ))}
-          </div>
+          <>
+            {shopNameHeading && <h2 className="sr-only">{menuMode ? "Menu" : "Products"}</h2>}
+            <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
+              {visibleItems.map((l) => (
+                <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+              ))}
+            </div>
+          </>
         )}
 
         {(showBranding || (reportable && data.username)) && (

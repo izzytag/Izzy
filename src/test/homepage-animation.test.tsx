@@ -113,6 +113,7 @@ describe("animated homepage", () => {
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.classList.contains("anim-hero-2")).toBe(true);
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector(".anim-hero-1")).not.toBeNull();
     expect(container.querySelector(".anim-hero-3")).not.toBeNull();
     expect(container.querySelector(".anim-hero-4")).not.toBeNull();

@@ -7,16 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
+import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
-    meta: [
-      { title: "Log in or sign up — izzy" },
-      { name: "robots", content: "noindex" },
-      { name: "description", content: "Create your free Izzy page in under a minute — a shop for your products, or a menu card for your restaurant." },
-      { property: "og:title", content: "Log in or sign up — izzy" },
-      { property: "og:description", content: "Create your free Izzy page in under a minute — a shop for your products, or a menu card for your restaurant." },
-    ],
+    ...seoHead({
+      title: "Log in or sign up — izzy",
+      description: "Create your free Izzy page — a shop for products with WhatsApp orders, or a menu card for your restaurant with a QR code.",
+      path: "/auth",
+      robots: "noindex",
+    }),
   }),
   component: AuthPage,
 });

@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
     // move here; the visible H1 carries the free-online-shop intent.
     ...seoHead({
       title: "Create your online shop in India — sell on WhatsApp | izzy",
-      description: "Create a free online shop for your home bakery, handmade products or local store — or a menu card for your restaurant. Add photos and prices, share one link, and take orders on WhatsApp. No website needed.",
+      description: "Create a free online shop in India for home bakers, handmade sellers or restaurant menu cards. Add photos and prices, share one link, take WhatsApp orders.",
       path: "/",
     }),
     // Structured data: only facts — the platform's name, URL and
@@ -104,7 +104,7 @@ function PhoneMockup({ data, theme, height }: { data: PublicData; theme: ThemeId
     <div className="anim-float relative mx-auto w-full max-w-[320px]">
       <div className="overflow-hidden rounded-[2.5rem] border-[10px] border-foreground bg-card shadow-soft">
         <div className="pointer-events-none overflow-hidden" style={{ height }} aria-hidden>
-          <PublicProfile data={data} theme={theme} showBranding={false} compact />
+          <PublicProfile data={data} theme={theme} showBranding={false} compact shopNameHeading={false} />
         </div>
       </div>
     </div>
@@ -247,7 +247,8 @@ export function Landing() {
           <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {SHOWCASE.map((s, i) => {
               const photo = s.data.links[0]?.image_urls?.[0] ?? s.data.avatar_url ?? "";
-              const photoAlt = s.data.links[0]?.title ?? s.data.display_name ?? "";
+              const firstItemTitle = s.data.links[0]?.title;
+              const photoAlt = firstItemTitle ? `${firstItemTitle} — ${s.data.display_name} (${s.label})` : `${s.data.display_name} — ${s.label}`;
               return (
                 <Reveal key={s.label} delay={i * 90} className="h-full">
                   <Link to={s.demoPath} className="block h-full overflow-hidden rounded-3xl border border-border bg-card shadow-pin transition-transform duration-300 hover:-translate-y-1">
@@ -330,6 +331,11 @@ export function Landing() {
                 freeCta={<Button asChild variant="outline" className="anim-press min-h-[48px] w-full text-base"><Link to="/auth">Start free</Link></Button>}
                 proCta={<Button asChild className="anim-press min-h-[48px] w-full text-base"><Link to="/auth">Go Pro</Link></Button>}
               />
+              <p className="mt-6 text-center text-base text-muted-foreground">
+                <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
+                  See full pricing and billing questions
+                </Link>
+              </p>
             </div>
           </div>
         </Reveal>

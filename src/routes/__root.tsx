@@ -55,7 +55,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "izzy — your business in one link" },
-      { name: "description", content: "Your shop or menu card in one link — catalogue, prices and orders. Free to start. Pro ₹99/month in India / $1/month elsewhere." },
+      { name: "description", content: "Your shop or menu card in one link for small businesses in India — catalogue, prices and orders. Free to start. Pro ₹99/month in India / $1 elsewhere." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

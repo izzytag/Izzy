@@ -6,7 +6,7 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     ...seoHead({
       title: "Terms of Service — izzy",
-      description: "The rules for using izzy.",
+      description: "The terms for using izzy to create a shop or menu card, including plans, billing, acceptable use, content and seller responsibilities.",
       path: "/terms",
     }),
   }),

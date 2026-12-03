@@ -69,21 +69,43 @@ export const LEGACY_GUIDE_REDIRECTS: Readonly<Record<string, string>> = {
  * visible content to match. Author/publisher are the platform
  * itself; no author person, date or rating is claimed.
  */
-export function articleJsonLd(opts: { title: string; description: string; path: string }): string {
+export function articleJsonLd(opts: { title: string; description: string; path: string; image?: string }): string {
+  const article: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: opts.title,
+    description: opts.description,
+    mainEntityOfPage: `${SITE_URL}${opts.path}`,
+    author: { "@type": "Organization", name: "izzy", url: `${SITE_URL}/` },
+    publisher: {
+      "@type": "Organization",
+      name: "izzy",
+      url: `${SITE_URL}/`,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.png` },
+    },
+  };
+  if (opts.image?.startsWith("https://")) article.image = opts.image;
+  return escapeJsonLd(JSON.stringify(article));
+}
+
+export type BreadcrumbItem = { name: string; path: string };
+
+/**
+ * BreadcrumbList JSON-LD for a page's visible position in the site
+ * (for example Home → Guides → one guide). Paths are site-relative;
+ * the helper absolutises them against SITE_URL.
+ */
+export function breadcrumbJsonLd(items: readonly BreadcrumbItem[]): string {
   return escapeJsonLd(
     JSON.stringify({
       "@context": "https://schema.org",
-      "@type": "Article",
-      headline: opts.title,
-      description: opts.description,
-      mainEntityOfPage: `${SITE_URL}${opts.path}`,
-      author: { "@type": "Organization", name: "izzy", url: `${SITE_URL}/` },
-      publisher: {
-        "@type": "Organization",
-        name: "izzy",
-        url: `${SITE_URL}/`,
-        logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.png` },
-      },
+      "@type": "BreadcrumbList",
+      itemListElement: items.map((item, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: item.name,
+        item: `${SITE_URL}${item.path}`,
+      })),
     }),
   );
 }
@@ -117,10 +139,10 @@ export type ProductJsonLdInput = {
  * seller's own saved fields. An Offer is included only when the
  * price tag parses to a real amount + currency (see parsePriceTag).
  */
-export function productJsonLd(product: ProductJsonLdInput, shopUrl: string) {
+function catalogueItemJsonLd(product: ProductJsonLdInput, shopUrl: string, type: "Product" | "MenuItem") {
   const item: Record<string, unknown> = {
     "@context": "https://schema.org",
-    "@type": "Product",
+    "@type": type,
     name: product.name,
     url: shopUrl,
   };
@@ -137,6 +159,19 @@ export function productJsonLd(product: ProductJsonLdInput, shopUrl: string) {
     };
   }
   return item;
+}
+
+export function productJsonLd(product: ProductJsonLdInput, shopUrl: string) {
+  return catalogueItemJsonLd(product, shopUrl, "Product");
+}
+
+/**
+ * MenuItem JSON-LD for one dish on a Menu Card page. Same
+ * seller-field rules as Product: an Offer is included only when
+ * the price tag parses to a real amount + currency.
+ */
+export function menuItemJsonLd(product: ProductJsonLdInput, shopUrl: string) {
+  return catalogueItemJsonLd(product, shopUrl, "MenuItem");
 }
 
 /** Public static routes that belong in the sitemap. Update this list
@@ -209,6 +244,9 @@ export type SeoHeadOptions = {
   ogType?: string;
   /** Defaults to the repo-owned share image. */
   ogImage?: string;
+  /** Optional robots directive, e.g. "noindex" for auth/demo pages
+   *  that still need canonical + social tags for shared links. */
+  robots?: string;
 };
 
 /**
@@ -225,11 +263,13 @@ export function seoHead({
   ogDescription,
   ogType = "website",
   ogImage = DEFAULT_OG_IMAGE,
+  robots,
 }: SeoHeadOptions) {
   const url = `${SITE_URL}${path}`;
   return {
     meta: [
       { title },
+      ...(robots ? [{ name: "robots", content: robots }] : []),
       { name: "description", content: description },
       { property: "og:title", content: ogTitle ?? title },
       { property: "og:description", content: ogDescription ?? description },

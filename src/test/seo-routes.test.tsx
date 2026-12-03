@@ -81,6 +81,14 @@ describe("public route head tags", () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it("keeps public titles and descriptions within search-result limits", () => {
+    for (const { path, route } of STATIC_ROUTES) {
+      const head = getHead(route);
+      expect((titleOf(head) as string).length, `${path} title length`).toBeLessThanOrEqual(60);
+      expect((metaContent(head, "name", "description") as string).length, `${path} description length`).toBeLessThanOrEqual(160);
+    }
+  });
+
   it("homepage head carries FAQPage JSON-LD matching the rendered FAQ", () => {
     const head = getHead(IndexRoute);
     const faqScript = head.scripts?.find((s) => {
@@ -202,7 +210,8 @@ describe("SEO work 2026-11-24", () => {
     const head = getHead(IndexRoute);
 
     expect(titleOf(head)).toBe("Create your online shop in India — sell on WhatsApp | izzy");
-    expect(metaContent(head, "name", "description") as string).toContain("home bakery");
+    expect(metaContent(head, "name", "description") as string).toContain("home bakers");
+    expect(metaContent(head, "name", "description") as string).toContain("menu cards");
     expect(metaContent(head, "name", "description") as string).toContain("WhatsApp");
   });
 
@@ -234,6 +243,32 @@ describe("SEO work 2026-11-24", () => {
       expect(article!.headline).toBe(g.headline);
       expect(article!.mainEntityOfPage).toBe(`${SITE_URL}${g.path}`);
       expect(article!.description.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("every guide carries BreadcrumbList JSON-LD for Home → Guides → guide", () => {
+    const guides: { route: unknown; name: string; path: string }[] = [
+      { route: SellOnlineIndiaRoute, name: "How to Sell Online in India: A Simple Guide for Small Business Owners", path: "/guides/how-to-sell-online-in-india" },
+      { route: SellOnWhatsAppRoute, name: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
+      { route: BioSetupRoute, name: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
+      { route: CatalogueIndiaRoute, name: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
+    ];
+    for (const g of guides) {
+      const head = getHead(g.route);
+      const breadcrumb = head.scripts
+        ?.map((s) => {
+          try {
+            return JSON.parse(s.children ?? "") as { "@type"?: string };
+          } catch {
+            return null;
+          }
+        })
+        .find((p) => p?.["@type"] === "BreadcrumbList") as
+        | { itemListElement: { position: number; name: string; item: string }[] }
+        | undefined;
+      expect(breadcrumb, g.path).toBeDefined();
+      expect(breadcrumb!.itemListElement.map((i) => i.name)).toEqual(["Home", "Guides", g.name]);
+      expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}${g.path}`);
     }
   });
 
@@ -272,5 +307,53 @@ describe("SEO work 2026-11-24", () => {
     expect(products[0]!.offers).toMatchObject({ price: 499, priceCurrency: "INR" });
     expect(products[1]).toMatchObject({ name: "Sourdough loaf" });
     expect(products[1]!.offers).toBeUndefined();
+  });
+
+  it("menu head uses Restaurant + MenuItem schema and the lowest variation price", () => {
+    const menuWithDishes = {
+      suspended: false as const,
+      profile: {
+        id: "user-2",
+        username: "spice-route",
+        display_name: "Spice Route",
+        bio: null,
+        category: "Restaurant",
+        avatar_url: null,
+        theme: "chai",
+        socials: {},
+        whatsapp: null,
+        upi_id: null,
+        suspended: false,
+        shop_type: "menu",
+      },
+      links: [
+        {
+          id: "d1",
+          title: "Chicken Biryani",
+          url: "#",
+          kind: "product",
+          price: "₹299",
+          description: "Layered biryani.",
+          image_urls: ["https://example.com/biryani.webp"],
+          category: "Breads & Rice",
+          option_label: "Portion",
+          options: ["Half", "Full"],
+          option_prices: ["₹199", "₹299"],
+        },
+      ],
+      isPro: false,
+    };
+    const head = getHead(UsernameRoute, { loaderData: menuWithDishes });
+    expect(metaContent(head, "name", "description")).toContain("saved orders at the counter");
+    const script = head.scripts?.find((s) => s.type === "application/ld+json");
+    expect(script).toBeDefined();
+    const parsed = JSON.parse(script!.children!) as {
+      "@graph": { "@type": string; name?: string; offers?: { price: number; priceCurrency: string } }[];
+    };
+    expect(parsed["@graph"][0]).toMatchObject({ "@type": "Restaurant", name: "Spice Route" });
+    const menuItems = parsed["@graph"].filter((n) => n["@type"] === "MenuItem");
+    expect(menuItems).toHaveLength(1);
+    expect(menuItems[0]).toMatchObject({ name: "Chicken Biryani" });
+    expect(menuItems[0]!.offers).toMatchObject({ price: 199, priceCurrency: "INR" });
   });
 });

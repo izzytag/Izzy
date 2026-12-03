@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     ...seoHead({
       title: "Contact us — izzy",
-      description: "Questions, feedback or help with your Izzy page — send us a message.",
+      description: "Questions about your Izzy shop or menu card, billing, or getting set up? Send us a message and we will reply by email with practical help.",
       path: "/contact",
     }),
   }),
@@ -41,6 +41,17 @@ function ContactPage() {
       <main className="mx-auto max-w-md px-5 py-12">
         <h1 className="text-3xl font-extrabold">Contact us</h1>
         <p className="mt-2 text-sm text-muted-foreground">Questions about your shop or menu card, feedback, or need help with your page? Send us a message and we'll reply by email.</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          New to Izzy? Start with our{" "}
+          <Link to="/guides" className="font-semibold text-primary underline underline-offset-2">
+            guides for selling online
+          </Link>{" "}
+          or check{" "}
+          <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
+            pricing for Shops and Menu Cards
+          </Link>
+          . Orders and payments go directly between you and your customers — Izzy does not process order payments.
+        </p>
         {sent ? (
           <div className="mt-8 rounded-3xl border bg-card p-6 text-center shadow-soft">
             <h2 className="text-xl font-bold">Message sent</h2>

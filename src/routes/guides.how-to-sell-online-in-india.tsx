@@ -1,17 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated, GuideTable } from "@/components/GuideArticle";
-import { articleJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/how-to-sell-online-in-india")({
   head: () => ({
     ...seoHead({
-      title: "How to Sell Online in India — Simple Guide for Small Businesses | izzy",
+      title: "How to Sell Online in India — Small Business Guide | izzy",
       description:
-        "Learn how to sell online in India in three simple steps: one shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Free to start.",
+        "Learn how to sell online in India: one shop link with products and prices, orders on WhatsApp, and sharing your link where customers already are.",
       path: "/guides/how-to-sell-online-in-india",
       ogTitle: "How to Sell Online in India",
       ogDescription:
-        "One shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Free to start.",
+        "Learn how to sell online in India: one shop link with products and prices, orders on WhatsApp, and sharing your link where customers already are.",
       ogImage: "https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp",
     }),
     scripts: [
@@ -20,9 +20,18 @@ export const Route = createFileRoute("/guides/how-to-sell-online-in-india")({
         children: articleJsonLd({
           title: "How to Sell Online in India: A Simple Guide for Small Business Owners",
           description:
-            "Learn how to sell online in India in three simple steps: one shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Free to start.",
+            "Learn how to sell online in India: one shop link with products and prices, orders on WhatsApp, and sharing your link where customers already are.",
           path: "/guides/how-to-sell-online-in-india",
+          image: "https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp",
         }),
+      },
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/guides" },
+          { name: "How to Sell Online in India: A Simple Guide for Small Business Owners", path: "/guides/how-to-sell-online-in-india" },
+        ]),
       },
     ],
   }),

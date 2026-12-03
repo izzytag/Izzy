@@ -225,7 +225,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
                         {failedPhotos.has(i) ? (
                           <div className="flex h-[62dvh] w-full items-center justify-center bg-page-btn"><Icon className="h-14 w-14 text-page-muted" /></div>
                         ) : (
-                          <img src={photo} alt={i === 0 ? item.title : `Photo ${i + 1}`} onError={() => setFailedPhotos((s) => new Set(s).add(i))} className="h-[62dvh] w-full bg-page-btn object-contain" />
+                          <img src={photo} alt={i === 0 ? item.title : `${item.title} photo ${i + 1}`} onError={() => setFailedPhotos((s) => new Set(s).add(i))} className="h-[62dvh] w-full bg-page-btn object-contain" />
                         )}
                       </div>
                     ))}

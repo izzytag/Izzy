@@ -1,19 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DemoShopPage } from "@/routes/demo";
 import { DEMO_SPICE_ROUTE } from "@/lib/demo-shops";
+import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/demo/spice-route")({
   head: () => ({
-    meta: [
-      { title: "Spice Route — Demo menu — izzy" },
-      {
-        name: "description",
-        content:
-          "Try an example Izzy menu card: browse the dishes, save an order, and see how it works at the counter.",
-      },
-      // An example shop is not a real business — keep it out of search results.
-      { name: "robots", content: "noindex" },
-    ],
+    ...seoHead({
+      title: "Spice Route — Demo menu — izzy",
+      description: "Try Spice Route, an example Izzy digital menu card: browse dishes and prices, save an order, and show it at the counter.",
+      path: "/demo/spice-route",
+      // An example menu is not a real business — keep it out of search results.
+      robots: "noindex",
+    }),
   }),
   component: SpiceRouteDemoPage,
 });
