@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Camera, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
-import { processCataloguePhoto } from "@/lib/catalogue";
+import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { isMissingOrdersColumnError } from "@/lib/whatsapp-orders";
 import { shopTypeOf } from "@/lib/shop-type";
 import { waCardLink } from "@/lib/themes";
@@ -126,8 +126,9 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
     // for being over 2MB.
     try {
       const processed = await processCataloguePhoto(f);
-      const path = `${userId}/avatar-${Date.now()}.jpg`;
-      const { error } = await supabase.storage.from("avatars").upload(path, processed, { upsert: true, contentType: "image/jpeg" });
+      const meta = photoUploadMeta(processed);
+      const path = `${userId}/avatar-${Date.now()}.${meta.ext}`;
+      const { error } = await supabase.storage.from("avatars").upload(path, processed, { upsert: true, contentType: meta.contentType });
       if (error) throw error;
       const { data: s } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
       if (!s) return;

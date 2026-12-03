@@ -8,7 +8,7 @@ import { accountQuery } from "@/lib/account";
 import { businessCategoriesFor } from "@/lib/categories";
 import { clearReferralCapture, readReferralCapture } from "@/lib/referral";
 import { claimReferralAttribution } from "@/lib/referral.functions";
-import { processCataloguePhoto } from "@/lib/catalogue";
+import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { validateUsername } from "@/lib/themes";
 import { MENU_CATEGORIES, isMissingShopTypeColumnError, shopTypeOf, typeWords, type ShopType } from "@/lib/shop-type";
 import { Logo } from "@/components/Logo";
@@ -246,8 +246,9 @@ export function OnboardingPage() {
     // instead of being rejected for being over 2MB.
     try {
       const processed = await processCataloguePhoto(f);
-      const path = `${acc.user.id}/avatar-${Date.now()}.jpg`;
-      const { error } = await supabase.storage.from("avatars").upload(path, processed, { upsert: true, contentType: "image/jpeg" });
+      const meta = photoUploadMeta(processed);
+      const path = `${acc.user.id}/avatar-${Date.now()}.${meta.ext}`;
+      const { error } = await supabase.storage.from("avatars").upload(path, processed, { upsert: true, contentType: meta.contentType });
       if (error) throw error;
       const { data: s } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
       if (!s) return;
