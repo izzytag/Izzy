@@ -9,6 +9,7 @@ import {
   Images,
   Layers,
   Plus,
+  Sparkles,
   Split,
   Trash2,
   Upload,
@@ -255,10 +256,20 @@ export function useBulkCatalogue({
         data: { photoUrls: ungrouped.map((p) => p.url), existingTitles },
       });
       if (!result.ok) {
+        // The technical detail goes to the console (for support),
+        // never to the seller — they get one plain sentence and the
+        // manual path, which always works.
+        if (result.detail) console.error(`AI draft failed: ${result.detail}`);
         setAiNote(
           result.reason === "not_configured"
             ? "AI is not switched on yet. Group your photos manually below — everything else works the same."
-            : "AI could not build a draft this time. Group your photos manually below, or try AI again in a moment.",
+            : result.reason === "busy"
+              ? "AI is busy right now. Group your photos manually below, or try AI again in a few minutes."
+              : result.reason === "timeout"
+                ? "AI took too long to answer. Try again with fewer photos, or group them manually below."
+                : result.reason === "invalid"
+                  ? "AI could not read these photos clearly. Group them manually below, or try AI again."
+                  : "AI could not build a draft this time. Group your photos manually below, or try AI again in a moment.",
         );
         return;
       }
@@ -746,6 +757,8 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
     progress,
     publishing,
     heldBackNote,
+    aiBusy,
+    aiNote,
     step,
     setStep,
     ungrouped,
@@ -757,6 +770,7 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
     existingItemCount,
     toggleSelect,
     uploadFiles,
+    runAi,
     groupSelected,
     deletePhoto,
     publish,
@@ -765,8 +779,8 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
   return (
     <div className="space-y-5">
       <p className="text-base text-muted-foreground">
-        Choose many photos at once, group them into products, check every product, add prices, then
-        publish. Nothing goes live until you publish.
+        Choose many photos at once. Let AI draft your catalogue, or group the photos yourself. Check
+        every product, add prices, then publish. Nothing goes live until you publish.
       </p>
 
       {step === "group" && (
@@ -815,8 +829,33 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
             <section>
               <h3 className="font-semibold">Photos not grouped yet ({ungroupedCount})</h3>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Tap photos to group them into products yourself.
+                Let AI group these into products and draft names and descriptions, or tap photos to
+                group them yourself.
               </p>
+              {ungroupedCount > 0 && (
+                <Button
+                  onClick={() => void runAi()}
+                  disabled={aiBusy || uploading}
+                  className="mt-3 min-h-[48px] w-full text-base font-semibold"
+                >
+                  <Sparkles className="h-4 w-4" />{" "}
+                  {aiBusy ? "AI is building your catalogue…" : "Create my catalogue with AI"}
+                </Button>
+              )}
+              {aiBusy && (
+                <p role="status" className="mt-2 text-sm text-muted-foreground">
+                  AI is grouping your photos and drafting names and descriptions. This can take up
+                  to a minute — please keep this page open.
+                </p>
+              )}
+              {aiNote && (
+                <p
+                  role="status"
+                  className="mt-2 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground"
+                >
+                  {aiNote}
+                </p>
+              )}
               {ungroupedCount === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                   All photos are grouped. Choose more photos, or review your products below.

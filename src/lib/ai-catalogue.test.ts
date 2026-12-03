@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   base64ByteLength,
   buildAiPrompt,
+  buildGeminiRequestBody,
   extractGeminiText,
   fetchAiCatalogueGroups,
   fitImagesToBudget,
+  geminiFailureDetail,
   parseAiCatalogueResponse,
+  thinkingConfigFor,
   type AiImageInput,
 } from "@/lib/ai-catalogue";
 
@@ -97,8 +100,10 @@ describe("parseAiCatalogueResponse", () => {
     });
   });
 
-  it("tolerates a code fence", () => {
+  it("tolerates a code fence and a bare top-level array", () => {
     expect(parseAiCatalogueResponse("```json\n" + GOOD_JSON + "\n```", 3)).toHaveLength(2);
+    const bare = JSON.stringify(JSON.parse(GOOD_JSON).groups);
+    expect(parseAiCatalogueResponse(bare, 3)).toHaveLength(2);
   });
 
   it("rejects non-JSON and wrong shapes", () => {
@@ -107,27 +112,45 @@ describe("parseAiCatalogueResponse", () => {
     expect(parseAiCatalogueResponse('{"groups":[]}', 3)).toBeNull();
   });
 
-  it("rejects out-of-range and repeated photo indexes", () => {
+  it("skips bad indexes instead of killing the whole draft", () => {
+    // One group pointing only at a photo that does not exist: nothing usable.
     const out = JSON.stringify({ groups: [{ photoIndexes: [3], title: "X", category: "Other", description: "" }] });
     expect(parseAiCatalogueResponse(out, 3)).toBeNull();
+    // A repeated index: the first group keeps it, the second is dropped,
+    // the good group survives.
     const dup = JSON.stringify({
       groups: [
         { photoIndexes: [0], title: "X", category: "Other", description: "" },
         { photoIndexes: [0], title: "Y", category: "Other", description: "" },
       ],
     });
-    expect(parseAiCatalogueResponse(dup, 3)).toBeNull();
+    const groups = parseAiCatalogueResponse(dup, 3);
+    expect(groups).toHaveLength(1);
+    expect(groups?.[0]?.title).toBe("X");
+    // String indexes from the model are coerced.
+    const strings = JSON.stringify({
+      groups: [{ photoIndexes: ["0", "2"], title: "X", category: "Other", description: "" }],
+    });
+    expect(parseAiCatalogueResponse(strings, 3)?.[0]?.photoIndexes).toEqual([0, 2]);
   });
 
-  it("rejects groups over the 4-photo limit and nameless groups", () => {
+  it("trims oversized groups to 4 photos and drops nameless groups", () => {
     const big = JSON.stringify({
       groups: [{ photoIndexes: [0, 1, 2, 3, 4], title: "X", category: "Other", description: "" }],
     });
-    expect(parseAiCatalogueResponse(big, 5)).toBeNull();
+    expect(parseAiCatalogueResponse(big, 5)?.[0]?.photoIndexes).toEqual([0, 1, 2, 3]);
     const nameless = JSON.stringify({
       groups: [{ photoIndexes: [0], title: "  ", category: "Other", description: "" }],
     });
     expect(parseAiCatalogueResponse(nameless, 1)).toBeNull();
+    // A nameless group next to a good one does not kill the good one.
+    const mixed = JSON.stringify({
+      groups: [
+        { photoIndexes: [0], title: "  ", category: "Other", description: "" },
+        { photoIndexes: [1], title: "Good", category: "Other", description: "" },
+      ],
+    });
+    expect(parseAiCatalogueResponse(mixed, 2)?.[0]?.title).toBe("Good");
   });
 
   it("maps unknown categories to Other and caps text lengths", () => {
@@ -153,6 +176,89 @@ describe("extractGeminiText", () => {
     expect(extractGeminiText(geminiBody("hello"))).toBe("hello");
     expect(extractGeminiText(null)).toBeNull();
     expect(extractGeminiText({ candidates: [] })).toBeNull();
+  });
+
+  it("ignores thinking parts and blocked replies", () => {
+    const withThought = {
+      candidates: [
+        {
+          content: {
+            parts: [
+              { text: "let me think about these cakes", thought: true },
+              { text: GOOD_JSON },
+            ],
+          },
+        },
+      ],
+    };
+    expect(extractGeminiText(withThought)).toBe(GOOD_JSON);
+    const safety = {
+      candidates: [{ finishReason: "SAFETY", content: { parts: [{ text: GOOD_JSON }] } }],
+    };
+    expect(extractGeminiText(safety)).toBeNull();
+    const blocked = { promptFeedback: { blockReason: "SAFETY" }, candidates: [] };
+    expect(extractGeminiText(blocked)).toBeNull();
+  });
+});
+
+describe("geminiFailureDetail", () => {
+  it("names blocks and abnormal finishes, stays quiet on STOP", () => {
+    expect(geminiFailureDetail({ promptFeedback: { blockReason: "SAFETY" } })).toContain("SAFETY");
+    expect(
+      geminiFailureDetail({ candidates: [{ finishReason: "MAX_TOKENS" }] }),
+    ).toContain("MAX_TOKENS");
+    expect(geminiFailureDetail({ candidates: [{ finishReason: "STOP" }] })).toBeNull();
+    expect(geminiFailureDetail(null)).not.toBeNull();
+  });
+});
+
+describe("thinkingConfigFor + buildGeminiRequestBody", () => {
+  it("turns thinking down per model family", () => {
+    expect(thinkingConfigFor("gemini-3.5-flash-lite")).toEqual({ thinkingLevel: "minimal" });
+    expect(thinkingConfigFor("gemini-3.5-flash")).toEqual({ thinkingLevel: "minimal" });
+    expect(thinkingConfigFor("gemini-2.5-flash")).toEqual({ thinkingBudget: 0 });
+    expect(thinkingConfigFor("some-other-model")).toBeUndefined();
+  });
+
+  it("sends the response schema, output cap and thinking config", () => {
+    const body = JSON.parse(
+      buildGeminiRequestBody({
+        model: "gemini-3.5-flash-lite",
+        images: [img(0)],
+        existingTitles: [],
+      }),
+    ) as {
+      generationConfig: {
+        responseMimeType: string;
+        maxOutputTokens: number;
+        thinkingConfig?: unknown;
+        responseSchema: {
+          properties: {
+            groups: {
+              items: { properties: { category: { enum: string[] } } };
+            };
+          };
+        };
+      };
+    };
+    expect(body.generationConfig.responseMimeType).toBe("application/json");
+    expect(body.generationConfig.maxOutputTokens).toBeGreaterThan(0);
+    expect(body.generationConfig["thinkingConfig"]).toEqual({ thinkingLevel: "minimal" });
+    expect(
+      body.generationConfig.responseSchema.properties.groups.items.properties.category.enum,
+    ).toContain("Food & bakery");
+  });
+
+  it("omits the thinking config when asked (400 retry path)", () => {
+    const body = JSON.parse(
+      buildGeminiRequestBody({
+        model: "gemini-3.5-flash-lite",
+        images: [img(0)],
+        existingTitles: [],
+        withThinking: false,
+      }),
+    ) as { generationConfig: Record<string, unknown> };
+    expect(body.generationConfig["thinkingConfig"]).toBeUndefined();
   });
 });
 
@@ -193,7 +299,11 @@ describe("fetchAiCatalogueGroups (mocked fetch, no network)", () => {
     const httpError = vi.fn(async () => new Response("no", { status: 500 }));
     await expect(
       fetchAiCatalogueGroups({ apiKey: "k", images: [img(0)], existingTitles: [], fetchImpl: httpError }),
-    ).resolves.toEqual({ ok: false, reason: "unavailable" });
+    ).resolves.toEqual({
+      ok: false,
+      reason: "busy",
+      detail: expect.stringContaining("HTTP 500"),
+    });
     // The failure is logged with its HTTP status so production logs
     // show why a draft failed instead of swallowing it silently.
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("HTTP 500"));
@@ -202,14 +312,22 @@ describe("fetchAiCatalogueGroups (mocked fetch, no network)", () => {
     const badJson = okFetch("this is not json");
     await expect(
       fetchAiCatalogueGroups({ apiKey: "k", images: [img(0)], existingTitles: [], fetchImpl: badJson }),
-    ).resolves.toEqual({ ok: false, reason: "invalid" });
+    ).resolves.toEqual({
+      ok: false,
+      reason: "invalid",
+      detail: expect.any(String),
+    });
 
     const networkDown = vi.fn(async () => {
       throw new Error("offline");
     });
     await expect(
       fetchAiCatalogueGroups({ apiKey: "k", images: [img(0)], existingTitles: [], fetchImpl: networkDown }),
-    ).resolves.toEqual({ ok: false, reason: "unavailable" });
+    ).resolves.toEqual({
+      ok: false,
+      reason: "unavailable",
+      detail: expect.stringContaining("offline"),
+    });
   });
 
   it("falls back to the second pinned model when the first is busy (HTTP 503)", async () => {
@@ -234,10 +352,50 @@ describe("fetchAiCatalogueGroups (mocked fetch, no network)", () => {
     expect(result.ok).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const urls = fetchImpl.mock.calls.map((c) => String(c[0]));
-    expect(urls[0]).toContain("gemini-2.5-flash");
-    expect(urls[1]).toContain("gemini-2.0-flash");
+    expect(urls[0]).toContain("gemini-3.5-flash-lite");
+    expect(urls[1]).toContain("gemini-3.5-flash");
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("HTTP 503"));
     errorSpy.mockRestore();
+  });
+
+  it("retries the same model without thinking config after HTTP 400", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      calls += 1;
+      if (calls === 1) return new Response("bad thinking config", { status: 400 });
+      const body = JSON.parse(String(init?.body)) as {
+        generationConfig: Record<string, unknown>;
+      };
+      expect(body.generationConfig["thinkingConfig"]).toBeUndefined();
+      return new Response(JSON.stringify(geminiBody(GOOD_JSON)), { status: 200 });
+    });
+    const result = await fetchAiCatalogueGroups({
+      apiKey: "k",
+      images: [img(0), img(1), img(2)],
+      existingTitles: [],
+      fetchImpl,
+    });
+    expect(result.ok).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    errorSpy.mockRestore();
+  });
+
+  it("stops at the overall deadline instead of starting a doomed attempt", async () => {
+    const fetchImpl = okFetch(GOOD_JSON);
+    const result = await fetchAiCatalogueGroups({
+      apiKey: "k",
+      images: [img(0)],
+      existingTitles: [],
+      fetchImpl,
+      deadlineAt: Date.now() - 1,
+    });
+    expect(result).toEqual({
+      ok: false,
+      reason: "timeout",
+      detail: expect.any(String),
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("rejects empty and oversized photo batches before calling fetch", async () => {
