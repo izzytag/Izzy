@@ -169,28 +169,22 @@ function renderBusinessDetails() {
   );
 }
 
-describe("BusinessDetails page-type switch", () => {
+describe("BusinessDetails has no page-type control (2026-12-03)", () => {
   beforeEach(() => {
     updateMock.mockClear();
     eqMock.mockResolvedValue({ error: null });
     vi.mocked(toast.error).mockClear();
   });
 
-  it("saves shop_type when Menu Card is tapped", async () => {
+  it("renders business fields without a Page type switch", () => {
     renderBusinessDetails();
-    fireEvent.click(screen.getByRole("button", { name: "Menu Card" }));
-    expect(updateMock).toHaveBeenCalledWith({ shop_type: "menu" });
-    expect(await screen.findByText(/menu card for restaurants/)).toBeTruthy();
-  });
-
-  it("pre-migration: honest toast naming migration 0015 and the switch reverts", async () => {
-    eqMock.mockResolvedValueOnce({
-      error: { message: "Could not find the 'shop_type' column of 'profiles' in the schema cache", code: "PGRST204" },
-    });
-    renderBusinessDetails();
-    fireEvent.click(screen.getByRole("button", { name: "Menu Card" }));
-    expect(await screen.findByText(/A shop for products/)).toBeTruthy();
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("migration 0015"));
+    expect(screen.getByText("Business details")).toBeTruthy();
+    expect(screen.queryByText("Page type")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Page type" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Menu Card" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Shop" })).toBeNull();
+    // Nothing writes shop_type from this form any more.
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });
 

@@ -37,23 +37,34 @@ vi.mock("@/integrations/supabase/client", () => ({
 import { BulkProductSlides, type BulkCatalogueState } from "@/components/BulkCatalogue";
 import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
 import { clampSlideIndex, newGroup, type BulkGroup, type BulkPhoto } from "@/lib/bulk-catalogue";
+import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { MENU_CATEGORIES } from "@/lib/shop-type";
 
 function photo(id: string): BulkPhoto {
   return { id, hash: null, url: `https://example.test/${id}.jpg`, fileName: `${id}.jpg` };
 }
 
-function SlidesHarness({ groups }: { groups: BulkGroup[] }) {
+function SlidesHarness({
+  groups,
+  categories = [...PRODUCT_CATEGORIES],
+  updateGroup = vi.fn(),
+}: {
+  groups: BulkGroup[];
+  categories?: readonly string[];
+  updateGroup?: (groupId: string, patch: Partial<BulkGroup>) => void;
+}) {
   const [slideIndex, setSlideIndex] = useState(0);
   const slideRowRef = useRef<HTMLDivElement>(null);
   const state = {
     groups,
     photos: groups.flatMap((g) => g.photoIds.map(photo)),
     selectedIds: [],
+    categories,
     slideIndex,
     slideRowRef,
     goToSlide: (i: number) => setSlideIndex(clampSlideIndex(i, groups.length)),
     onSlideScroll: () => {},
-    updateGroup: vi.fn(),
+    updateGroup,
     removePhotoFromGroup: vi.fn(),
     splitGroup: vi.fn(),
     ungroup: vi.fn(),
@@ -98,6 +109,35 @@ describe("BulkProductSlides navigation", () => {
     rerender(<SlidesHarness groups={three.slice(0, 2)} />);
     expect(screen.getByText("Product 2 of 2")).toBeInTheDocument();
   });
+
+  it("AI draft card: category selector shows the AI category and saves a change", () => {
+    const updateGroup = vi.fn();
+    const group = {
+      ...newGroup(["p1"]),
+      title: "Butter Chicken",
+      category: "Main Course",
+      ai: { title: "Butter Chicken", description: "", category: "Main Course" },
+    };
+    render(<SlidesHarness groups={[group]} categories={MENU_CATEGORIES} updateGroup={updateGroup} />);
+    const select = screen.getByLabelText("Category") as HTMLSelectElement;
+    expect(select.value).toBe("Main Course");
+    expect(screen.getByRole("option", { name: "Starters" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Desserts" })).toBeInTheDocument();
+    // Shop categories are not offered to a menu shop.
+    expect(screen.queryByRole("option", { name: "Clothes" })).toBeNull();
+
+    fireEvent.change(select, { target: { value: "Starters" } });
+    expect(updateGroup).toHaveBeenCalledWith(group.id, { category: "Starters" });
+  });
+
+  it("shop draft card: category selector offers product categories + own-category text", () => {
+    const group = { ...newGroup(["p1"]), title: "Cake", category: "Food & bakery" };
+    render(<SlidesHarness groups={[group]} />);
+    const select = screen.getByLabelText("Category") as HTMLSelectElement;
+    expect(select.value).toBe("Food & bakery");
+    expect(screen.getByRole("option", { name: "Clothes" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Or type your own category")).toBeInTheDocument();
+  });
 });
 
 describe("BulkCataloguePopup", () => {
@@ -129,6 +169,10 @@ describe("BulkCataloguePopup", () => {
       target: { files: [file] },
     });
     const photoButton = await screen.findByRole("button", { name: /Select photo cake\.jpg/ });
+
+    // AI unavailable (mocked not_configured): manual grouping carries on.
+    fireEvent.click(screen.getByRole("button", { name: /Create my catalogue with AI/ }));
+    expect(await screen.findByText(/AI is not switched on yet/)).toBeInTheDocument();
 
     fireEvent.click(photoButton);
     fireEvent.click(screen.getByRole("button", { name: /Group selected into one product/ }));
