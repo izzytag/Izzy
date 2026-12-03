@@ -87,13 +87,17 @@ describe("slimmed homepage", () => {
 });
 
 describe("slimmed guides index", () => {
-  it("lists exactly four guides", () => {
-    expect(GUIDES).toHaveLength(4);
+  it("lists exactly eight guides", () => {
+    expect(GUIDES).toHaveLength(8);
     expect(GUIDES.map((g) => g.to)).toEqual([
       "/guides/how-to-sell-online-in-india",
       "/guides/sell-on-whatsapp",
       "/guides/instagram-bio-shop-link-setup",
       "/guides/free-online-catalogue-india",
+      "/guides/menu-card-in-2-minutes-with-izzy-ai",
+      "/guides/why-restaurants-should-use-a-visual-menu",
+      "/guides/how-izzy-helps-your-business-grow",
+      "/guides/what-happens-when-customers-see-photos-in-your-menu",
     ]);
   });
 });

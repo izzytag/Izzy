@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Globe, LayoutGrid, Link2, MessageCircle } from "lucide-react";
+import { ArrowRight, Camera, Eye, Globe, LayoutGrid, Link2, MessageCircle, TrendingUp, UtensilsCrossed } from "lucide-react";
 import { Section } from "@/components/Section";
 import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
@@ -59,6 +59,38 @@ export const GUIDES = [
     title: "How to create a free online catalogue for your small business in India",
     summary:
       "What a good catalogue contains, how to photograph products with a phone, and what “free” honestly includes — prices in rupees, UPI payments, and orders on WhatsApp.",
+  },
+  {
+    to: "/guides/menu-card-in-2-minutes-with-izzy-ai" as const,
+    icon: UtensilsCrossed,
+    label: "Menu cards",
+    title: "Your Menu Card in 2 Minutes with Izzy AI",
+    summary:
+      "Upload up to 20 dish photos and Izzy AI drafts your restaurant menu — names, descriptions and categories. Add prices, publish, and print a QR code for your tables.",
+  },
+  {
+    to: "/guides/why-restaurants-should-use-a-visual-menu" as const,
+    icon: Eye,
+    label: "Visual menus",
+    title: "Why Every Restaurant Should Use a Visual Menu",
+    summary:
+      "Customers order dishes they can see. A visual menu grows orders, speeds up service, launches new dishes, and updates in seconds — here is what it does for your business.",
+  },
+  {
+    to: "/guides/how-izzy-helps-your-business-grow" as const,
+    icon: TrendingUp,
+    label: "Growth",
+    title: "How Izzy Helps Your Business Grow",
+    summary:
+      "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Five ways Izzy grows a small business — free to start.",
+  },
+  {
+    to: "/guides/what-happens-when-customers-see-photos-in-your-menu" as const,
+    icon: Camera,
+    label: "Menu photos",
+    title: "What Happens When Customers See Photos in Your Menu",
+    summary:
+      "The first three seconds decide the order. How dish photos change what customers notice, remember, and order — bigger orders and faster decisions.",
   },
 ];
 
