@@ -5,9 +5,7 @@ import { toast } from "sonner";
 import { ArrowRight, Copy, Eye, MessageCircle, Package } from "lucide-react";
 import { accountQuery, linksQuery } from "@/lib/account";
 import { getHomeNextStep } from "@/lib/dashboard-home";
-import { supabase } from "@/integrations/supabase/client";
-import { isMissingShopTypeColumnError, shopTypeOf, typeWords, type ShopType } from "@/lib/shop-type";
-import { useQueryClient } from "@tanstack/react-query";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Button } from "@/components/ui/button";
 import { BusinessDetails } from "@/components/BusinessDetails";
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -29,28 +27,13 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
  * Home the same day — products live on the Products tab).
  * Referrals, views and the rest live under More.
  */
-function HomePage() {
+export function HomePage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
   const { data: links } = useSuspenseQuery(linksQuery(acc.user.id));
-  const qc = useQueryClient();
   const p = acc.profile;
   const businessName = p.display_name || p.username || "Your shop";
   const shopType = shopTypeOf(p);
   const words = typeWords(shopType);
-
-  // New sellers (nothing added yet) pick their page type right
-  // here: Shop or Menu Card. Saves at once, then the Products
-  // tab speaks that language. Pre-migration it says so plainly.
-  async function chooseType(next: ShopType) {
-    const { error } = await supabase.from("profiles").update({ shop_type: next }).eq("id", acc.user.id);
-    if (error) {
-      toast.error(isMissingShopTypeColumnError(error)
-        ? "The shop/menu choice needs a database update before it can save — ask for migration 0015 to be applied."
-        : error.message);
-      return;
-    }
-    qc.invalidateQueries({ queryKey: ["account"] });
-  }
 
   const [origin, setOrigin] = useState("https://izzytag.shop");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -112,30 +95,18 @@ function HomePage() {
         </div>
       </section>
 
-      {/* New sellers: pick the page type — Shop or Menu Card */}
+      {/* New sellers: only the page type chosen at onboarding —
+          Shop or Menu Card, never both. The type can still be
+          changed deliberately in Business details below. */}
       {products.length === 0 && (
         <section className="rounded-xl border bg-card p-5 sm:p-6">
-          <h2 className="text-xl font-bold">What are you creating?</h2>
-          <p className="mt-1 text-base text-muted-foreground">Pick one — you can change it later in Business details below.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              aria-pressed={shopType === "shop"}
-              onClick={() => void chooseType("shop")}
-              className={`min-h-[44px] rounded-xl border-2 p-4 text-left transition ${shopType === "shop" ? "border-primary bg-primary-soft" : "hover:bg-muted/60"}`}
-            >
-              <span className="block text-base font-bold">Create a Shop</span>
-              <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">Sell products. Customers order on WhatsApp, with prices and totals.</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={shopType === "menu"}
-              onClick={() => void chooseType("menu")}
-              className={`min-h-[44px] rounded-xl border-2 p-4 text-left transition ${shopType === "menu" ? "border-primary bg-primary-soft" : "hover:bg-muted/60"}`}
-            >
-              <span className="block text-base font-bold">Create a Menu Card</span>
-              <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">For restaurants. Prices on dishes; customers save their order and show it at the counter.</span>
-            </button>
+          <h2 className="text-xl font-bold">{shopType === "menu" ? "Your menu card" : "Your shop"}</h2>
+          <p className="mt-1 text-base text-muted-foreground">This is the page type you chose. You can change it later in Business details below.</p>
+          <div className="mt-4 rounded-xl border-2 border-primary bg-primary-soft p-4">
+            <span className="block text-base font-bold">{shopType === "menu" ? "Create a Menu Card" : "Create a Shop"}</span>
+            <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{shopType === "menu"
+              ? "For restaurants. Prices on dishes; customers save their order and show it at the counter."
+              : "Sell products. Customers order on WhatsApp, with prices and totals."}</span>
           </div>
         </section>
       )}

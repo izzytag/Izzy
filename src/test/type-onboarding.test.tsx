@@ -88,6 +88,15 @@ describe("Type-based onboarding flow", () => {
     setProfile();
   });
 
+  it("type cards show shop and menu layout previews", async () => {
+    renderOnboarding();
+    expect(await screen.findByTestId("shop-layout-preview")).toBeTruthy();
+    expect(screen.getByTestId("menu-layout-preview")).toBeTruthy();
+    // Card labels stay readable for screen readers and tests.
+    expect(screen.getByRole("button", { name: /Create a Shop/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Create a Menu Card/ })).toBeTruthy();
+  });
+
   it("menu selected: dish wording, menu categories, and NO WhatsApp step", async () => {
     renderOnboarding();
     fireEvent.click(await screen.findByRole("button", { name: /Create a Menu Card/ }));
@@ -153,7 +162,8 @@ describe("Type-based onboarding flow", () => {
   });
 
   it("resume with saved menu type goes straight to the menu link step", async () => {
-    setProfile({ shop_type: "menu", display_name: "Spice Route" });
+    // bio "" = the business step was saved (it always writes bio).
+    setProfile({ shop_type: "menu", display_name: "Spice Route", bio: "" });
     renderOnboarding();
     expect(await screen.findByText("Create your menu link")).toBeTruthy();
     expect(screen.queryByText("Create a Menu Card")).toBeNull();
@@ -161,9 +171,20 @@ describe("Type-based onboarding flow", () => {
   });
 
   it("resume with saved shop type and business name goes to the WhatsApp step", async () => {
-    setProfile({ shop_type: "shop", display_name: "Priya's Kitchen" });
+    setProfile({ shop_type: "shop", display_name: "Priya's Kitchen", bio: "" });
     renderOnboarding();
     expect(await screen.findByText("Where should your customers contact you?")).toBeTruthy();
+  });
+
+  it("fresh signup with auto-filled name still sees the Type question first", async () => {
+    // The signup trigger pre-fills display_name from the email, but
+    // bio stays null until the business step is saved — onboarding
+    // must start at Shop/Menu, not skip to a later step.
+    setProfile({ display_name: "priya" });
+    renderOnboarding();
+    expect(await screen.findByRole("button", { name: /Create a Shop/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Create a Menu Card/ })).toBeTruthy();
+    expect(screen.getByText(/Step 1 of 5 — Type/)).toBeTruthy();
   });
 });
 
