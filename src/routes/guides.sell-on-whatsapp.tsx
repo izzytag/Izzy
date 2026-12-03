@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
-import { articleJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/sell-on-whatsapp")({
   head: () => ({
     ...seoHead({
       title: "How to sell on WhatsApp with a shop link — izzy guides",
-      description: "Set up a simple online shop, share one link, and receive product enquiries directly on WhatsApp. A practical guide for small businesses, home bakers, boutiques and resellers.",
+      description: "Set up a simple online shop, share one link, and receive product enquiries on WhatsApp. A practical guide for home bakers, boutiques and resellers.",
       path: "/guides/sell-on-whatsapp",
       ogTitle: "How to sell on WhatsApp with a shop link",
       ogDescription: "One link with your products and prices — and enquiries that arrive on WhatsApp, ready to answer.",
@@ -16,9 +16,17 @@ export const Route = createFileRoute("/guides/sell-on-whatsapp")({
         type: "application/ld+json",
         children: articleJsonLd({
           title: "How to sell on WhatsApp with a shop link",
-          description: "Set up a simple online shop, share one link, and receive product enquiries directly on WhatsApp. A practical guide for small businesses, home bakers, boutiques and resellers.",
+          description: "Set up a simple online shop, share one link, and receive product enquiries on WhatsApp. A practical guide for home bakers, boutiques and resellers.",
           path: "/guides/sell-on-whatsapp",
         }),
+      },
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/guides" },
+          { name: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
+        ]),
       },
     ],
   }),

@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
-import { articleJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/free-online-catalogue-india")({
   head: () => ({
     ...seoHead({
-      title: "How to create a free online catalogue for your small business in India — izzy guides",
-      description: "What a good catalogue contains, how to photograph products with a phone, and what “free” honestly includes — prices in rupees, UPI payments, and orders on WhatsApp.",
+      title: "Free Online Catalogue for Small Businesses in India | izzy",
+      description: "Create a free online catalogue with product photos, rupee prices, UPI payment details and WhatsApp orders — plus what free honestly includes.",
       path: "/guides/free-online-catalogue-india",
       ogTitle: "How to create a free online catalogue for your small business in India",
       ogDescription: "Your products, photos and prices in one shareable catalogue — free to start, with orders on WhatsApp.",
@@ -16,9 +16,17 @@ export const Route = createFileRoute("/guides/free-online-catalogue-india")({
         type: "application/ld+json",
         children: articleJsonLd({
           title: "How to create a free online catalogue for your small business in India",
-          description: "What a good catalogue contains, how to photograph products with a phone, and what “free” honestly includes — prices in rupees, UPI payments, and orders on WhatsApp.",
+          description: "Create a free online catalogue with product photos, rupee prices, UPI payment details and WhatsApp orders — plus what free honestly includes.",
           path: "/guides/free-online-catalogue-india",
         }),
+      },
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/guides" },
+          { name: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
+        ]),
       },
     ],
   }),

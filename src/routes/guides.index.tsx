@@ -1,19 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Globe, LayoutGrid, Link2, MessageCircle } from "lucide-react";
 import { Section } from "@/components/Section";
-import { seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/")({
   head: () => ({
     ...seoHead({
       title: "Guides — izzy | Practical help for selling online",
       description:
-        "Short, practical guides for small businesses: sell on WhatsApp with or without a website, set up your Instagram bio shop link, and create a free online catalogue.",
+        "Practical guides for small businesses in India: sell on WhatsApp, set up your Instagram bio shop link, and create a free online catalogue.",
       path: "/guides",
       ogTitle: "izzy guides — practical help for selling online",
       ogDescription:
         "Sell on WhatsApp, set up your Instagram bio shop link, and create a free online catalogue.",
     }),
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/guides" },
+        ]),
+      },
+    ],
   }),
   component: GuidesIndex,
 });

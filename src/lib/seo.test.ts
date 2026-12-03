@@ -6,11 +6,13 @@ import {
   STATIC_SITEMAP_PATHS,
   SITE_URL,
   articleJsonLd,
+  breadcrumbJsonLd,
   buildSitemapXml,
   escapeJsonLd,
   escapeXml,
   faqPageJsonLd,
   isSitemapEligibleUsername,
+  menuItemJsonLd,
   parsePriceTag,
   productJsonLd,
   seoHead,
@@ -188,6 +190,15 @@ describe("seoHead", () => {
     expect(head.links).toEqual([{ rel: "canonical", href: `${SITE_URL}/` }]);
     expect(head.meta).toContainEqual({ property: "og:url", content: `${SITE_URL}/` });
   });
+
+  it("adds a robots directive only when asked", () => {
+    const indexed = seoHead({ title: "izzy", description: "Shop.", path: "/" });
+    expect(indexed.meta).not.toContainEqual({ name: "robots", content: "noindex" });
+
+    const noindex = seoHead({ title: "Demo — izzy", description: "Demo.", path: "/demo", robots: "noindex" });
+    expect(noindex.meta).toContainEqual({ name: "robots", content: "noindex" });
+    expect(noindex.links).toEqual([{ rel: "canonical", href: `${SITE_URL}/demo` }]);
+  });
 });
 
 describe("LEGACY_GUIDE_REDIRECTS", () => {
@@ -226,6 +237,47 @@ describe("articleJsonLd", () => {
 
     expect(jsonLd).not.toContain("</script>");
     expect(jsonLd).not.toContain("<");
+  });
+
+  it("includes the article image only when it is an https URL", () => {
+    const withImage = JSON.parse(
+      articleJsonLd({
+        title: "Guide",
+        description: "A practical guide.",
+        path: "/guides/how-to-sell-online-in-india",
+        image: "https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp",
+      }),
+    ) as { image?: string };
+    expect(withImage.image).toBe("https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp");
+
+    const withoutImage = JSON.parse(
+      articleJsonLd({ title: "Guide", description: "A practical guide.", path: "/guides/sell-on-whatsapp", image: "/local.webp" }),
+    ) as { image?: string };
+    expect(withoutImage.image).toBeUndefined();
+  });
+});
+
+describe("breadcrumbJsonLd", () => {
+  it("builds ordered absolute breadcrumb items", () => {
+    const parsed = JSON.parse(
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Guides", path: "/guides" },
+        { name: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
+      ]),
+    ) as { "@type": string; itemListElement: { position: number; name: string; item: string }[] };
+
+    expect(parsed["@type"]).toBe("BreadcrumbList");
+    expect(parsed.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+      { "@type": "ListItem", position: 2, name: "Guides", item: `${SITE_URL}/guides` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: "How to sell on WhatsApp with a shop link",
+        item: `${SITE_URL}/guides/sell-on-whatsapp`,
+      },
+    ]);
   });
 });
 
@@ -266,5 +318,18 @@ describe("productJsonLd", () => {
     };
 
     expect(withoutPrice.offers).toBeUndefined();
+  });
+});
+
+describe("menuItemJsonLd", () => {
+  it("builds a MenuItem with the same parsed Offer rules as Product", () => {
+    const item = menuItemJsonLd(
+      { name: "Butter Chicken", description: "Creamy tomato gravy.", image: "https://example.com/butter-chicken.webp", price: "₹349" },
+      `${SITE_URL}/spice-route`,
+    ) as { "@type": string; name: string; offers?: { price: number; priceCurrency: string } };
+
+    expect(item["@type"]).toBe("MenuItem");
+    expect(item.name).toBe("Butter Chicken");
+    expect(item.offers).toMatchObject({ price: 349, priceCurrency: "INR" });
   });
 });

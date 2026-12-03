@@ -18,6 +18,7 @@ export function SiteFooter() {
           </div>
           <nav aria-label="Site links">
             <ul className="space-y-2.5 text-muted-foreground">
+              <li><Link to="/pricing" className="transition-colors duration-200 hover:text-foreground">Pricing</Link></li>
               <li><Link to="/guides" className="transition-colors duration-200 hover:text-foreground">Guides</Link></li>
               <li><Link to="/contact" className="transition-colors duration-200 hover:text-foreground">Contact</Link></li>
               <li><Link to="/privacy" className="transition-colors duration-200 hover:text-foreground">Privacy</Link></li>

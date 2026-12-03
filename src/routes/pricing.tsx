@@ -24,8 +24,8 @@ export const Route = createFileRoute("/pricing")({
   },
   head: () => ({
     ...seoHead({
-      title: "Pricing — izzy | Free or Pro",
-      description: "Start free with 5 products or dishes. Go Pro (monthly): unlimited items, all themes, custom colours, no branding, full analytics. One plan for Shops and Menu Cards.",
+      title: "Pricing — Free Online Shop & Menu Card Plans | izzy",
+      description: "Start free with 5 items. Pro is ₹99/month in India or $1 elsewhere for unlimited items, all themes, custom colours, no branding and full analytics.",
       path: "/pricing",
       ogTitle: "izzy pricing — Free or Pro",
       ogDescription: "Unlimited items, all themes, custom colours and no branding (Pro, monthly). One plan for Shops and Menu Cards.",
@@ -90,7 +90,7 @@ export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
         <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online store or menu card — up to 5 items, no card needed. One plan covers both: your page is a Shop or a Menu Card, the price is the same.</p>
-        <div className="mt-10"><PricingCards region={region} freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
+        <div className="mt-10"><PricingCards region={region} headingLevel="h2" freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>
           <Accordion type="single" collapsible className="mt-6">

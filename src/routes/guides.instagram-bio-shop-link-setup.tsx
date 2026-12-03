@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated, GuideTable } from "@/components/GuideArticle";
-import { articleJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/instagram-bio-shop-link-setup")({
   head: () => ({
     ...seoHead({
-      title: "Link in bio: how to set up a shop link for your Instagram bio — izzy guides",
-      description: "Set up your link in bio properly: create your shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio — then check it works before you tell anyone about it.",
+      title: "Link in Bio: Instagram Shop Link Setup | izzy",
+      description: "Set up your link in bio: create a shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio. Then test it.",
       path: "/guides/instagram-bio-shop-link-setup",
       ogTitle: "Link in bio: how to set up a shop link for your Instagram bio",
       ogDescription: "Create the shop page, put the link in your bio, and check it works — step by step.",
@@ -16,9 +16,17 @@ export const Route = createFileRoute("/guides/instagram-bio-shop-link-setup")({
         type: "application/ld+json",
         children: articleJsonLd({
           title: "Link in bio: how to set up a shop link for your Instagram bio",
-          description: "Set up your link in bio properly: create your shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio — then check it works before you tell anyone about it.",
+          description: "Set up your link in bio: create a shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio. Then test it.",
           path: "/guides/instagram-bio-shop-link-setup",
         }),
+      },
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Guides", path: "/guides" },
+          { name: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
+        ]),
       },
     ],
   }),

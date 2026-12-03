@@ -3,7 +3,9 @@ import { useEffect } from "react";
 import { trackProductView, trackShopView, trackWhatsappClick } from "@/lib/track";
 import { getPublicPage } from "@/lib/public-page.functions";
 import { PublicProfile } from "@/components/PublicProfile";
-import { DEFAULT_OG_IMAGE, SITE_URL, escapeJsonLd, productJsonLd } from "@/lib/seo";
+import { DEFAULT_OG_IMAGE, SITE_URL, escapeJsonLd, menuItemJsonLd, productJsonLd } from "@/lib/seo";
+import { lowestOptionPrice } from "@/lib/option-prices";
+import { shopTypeOf } from "@/lib/shop-type";
 import { effectiveTheme } from "@/lib/themes";
 import { effectiveIsPro } from "@/lib/billing";
 
@@ -19,11 +21,12 @@ export const Route = createFileRoute("/$username")({
   pendingComponent: ShopLoading,
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Page not found — izzy" }, { name: "robots", content: "noindex" }] };
-    if (loaderData.suspended) return { meta: [{ title: "Shop unavailable — izzy" }, { name: "robots", content: "noindex" }] };
+    if (loaderData.suspended) return { meta: [{ title: "Page unavailable — izzy" }, { name: "robots", content: "noindex" }] };
     const p = loaderData.profile;
     const name = p.display_name || p.username;
+    const menuMode = shopTypeOf(p) === "menu";
     const title = `${name} (@${p.username}) | izzy`;
-    const desc = p.bio || `Shop ${name}'s products — order on WhatsApp.`;
+    const desc = p.bio || (menuMode ? `View ${name}'s menu — dishes, prices and saved orders at the counter.` : `Shop ${name}'s products — order on WhatsApp.`);
     const shopUrl = `${SITE_URL}/${p.username}`;
     const meta = [
       { title },
@@ -49,7 +52,7 @@ export const Route = createFileRoute("/$username")({
       description?: string;
       image?: string;
     } = {
-      "@type": "Store",
+      "@type": menuMode ? "Restaurant" : "Store",
       // A loaded shop always has a username (the loader fetches by
       // it); the final fallback only satisfies the nullable types.
       name: name ?? p.username ?? "",
@@ -58,17 +61,19 @@ export const Route = createFileRoute("/$username")({
     if (p.bio) store.description = p.bio;
     const avatar = p.avatar_url;
     if (avatar?.startsWith("https://")) store.image = avatar;
-    // One Product node per catalogue item, from the seller's own
-    // saved fields (name, description, photo, price tag). An Offer
-    // is included only when the price tag parses to a real amount
-    // + currency — see parsePriceTag in lib/seo.
+    // One Product/MenuItem node per catalogue item, from the
+    // seller's own saved fields (name, description, photo, price
+    // tag). Variation prices use the lowest effective price, matching
+    // the storefront card. An Offer is included only when the price
+    // tag parses to a real amount + currency — see parsePriceTag.
+    const itemJsonLd = menuMode ? menuItemJsonLd : productJsonLd;
     const productItems = (loaderData.links ?? []).map((link) =>
-      productJsonLd(
+      itemJsonLd(
         {
           name: link.title,
           description: link.description,
           image: link.image_urls?.[0] ?? null,
-          price: link.price,
+          price: lowestOptionPrice(link).price ?? link.price,
         },
         shopUrl,
       ),
@@ -85,9 +90,9 @@ export const Route = createFileRoute("/$username")({
   },
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-3xl font-bold">This shop isn't here yet</h1>
-      <p className="text-muted-foreground">Grab this username for your own izzy shop.</p>
-      <Link to="/auth" className="flex min-h-[52px] items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground">Create your shop</Link>
+      <h1 className="text-3xl font-bold">This page isn't here yet</h1>
+      <p className="text-muted-foreground">Grab this username for your own izzy page.</p>
+      <Link to="/auth" className="flex min-h-[52px] items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground">Create your page</Link>
     </div>
   ),
   component: PublicPage,
@@ -122,7 +127,7 @@ function PublicPage() {
   if (data.suspended) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="text-3xl font-bold">This shop is temporarily unavailable</h1>
+        <h1 className="text-3xl font-bold">This page is temporarily unavailable</h1>
         <p className="max-w-md text-muted-foreground">
           {data.displayName ? `${data.displayName} can't take orders right now. ` : ""}Please check back later.
         </p>
