@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Camera, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { BUSINESS_CATEGORIES } from "@/lib/categories";
+import { businessCategoriesFor } from "@/lib/categories";
 import { processCataloguePhoto } from "@/lib/catalogue";
 import { isMissingOrdersColumnError } from "@/lib/whatsapp-orders";
 import { isMissingShopTypeColumnError, shopTypeOf, type ShopType } from "@/lib/shop-type";
@@ -221,7 +221,9 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
             <select id="shop-category" value={category} onChange={(e) => editField(setCategory)(e.target.value)}
               className="h-11 w-full appearance-none rounded-full border border-input bg-card px-4 pr-10 text-base text-foreground">
               <option value="">Choose a category…</option>
-              {BUSINESS_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {businessCategoriesFor(shopType).map((c) => <option key={c} value={c}>{c}</option>)}
+              {/* Keep a saved category from the other type's list visible. */}
+              {category && !businessCategoriesFor(shopType).includes(category) && <option value={category}>{category}</option>}
             </select>
             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">▾</span>
           </div>

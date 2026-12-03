@@ -16,3 +16,18 @@ export const BUSINESS_CATEGORIES = [
 ] as const;
 
 export type BusinessCategory = (typeof BUSINESS_CATEGORIES)[number];
+
+/** Business categories offered when the page is a Menu Card. */
+export const MENU_BUSINESS_CATEGORIES = [
+  "Restaurant",
+  "Cafe",
+  "Cloud Kitchen",
+  "Bakery & Desserts",
+  "Fast Food",
+  "Other",
+] as const;
+
+/** The category list for a page type — shops keep today's list. */
+export function businessCategoriesFor(type: "shop" | "menu"): readonly string[] {
+  return type === "menu" ? MENU_BUSINESS_CATEGORIES : BUSINESS_CATEGORIES;
+}
