@@ -14,7 +14,13 @@ vi.mock("@/lib/account", () => ({
 }));
 vi.mock("qrcode", () => ({
   default: {
-    toCanvas: vi.fn(async () => {}),
+    // Mimic the real qrcode canvas renderer: it pins inline
+    // style.width/height to the bitmap size (560px), which the page
+    // must clear so CSS can size the canvas responsively.
+    toCanvas: vi.fn(async (canvas: HTMLCanvasElement) => {
+      canvas.style.width = "560px";
+      canvas.style.height = "560px";
+    }),
     toString: vi.fn(async () => "<svg></svg>"),
   },
 }));
@@ -72,5 +78,33 @@ describe("QR page (brand design, 2026-12-03)", () => {
     expect(screen.getByText("Scan to see our menu.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open menu/ })).toBeTruthy();
     expect(screen.queryByText("Take your shop offline.")).toBeNull();
+  });
+
+  it("mobile overflow: qrcode's inline 560px canvas style is cleared so CSS sizes it", async () => {
+    renderQr();
+    const canvas = await screen.findByRole("img", { name: /QR code linking to/ });
+    // The mock sets style.width/height to 560px like the real renderer;
+    // the page must clear it, otherwise the canvas overflows phones.
+    await vi.waitFor(() => expect((canvas as HTMLElement).style.width).toBe(""));
+    expect((canvas as HTMLElement).style.height).toBe("");
+    expect(canvas.className).toContain("max-w-full");
+    expect(canvas.className).toContain("aspect-square");
+  });
+
+  it("mobile overflow: grid action buttons can shrink (min-w-0) inside their columns", async () => {
+    renderQr();
+    await screen.findByText("Take your shop offline.");
+    for (const name of [/Download PNG/, /Print/, /Copy link/, /Share/]) {
+      expect(screen.getByRole("button", { name }).className).toContain("min-w-0");
+    }
+    expect(screen.getByRole("link", { name: /WhatsApp/ }).className).toContain("min-w-0");
+    expect(screen.getByRole("link", { name: /Open shop/ }).className).toContain("min-w-0");
+  });
+
+  it("mobile overflow: long business names wrap instead of overflowing", async () => {
+    setProfile({ display_name: "AVeryLongUnbrokenBusinessNameThatWouldOverflow" });
+    renderQr();
+    const name = await screen.findByText("AVeryLongUnbrokenBusinessNameThatWouldOverflow");
+    expect(name.className).toContain("break-words");
   });
 });
