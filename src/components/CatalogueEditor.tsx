@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { CATALOGUE_PHOTO_LIMIT, processCataloguePhoto, validateCataloguePhoto } from "@/lib/catalogue";
+import { CATALOGUE_PHOTO_LIMIT, photoUploadMeta, processCataloguePhoto, validateCataloguePhoto } from "@/lib/catalogue";
 import {
   PRODUCT_CATEGORIES, presetForCategory, addOptionChoice, removeOptionChoice, sanitizeOptions,
 } from "@/lib/product-categories";
@@ -52,9 +52,10 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
         }
         try {
           const processed = await processCataloguePhoto(file);
-          const path = `${userId}/${crypto.randomUUID()}.jpg`;
+          const meta = photoUploadMeta(processed);
+          const path = `${userId}/${crypto.randomUUID()}.${meta.ext}`;
           const bucket = supabase.storage.from("catalogue");
-          const { error: uploadError } = await bucket.upload(path, processed, { contentType: "image/jpeg" });
+          const { error: uploadError } = await bucket.upload(path, processed, { contentType: meta.contentType });
           if (uploadError) throw uploadError;
           const { data, error: signError } = await bucket.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
           if (signError || !data) throw signError || new Error("Couldn't prepare the photo.");

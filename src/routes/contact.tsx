@@ -52,6 +52,21 @@ function ContactPage() {
           </Link>
           . Orders and payments go directly between you and your customers — Izzy does not process order payments.
         </p>
+        <div className="mt-6 space-y-2 rounded-3xl border bg-card p-6 shadow-soft">
+          <h2 className="text-base font-bold">Reach us directly</h2>
+          <p className="text-sm text-muted-foreground">
+            Phone:{" "}
+            <a href="tel:+917900106473" className="font-semibold text-primary underline underline-offset-2">
+              +91 79001 06473
+            </a>
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Email:{" "}
+            <a href="mailto:izzytag.shop@gmail.com" className="font-semibold text-primary underline underline-offset-2">
+              izzytag.shop@gmail.com
+            </a>
+          </p>
+        </div>
         {sent ? (
           <div className="mt-8 rounded-3xl border bg-card p-6 text-center shadow-soft">
             <h2 className="text-xl font-bold">Message sent</h2>

@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { processCataloguePhoto } from "@/lib/catalogue";
+import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { FREE_LINK_LIMIT } from "@/lib/themes";
 import { proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
@@ -212,13 +212,14 @@ export function useBulkCatalogue({
       for (const { file } of kept) {
         try {
           // Same in-browser pipeline as a single product photo: phone
-          // photos are shrunk to at most 1600px and re-encoded as JPEG
-          // until they fit the 2MB limit, instead of being rejected.
+          // photos are shrunk to at most 1200px and re-encoded (WebP,
+          // JPEG fallback) toward ~300KB, instead of being rejected.
           const processed = await processCataloguePhoto(file);
-          const path = `${userId}/${crypto.randomUUID()}.jpg`;
+          const meta = photoUploadMeta(processed);
+          const path = `${userId}/${crypto.randomUUID()}.${meta.ext}`;
           const { error: uploadError } = await supabase.storage
             .from("catalogue")
-            .upload(path, processed, { contentType: "image/jpeg" });
+            .upload(path, processed, { contentType: meta.contentType });
           if (uploadError) throw uploadError;
           const { data, error: signError } = await supabase.storage
             .from("catalogue")

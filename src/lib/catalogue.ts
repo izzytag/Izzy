@@ -2,7 +2,22 @@ export const CATALOGUE_PHOTO_LIMIT = 4;
 export const CATALOGUE_IMAGE_BYTES = 2 * 1024 * 1024;
 
 /** Longest side a processed catalogue photo is allowed to keep. */
-export const CATALOGUE_MAX_DIMENSION = 1600;
+export const CATALOGUE_MAX_DIMENSION = 1200;
+
+/**
+ * Target size for a compressed catalogue photo (~150–300 KB). Photos
+ * already under this size (and within the dimension cap) are uploaded
+ * untouched; larger ones are re-encoded down toward it. Keeps roughly
+ * 8x more shops inside the free storage tier and buyer pages fast.
+ */
+export const CATALOGUE_TARGET_BYTES = 300 * 1024;
+
+/** Storage path extension + content type for a processed photo blob. */
+export function photoUploadMeta(blob: Blob): { ext: string; contentType: string } {
+  if (blob.type === "image/webp") return { ext: "webp", contentType: "image/webp" };
+  if (blob.type === "image/png") return { ext: "png", contentType: "image/png" };
+  return { ext: "jpg", contentType: "image/jpeg" };
+}
 
 /**
  * Catalogue rows Izzy sells: product rows only. Service rows stay in
@@ -64,16 +79,23 @@ async function decodeCatalogueImage(file: File): Promise<DecodedImage> {
 /**
  * Prepare a picked photo for upload: decode it, downscale it to at most
  * CATALOGUE_MAX_DIMENSION px on the longest side, and re-encode it as
- * JPEG (stepping quality — then size — down) until it fits under the
- * CATALOGUE_IMAGE_BYTES storage limit. The result is always a JPEG blob,
- * whatever the original format or size was.
+ * WebP (JPEG fallback where WebP encoding is unsupported) at quality
+ * ~0.8, stepping quality — then size — down toward
+ * CATALOGUE_TARGET_BYTES. Photos already small enough (under the target
+ * size and within the dimension cap) are returned untouched. Any
+ * compression failure after a successful decode falls back to the
+ * original file so a seller is never blocked; only a photo the browser
+ * cannot decode at all (e.g. HEIC without support) still errors.
  */
 export async function processCataloguePhoto(file: File): Promise<Blob> {
   const decoded = await decodeCatalogueImage(file);
   try {
     if (!decoded.width || !decoded.height) throw new Error(UNREADABLE_PHOTO_ERROR);
+    const withinCap = Math.max(decoded.width, decoded.height) <= CATALOGUE_MAX_DIMENSION;
+    if (withinCap && file.size <= CATALOGUE_TARGET_BYTES) return file;
     let scale = Math.min(1, CATALOGUE_MAX_DIMENSION / Math.max(decoded.width, decoded.height));
-    let quality = 0.85;
+    let quality = 0.8;
+    let best: Blob | null = null;
     for (let attempt = 0; attempt < 10; attempt++) {
       const w = Math.max(1, Math.round(decoded.width * scale));
       const h = Math.max(1, Math.round(decoded.height * scale));
@@ -81,17 +103,25 @@ export async function processCataloguePhoto(file: File): Promise<Blob> {
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error(UNREADABLE_PHOTO_ERROR);
-      // JPEG has no transparency — flatten onto white, not black.
+      if (!ctx) return file;
+      // Flatten onto white, not black (JPEG fallback has no transparency).
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(decoded.source, 0, 0, w, h);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-      if (blob && blob.size <= CATALOGUE_IMAGE_BYTES) return blob;
+      let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+      if (!blob || blob.type !== "image/webp") {
+        blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      }
+      if (blob) {
+        if (!best || blob.size < best.size) best = blob;
+        if (blob.size <= CATALOGUE_TARGET_BYTES) return blob.size < file.size ? blob : file;
+      }
       if (quality > 0.45) quality = Math.max(0.4, quality - 0.15);
       else scale *= 0.75;
     }
-    throw new Error("This photo is too large to use — try a smaller photo.");
+    // Never block the seller: use the smallest encode we got if it beats
+    // the original, otherwise the original itself.
+    return best && best.size < file.size ? best : file;
   } finally {
     decoded.cleanup();
   }
