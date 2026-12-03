@@ -11,6 +11,10 @@ import { Route as SellOnlineIndiaRoute } from "@/routes/guides.how-to-sell-onlin
 import { Route as SellOnWhatsAppRoute } from "@/routes/guides.sell-on-whatsapp";
 import { Route as BioSetupRoute } from "@/routes/guides.instagram-bio-shop-link-setup";
 import { Route as CatalogueIndiaRoute } from "@/routes/guides.free-online-catalogue-india";
+import { Route as MenuCardAiRoute } from "@/routes/guides.menu-card-in-2-minutes-with-izzy-ai";
+import { Route as VisualMenuRoute } from "@/routes/guides.why-restaurants-should-use-a-visual-menu";
+import { Route as GrowRoute } from "@/routes/guides.how-izzy-helps-your-business-grow";
+import { Route as MenuPhotosRoute } from "@/routes/guides.what-happens-when-customers-see-photos-in-your-menu";
 import { Route as ContactRoute } from "@/routes/contact";
 import { Route as TermsRoute } from "@/routes/terms";
 import { Route as PrivacyRoute } from "@/routes/privacy";
@@ -50,6 +54,10 @@ const STATIC_ROUTES: { path: string; route: unknown }[] = [
   { path: "/guides/sell-on-whatsapp", route: SellOnWhatsAppRoute },
   { path: "/guides/instagram-bio-shop-link-setup", route: BioSetupRoute },
   { path: "/guides/free-online-catalogue-india", route: CatalogueIndiaRoute },
+  { path: "/guides/menu-card-in-2-minutes-with-izzy-ai", route: MenuCardAiRoute },
+  { path: "/guides/why-restaurants-should-use-a-visual-menu", route: VisualMenuRoute },
+  { path: "/guides/how-izzy-helps-your-business-grow", route: GrowRoute },
+  { path: "/guides/what-happens-when-customers-see-photos-in-your-menu", route: MenuPhotosRoute },
   { path: "/contact", route: ContactRoute },
   { path: "/terms", route: TermsRoute },
   { path: "/privacy", route: PrivacyRoute },
@@ -179,24 +187,32 @@ describe("shop page head tags", () => {
 describe("new guide routes", () => {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
-  it("matches the four guide pages, not the shop route", () => {
+  it("matches the eight guide pages, not the shop route", () => {
     const cases: [string, string][] = [
       ["/guides/how-to-sell-online-in-india", "/guides/how-to-sell-online-in-india"],
       ["/guides/sell-on-whatsapp", "/guides/sell-on-whatsapp"],
       ["/guides/instagram-bio-shop-link-setup", "/guides/instagram-bio-shop-link-setup"],
       ["/guides/free-online-catalogue-india", "/guides/free-online-catalogue-india"],
+      ["/guides/menu-card-in-2-minutes-with-izzy-ai", "/guides/menu-card-in-2-minutes-with-izzy-ai"],
+      ["/guides/why-restaurants-should-use-a-visual-menu", "/guides/why-restaurants-should-use-a-visual-menu"],
+      ["/guides/how-izzy-helps-your-business-grow", "/guides/how-izzy-helps-your-business-grow"],
+      ["/guides/what-happens-when-customers-see-photos-in-your-menu", "/guides/what-happens-when-customers-see-photos-in-your-menu"],
     ];
     for (const [url, routeId] of cases) {
       expect(router.matchRoutes(url).at(-1)?.routeId).toBe(routeId);
     }
   });
 
-  it("lists all four guides in the guides index", () => {
+  it("lists all eight guides in the guides index", () => {
     expect(GUIDES.map((g) => g.to)).toEqual([
       "/guides/how-to-sell-online-in-india",
       "/guides/sell-on-whatsapp",
       "/guides/instagram-bio-shop-link-setup",
       "/guides/free-online-catalogue-india",
+      "/guides/menu-card-in-2-minutes-with-izzy-ai",
+      "/guides/why-restaurants-should-use-a-visual-menu",
+      "/guides/how-izzy-helps-your-business-grow",
+      "/guides/what-happens-when-customers-see-photos-in-your-menu",
     ]);
     for (const guide of GUIDES) {
       expect(guide.title.length).toBeGreaterThan(0);
@@ -225,6 +241,10 @@ describe("SEO work 2026-11-24", () => {
       { route: SellOnWhatsAppRoute, headline: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
       { route: BioSetupRoute, headline: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
       { route: CatalogueIndiaRoute, headline: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
+      { route: MenuCardAiRoute, headline: "Your Menu Card in 2 Minutes with Izzy AI", path: "/guides/menu-card-in-2-minutes-with-izzy-ai" },
+      { route: VisualMenuRoute, headline: "Why Every Restaurant Should Use a Visual Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
+      { route: GrowRoute, headline: "How Izzy Helps Your Business Grow", path: "/guides/how-izzy-helps-your-business-grow" },
+      { route: MenuPhotosRoute, headline: "What Happens When Customers See Photos in Your Menu", path: "/guides/what-happens-when-customers-see-photos-in-your-menu" },
     ];
     for (const g of guides) {
       const head = getHead(g.route);
@@ -252,6 +272,10 @@ describe("SEO work 2026-11-24", () => {
       { route: SellOnWhatsAppRoute, name: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
       { route: BioSetupRoute, name: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
       { route: CatalogueIndiaRoute, name: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
+      { route: MenuCardAiRoute, name: "Your Menu Card in 2 Minutes with Izzy AI", path: "/guides/menu-card-in-2-minutes-with-izzy-ai" },
+      { route: VisualMenuRoute, name: "Why Every Restaurant Should Use a Visual Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
+      { route: GrowRoute, name: "How Izzy Helps Your Business Grow", path: "/guides/how-izzy-helps-your-business-grow" },
+      { route: MenuPhotosRoute, name: "What Happens When Customers See Photos in Your Menu", path: "/guides/what-happens-when-customers-see-photos-in-your-menu" },
     ];
     for (const g of guides) {
       const head = getHead(g.route);

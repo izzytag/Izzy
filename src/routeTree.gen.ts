@@ -38,9 +38,13 @@ import { Route as DemoSpiceRouteRouteImport } from './routes/demo.spice-route'
 import { Route as DemoThreadStudioRouteImport } from './routes/demo.thread-studio'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
 import { Route as GuidesFreeOnlineCatalogueIndiaRouteImport } from './routes/guides.free-online-catalogue-india'
+import { Route as GuidesHowIzzyHelpsYourBusinessGrowRouteImport } from './routes/guides.how-izzy-helps-your-business-grow'
 import { Route as GuidesHowToSellOnlineInIndiaRouteImport } from './routes/guides.how-to-sell-online-in-india'
 import { Route as GuidesInstagramBioShopLinkSetupRouteImport } from './routes/guides.instagram-bio-shop-link-setup'
+import { Route as GuidesMenuCardIn2MinutesWithIzzyAiRouteImport } from './routes/guides.menu-card-in-2-minutes-with-izzy-ai'
 import { Route as GuidesSellOnWhatsappRouteImport } from './routes/guides.sell-on-whatsapp'
+import { Route as GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRouteImport } from './routes/guides.what-happens-when-customers-see-photos-in-your-menu'
+import { Route as GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport } from './routes/guides.why-restaurants-should-use-a-visual-menu'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAppearanceRouteImport } from './routes/_authenticated/dashboard.appearance'
@@ -198,6 +202,12 @@ const GuidesFreeOnlineCatalogueIndiaRoute =
     path: '/free-online-catalogue-india',
     getParentRoute: () => GuidesRoute,
   } as any)
+const GuidesHowIzzyHelpsYourBusinessGrowRoute =
+  GuidesHowIzzyHelpsYourBusinessGrowRouteImport.update({
+    id: '/how-izzy-helps-your-business-grow',
+    path: '/how-izzy-helps-your-business-grow',
+    getParentRoute: () => GuidesRoute,
+  } as any)
 const GuidesHowToSellOnlineInIndiaRoute =
   GuidesHowToSellOnlineInIndiaRouteImport.update({
     id: '/how-to-sell-online-in-india',
@@ -210,11 +220,29 @@ const GuidesInstagramBioShopLinkSetupRoute =
     path: '/instagram-bio-shop-link-setup',
     getParentRoute: () => GuidesRoute,
   } as any)
+const GuidesMenuCardIn2MinutesWithIzzyAiRoute =
+  GuidesMenuCardIn2MinutesWithIzzyAiRouteImport.update({
+    id: '/menu-card-in-2-minutes-with-izzy-ai',
+    path: '/menu-card-in-2-minutes-with-izzy-ai',
+    getParentRoute: () => GuidesRoute,
+  } as any)
 const GuidesSellOnWhatsappRoute = GuidesSellOnWhatsappRouteImport.update({
   id: '/sell-on-whatsapp',
   path: '/sell-on-whatsapp',
   getParentRoute: () => GuidesRoute,
 } as any)
+const GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute =
+  GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRouteImport.update({
+    id: '/what-happens-when-customers-see-photos-in-your-menu',
+    path: '/what-happens-when-customers-see-photos-in-your-menu',
+    getParentRoute: () => GuidesRoute,
+  } as any)
+const GuidesWhyRestaurantsShouldUseAVisualMenuRoute =
+  GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport.update({
+    id: '/why-restaurants-should-use-a-visual-menu',
+    path: '/why-restaurants-should-use-a-visual-menu',
+    getParentRoute: () => GuidesRoute,
+  } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
@@ -307,9 +335,13 @@ export interface FileRoutesByFullPath {
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
+  '/guides/how-izzy-helps-your-business-grow': typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
+  '/guides/menu-card-in-2-minutes-with-izzy-ai': typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
+  '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
+  '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -347,9 +379,13 @@ export interface FileRoutesByTo {
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
+  '/guides/how-izzy-helps-your-business-grow': typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
+  '/guides/menu-card-in-2-minutes-with-izzy-ai': typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
+  '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
+  '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   '/admin': typeof AdminIndexRoute
   '/demo': typeof DemoIndexRoute
   '/guides': typeof GuidesIndexRoute
@@ -393,9 +429,13 @@ export interface FileRoutesById {
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
+  '/guides/how-izzy-helps-your-business-grow': typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
+  '/guides/menu-card-in-2-minutes-with-izzy-ai': typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
+  '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
+  '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -439,9 +479,13 @@ export interface FileRouteTypes {
     | '/demo/spice-route'
     | '/demo/thread-studio'
     | '/guides/free-online-catalogue-india'
+    | '/guides/how-izzy-helps-your-business-grow'
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
+    | '/guides/menu-card-in-2-minutes-with-izzy-ai'
     | '/guides/sell-on-whatsapp'
+    | '/guides/what-happens-when-customers-see-photos-in-your-menu'
+    | '/guides/why-restaurants-should-use-a-visual-menu'
     | '/admin/'
     | '/demo/'
     | '/guides/'
@@ -479,9 +523,13 @@ export interface FileRouteTypes {
     | '/demo/spice-route'
     | '/demo/thread-studio'
     | '/guides/free-online-catalogue-india'
+    | '/guides/how-izzy-helps-your-business-grow'
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
+    | '/guides/menu-card-in-2-minutes-with-izzy-ai'
     | '/guides/sell-on-whatsapp'
+    | '/guides/what-happens-when-customers-see-photos-in-your-menu'
+    | '/guides/why-restaurants-should-use-a-visual-menu'
     | '/admin'
     | '/demo'
     | '/guides'
@@ -524,9 +572,13 @@ export interface FileRouteTypes {
     | '/demo/spice-route'
     | '/demo/thread-studio'
     | '/guides/free-online-catalogue-india'
+    | '/guides/how-izzy-helps-your-business-grow'
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
+    | '/guides/menu-card-in-2-minutes-with-izzy-ai'
     | '/guides/sell-on-whatsapp'
+    | '/guides/what-happens-when-customers-see-photos-in-your-menu'
+    | '/guides/why-restaurants-should-use-a-visual-menu'
     | '/admin/'
     | '/demo/'
     | '/guides/'
@@ -763,6 +815,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesFreeOnlineCatalogueIndiaRouteImport
       parentRoute: typeof GuidesRoute
     }
+    '/guides/how-izzy-helps-your-business-grow': {
+      id: '/guides/how-izzy-helps-your-business-grow'
+      path: '/how-izzy-helps-your-business-grow'
+      fullPath: '/guides/how-izzy-helps-your-business-grow'
+      preLoaderRoute: typeof GuidesHowIzzyHelpsYourBusinessGrowRouteImport
+      parentRoute: typeof GuidesRoute
+    }
     '/guides/how-to-sell-online-in-india': {
       id: '/guides/how-to-sell-online-in-india'
       path: '/how-to-sell-online-in-india'
@@ -777,11 +836,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesInstagramBioShopLinkSetupRouteImport
       parentRoute: typeof GuidesRoute
     }
+    '/guides/menu-card-in-2-minutes-with-izzy-ai': {
+      id: '/guides/menu-card-in-2-minutes-with-izzy-ai'
+      path: '/menu-card-in-2-minutes-with-izzy-ai'
+      fullPath: '/guides/menu-card-in-2-minutes-with-izzy-ai'
+      preLoaderRoute: typeof GuidesMenuCardIn2MinutesWithIzzyAiRouteImport
+      parentRoute: typeof GuidesRoute
+    }
     '/guides/sell-on-whatsapp': {
       id: '/guides/sell-on-whatsapp'
       path: '/sell-on-whatsapp'
       fullPath: '/guides/sell-on-whatsapp'
       preLoaderRoute: typeof GuidesSellOnWhatsappRouteImport
+      parentRoute: typeof GuidesRoute
+    }
+    '/guides/what-happens-when-customers-see-photos-in-your-menu': {
+      id: '/guides/what-happens-when-customers-see-photos-in-your-menu'
+      path: '/what-happens-when-customers-see-photos-in-your-menu'
+      fullPath: '/guides/what-happens-when-customers-see-photos-in-your-menu'
+      preLoaderRoute: typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRouteImport
+      parentRoute: typeof GuidesRoute
+    }
+    '/guides/why-restaurants-should-use-a-visual-menu': {
+      id: '/guides/why-restaurants-should-use-a-visual-menu'
+      path: '/why-restaurants-should-use-a-visual-menu'
+      fullPath: '/guides/why-restaurants-should-use-a-visual-menu'
+      preLoaderRoute: typeof GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport
       parentRoute: typeof GuidesRoute
     }
     '/_authenticated/dashboard/': {
@@ -956,17 +1036,29 @@ const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
 interface GuidesRouteChildren {
   GuidesFreeOnlineCatalogueIndiaRoute: typeof GuidesFreeOnlineCatalogueIndiaRoute
+  GuidesHowIzzyHelpsYourBusinessGrowRoute: typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   GuidesHowToSellOnlineInIndiaRoute: typeof GuidesHowToSellOnlineInIndiaRoute
   GuidesInstagramBioShopLinkSetupRoute: typeof GuidesInstagramBioShopLinkSetupRoute
+  GuidesMenuCardIn2MinutesWithIzzyAiRoute: typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
   GuidesSellOnWhatsappRoute: typeof GuidesSellOnWhatsappRoute
+  GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute: typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
+  GuidesWhyRestaurantsShouldUseAVisualMenuRoute: typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
 }
 
 const GuidesRouteChildren: GuidesRouteChildren = {
   GuidesFreeOnlineCatalogueIndiaRoute: GuidesFreeOnlineCatalogueIndiaRoute,
+  GuidesHowIzzyHelpsYourBusinessGrowRoute:
+    GuidesHowIzzyHelpsYourBusinessGrowRoute,
   GuidesHowToSellOnlineInIndiaRoute: GuidesHowToSellOnlineInIndiaRoute,
   GuidesInstagramBioShopLinkSetupRoute: GuidesInstagramBioShopLinkSetupRoute,
+  GuidesMenuCardIn2MinutesWithIzzyAiRoute:
+    GuidesMenuCardIn2MinutesWithIzzyAiRoute,
   GuidesSellOnWhatsappRoute: GuidesSellOnWhatsappRoute,
+  GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute:
+    GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute,
+  GuidesWhyRestaurantsShouldUseAVisualMenuRoute:
+    GuidesWhyRestaurantsShouldUseAVisualMenuRoute,
   GuidesIndexRoute: GuidesIndexRoute,
 }
 
