@@ -273,6 +273,7 @@ function ProductsPage() {
       <BulkCataloguePopup
         open={bulkOpen}
         onOpenChange={setBulkOpen}
+        menuMode={menuMode}
         userId={acc.user.id}
         existingItemCount={itemCount}
         nextPosition={nextPosition(links)}

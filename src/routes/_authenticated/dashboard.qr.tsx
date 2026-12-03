@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Copy, Download, Eye, MessageCircle, Printer, Share2 } from "lucide-react";
 import { accountQuery } from "@/lib/account";
 import { sanitizeSourceParam } from "@/lib/source";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,16 +41,22 @@ function escapeHtml(s: string): string {
 /**
  * QR Code & sharing (Step 04). The code encodes the canonical shop
  * URL with ?src=qr so scans are labelled as QR visits in Analytics.
- * Error-correction level M and a plain black-on-white code — no logo
- * inside — so it stays easy to scan. Rendered locally in the browser
- * with the `qrcode` package; nothing is uploaded anywhere.
+ * Error-correction level M and a plain ink-on-white code (brand ink
+ * #1E2330, no logo inside) so it stays easy to scan. Rendered
+ * locally in the browser with the `qrcode` package; nothing is
+ * uploaded anywhere. Copy follows the page type — shops say
+ * "shop", menu cards say "menu".
  */
-function QrPage() {
+const QR_INK = "#1E2330";
+
+export function QrPage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
   const p = acc.profile;
-  const businessName = p.display_name || p.username || "Your shop";
+  const words = typeWords(shopTypeOf(p));
+  const businessName = p.display_name || p.username || `Your ${words.place}`;
   const shopUrl = `https://izzytag.shop/${p.username}`;
   const qrUrl = `${shopUrl}?src=qr`;
+  const scanLine = words.place === "menu" ? "Scan to see our menu." : "Scan to explore our shop.";
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [svgMarkup, setSvgMarkup] = useState("");
@@ -62,10 +69,15 @@ function QrPage() {
         errorCorrectionLevel: "M",
         width: 560,
         margin: 2,
-        color: { dark: "#171717", light: "#ffffff" },
+        color: { dark: QR_INK, light: "#ffffff" },
       }).catch(() => {});
     }
-    QRCode.toString(qrUrl, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
+    QRCode.toString(qrUrl, {
+      type: "svg",
+      errorCorrectionLevel: "M",
+      margin: 2,
+      color: { dark: QR_INK, light: "#ffffff" },
+    })
       .then(setSvgMarkup)
       .catch(() => {});
   }, [qrUrl]);
@@ -115,18 +127,20 @@ function QrPage() {
     const img = canvas.toDataURL("image/png");
     const safeName = escapeHtml(businessName);
     win.document.write(`<!doctype html>
-<html><head><title>${safeName} — shop QR code</title>
+<html><head><title>${safeName} — ${words.place} QR code</title>
 <style>
-  body { font-family: system-ui, sans-serif; text-align: center; padding: 48px 24px; color: #171717; }
+  body { font-family: system-ui, sans-serif; text-align: center; padding: 48px 24px; color: #1E2330; }
+  .band { background: #D2E823; border-radius: 999px; padding: 10px 20px; font-weight: 700; font-size: 18px; display: inline-block; margin-bottom: 28px; }
   img { width: 320px; height: 320px; }
   h1 { font-size: 28px; margin: 24px 0 8px; }
-  p { font-size: 18px; margin: 4px 0; color: #444; }
-  .url { font-size: 15px; color: #737373; margin-top: 16px; }
+  p { font-size: 18px; margin: 4px 0; color: #1E2330; }
+  .url { font-size: 15px; color: #5b6172; margin-top: 16px; }
 </style></head>
 <body>
-  <img src="${img}" alt="QR code for ${shopUrl}" />
+  <div class="band">${scanLine}</div>
+  <div><img src="${img}" alt="QR code for ${shopUrl}" /></div>
   <h1>${safeName}</h1>
-  <p>Scan to explore our shop.</p>
+  <p>${scanLine}</p>
   <p class="url">${shopUrl.replace("https://", "")}</p>
   <script>window.onload = () => window.print();</script>
 </body></html>`);
@@ -136,7 +150,14 @@ function QrPage() {
   async function shareNative() {
     if (typeof navigator !== "undefined" && "share" in navigator) {
       try {
-        await navigator.share({ title: businessName, text: `${businessName} on izzy — browse the catalogue and order on WhatsApp.`, url: shopUrl });
+        await navigator.share({
+          title: businessName,
+          text:
+            words.place === "menu"
+              ? `${businessName} on izzy — see our menu.`
+              : `${businessName} on izzy — browse the catalogue and order on WhatsApp.`,
+          url: shopUrl,
+        });
         return;
       } catch {
         return; // user closed the share sheet — not an error
@@ -149,47 +170,65 @@ function QrPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">QR Code</h1>
-        <p className="mt-1 text-base text-muted-foreground">Take your shop offline — counters, packaging, flyers, market stalls.</p>
+        <p className="mt-1 text-base text-muted-foreground">
+          {words.place === "menu"
+            ? "Put your menu on every table — table stands, counters, packaging, flyers."
+            : "Take your shop offline — counters, packaging, flyers, market stalls."}
+        </p>
       </div>
 
-      <section className="rounded-xl border bg-card p-5 text-center sm:p-8">
-        <h2 className="text-xl font-bold">Take your shop offline.</h2>
-        <p className="mx-auto mt-1 max-w-md text-base text-muted-foreground">
-          Let customers scan your QR code and explore your products instantly.
-        </p>
-        <div className="mx-auto mt-6 w-fit rounded-2xl border bg-white p-4">
-          <canvas ref={canvasRef} className="h-60 w-60" role="img" aria-label={`QR code linking to ${shopUrl}`} />
+      <section className="overflow-hidden rounded-3xl border bg-card text-center">
+        <div className="bg-[#D2E823] px-5 py-5 text-[#1E2330] sm:px-8">
+          <h2 className="text-xl font-bold">
+            {words.place === "menu" ? "Your menu, one scan away." : "Take your shop offline."}
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-base text-[#1E2330]/80">
+            {words.place === "menu"
+              ? "Customers scan the code and see your full menu instantly — no app, no typing."
+              : "Let customers scan your QR code and explore your products instantly."}
+          </p>
         </div>
-        <p className="mt-4 text-lg font-bold">{businessName}</p>
-        <p className="text-base text-muted-foreground">Scan to explore our shop.</p>
-        <p className="mt-1 break-all text-sm font-medium text-primary">{shopUrl.replace("https://", "")}</p>
+        <div className="p-5 sm:p-8">
+          <div className="mx-auto w-fit rounded-3xl border-2 border-[#1E2330] bg-white p-4">
+            <canvas ref={canvasRef} className="h-60 w-60" role="img" aria-label={`QR code linking to ${shopUrl}`} />
+          </div>
+          <p className="mt-4 text-lg font-bold">{businessName}</p>
+          <p className="text-base text-muted-foreground">{scanLine}</p>
+          <p className="mt-1 break-all text-sm font-medium text-primary">{shopUrl.replace("https://", "")}</p>
 
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button onClick={downloadPng} className="min-h-[44px]"><Download className="h-4 w-4" /> Download PNG</Button>
-          <Button variant="outline" onClick={downloadSvg} className="min-h-[44px]"><Download className="h-4 w-4" /> SVG</Button>
-          <Button variant="outline" onClick={printQr} className="min-h-[44px]"><Printer className="h-4 w-4" /> Print</Button>
-          <Button variant="outline" onClick={() => copyText(shopUrl, "Shop link copied")} className="min-h-[44px]"><Copy className="h-4 w-4" /> Copy link</Button>
-          <Button variant="outline" onClick={shareNative} className="min-h-[44px]"><Share2 className="h-4 w-4" /> Share</Button>
-          <Button variant="outline" asChild className="min-h-[44px]">
-            <a href={`https://wa.me/?text=${encodeURIComponent(`Check out our online shop: ${shopUrl}`)}`} target="_blank" rel="noreferrer">
-              <MessageCircle className="h-4 w-4" /> Share on WhatsApp
-            </a>
+          <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-2">
+            <Button onClick={downloadPng} className="min-h-[48px]"><Download className="h-4 w-4" /> Download PNG</Button>
+            <Button variant="outline" onClick={printQr} className="min-h-[48px]"><Printer className="h-4 w-4" /> Print</Button>
+            <Button variant="outline" onClick={() => copyText(shopUrl, `${words.myPlace} link copied`)} className="min-h-[48px]"><Copy className="h-4 w-4" /> Copy link</Button>
+            <Button variant="outline" onClick={shareNative} className="min-h-[48px]"><Share2 className="h-4 w-4" /> Share</Button>
+            <Button variant="outline" asChild className="min-h-[48px]">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(words.place === "menu" ? `See our menu: ${shopUrl}` : `Check out our online shop: ${shopUrl}`)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle className="h-4 w-4" /> WhatsApp
+              </a>
+            </Button>
+            <Button variant="outline" asChild className="min-h-[48px]">
+              <a href={`/${p.username}`} target="_blank" rel="noreferrer"><Eye className="h-4 w-4" /> Open {words.place}</a>
+            </Button>
+          </div>
+          <Button variant="ghost" onClick={downloadSvg} className="mt-2 min-h-[44px] text-muted-foreground">
+            <Download className="h-4 w-4" /> Download SVG (for printing)
           </Button>
-          <Button variant="outline" asChild className="min-h-[44px]">
-            <a href={`/${p.username}`} target="_blank" rel="noreferrer"><Eye className="h-4 w-4" /> Open shop</a>
-          </Button>
+          <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+            Scans of this code open your {words.place} and are labelled as QR visits in Analytics, so you can
+            see how your offline sharing is doing.
+          </p>
         </div>
-        <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Scans of this code open your shop and are labelled as QR visits in Analytics, so you can see how
-          your offline sharing is doing.
-        </p>
       </section>
 
-      <section className="rounded-xl border bg-card p-5 sm:p-6">
+      <section className="rounded-3xl border bg-card p-5 sm:p-6">
         <h2 className="text-xl font-bold">Labelled share links</h2>
         <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-          Use a labelled link in each place you share your shop. Visits from these links are grouped under
-          that source in Analytics — the links all open the same shop.
+          Use a labelled link in each place you share your {words.place}. Visits from these links are grouped
+          under that source in Analytics — the links all open the same {words.place}.
         </p>
         <div className="mt-4 space-y-3">
           <div className="space-y-1.5">
@@ -199,7 +238,7 @@ function QrPage() {
                 id="campaign-label"
                 value={campaign}
                 onChange={(e) => setCampaign(e.target.value)}
-                className="h-11 w-full appearance-none rounded-lg border border-input bg-card px-3 pr-9 text-base text-foreground"
+                className="h-12 w-full appearance-none rounded-full border border-input bg-card px-4 pr-10 text-base text-foreground"
               >
                 {CAMPAIGNS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>

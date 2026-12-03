@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
 import { processCataloguePhoto } from "@/lib/catalogue";
 import { isMissingOrdersColumnError } from "@/lib/whatsapp-orders";
-import { isMissingShopTypeColumnError, shopTypeOf, type ShopType } from "@/lib/shop-type";
+import { shopTypeOf } from "@/lib/shop-type";
 import { waCardLink } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,10 +51,11 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   // today's behaviour. The switch flips optimistically and saves
   // at once; on error it flips back with a toast.
   const [acceptOrders, setAcceptOrders] = useState(p.whatsapp_orders_enabled !== false);
-  // Shop / Menu Card type (migration 0015). Missing column
-  // reads as 'shop'. Like the orders switch, changing it saves
-  // at once (optimistic, reverted with a toast on error).
-  const [shopType, setShopType] = useState<ShopType>(shopTypeOf(p));
+  // Shop / Menu Card type (migration 0015), chosen at onboarding.
+  // Read-only here — it only picks the business-category list and
+  // hides the WhatsApp example for menu cards. Missing column
+  // reads as 'shop'.
+  const shopType = shopTypeOf(p);
   const [avatar, setAvatar] = useState(p.avatar_url);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [saveNote, setSaveNote] = useState("");
@@ -106,23 +107,6 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
     setAcceptOrders(!next);
     if (isMissingOrdersColumnError(error)) {
       toast.error("The orders on/off switch needs a database update before it can save — ask for migration 0013 to be applied.");
-    } else {
-      toast.error(error.message);
-    }
-  }
-
-  async function changeShopType(next: ShopType) {
-    if (next === shopType) return;
-    setShopType(next);
-    const { error } = await supabase.from("profiles").update({ shop_type: next }).eq("id", userId);
-    if (!error) {
-      qc.invalidateQueries({ queryKey: ["account"] });
-      toast.success(next === "menu" ? "Your page is now a menu card" : "Your page is now a shop");
-      return;
-    }
-    setShopType(shopType);
-    if (isMissingShopTypeColumnError(error)) {
-      toast.error("The shop/menu choice needs a database update before it can save — ask for migration 0015 to be applied.");
     } else {
       toast.error(error.message);
     }
@@ -190,27 +174,6 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
       </div>
 
       <div className="mt-5 space-y-4">
-        <div className="space-y-1.5">
-          <Label>Page type</Label>
-          <div className="flex rounded-full border bg-background p-1" role="group" aria-label="Page type">
-            {([["shop", "Shop"], ["menu", "Menu Card"]] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={shopType === value}
-                onClick={() => void changeShopType(value)}
-                className={`flex min-h-[44px] flex-1 items-center justify-center rounded-full text-base font-semibold transition-colors ${shopType === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {shopType === "menu"
-              ? "A menu card for restaurants: prices show on dishes, customers save their order (no prices or total) and show it at the counter. No WhatsApp ordering."
-              : "A shop for products: customers order on WhatsApp, with prices and totals."}
-          </p>
-        </div>
         <div className="space-y-1.5">
           <Label htmlFor="shop-name">Business name</Label>
           <Input id="shop-name" value={name} onChange={(e) => editField(setName)(e.target.value)} placeholder="Business name" maxLength={60} />

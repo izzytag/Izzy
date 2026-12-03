@@ -118,12 +118,22 @@ function maskWhatsapp(num: string): string {
 }
 
 /** Resume where the owner left off: every step reads saved values.
- * Anyone who already started (business name saved) skips the
+ * Anyone who already started (business step saved) skips the
  * Type question and resumes in their saved type's flow — a menu
  * owner goes straight to the link step (there is no WhatsApp
  * step in the menu flow), a shop owner to the WhatsApp step.
- * The type can still be changed later in Business details. */
-function initialStep(p: { display_name: string | null; whatsapp: string | null }, type: ShopType): number {
+ * The type can still be changed later in Business details.
+ *
+ * "Already started" is NOT display_name alone: the signup
+ * trigger (handle_new_user) pre-fills display_name from the
+ * account name/email before onboarding ever runs, so a fresh
+ * signup can arrive with a name already set. The business step
+ * always writes bio (empty string when left blank), while a
+ * fresh profile's bio is null — so bio === null with no
+ * WhatsApp number means the business step was never saved and
+ * onboarding starts at the Type question. */
+function initialStep(p: { display_name: string | null; whatsapp: string | null; bio: string | null }, type: ShopType): number {
+  if (p.bio === null && !p.whatsapp) return 0;
   if (p.display_name && (p.whatsapp || type === "menu")) return 3;
   if (p.display_name) return 2;
   return 0;
@@ -331,7 +341,7 @@ export function OnboardingPage() {
           {step === 0 && (
             <div>
               <h1 className="text-2xl font-bold">What are you creating?</h1>
-              <p className="mt-1 text-base text-muted-foreground">Pick one — you can change it later in Business details.</p>
+              <p className="mt-1 text-base text-muted-foreground">Pick one — this decides how your page works.</p>
               <div className="mt-6 grid gap-3" role="group" aria-label="Page type">
                 <button
                   type="button"
@@ -341,6 +351,24 @@ export function OnboardingPage() {
                 >
                   <span className="block text-lg font-bold">Create a Shop</span>
                   <span className="mt-1 block text-base leading-relaxed text-muted-foreground">Sell products. Customers browse your catalogue and order on WhatsApp, with prices and totals.</span>
+                  {/* Mini storefront layout preview (decorative) */}
+                  <span aria-hidden="true" data-testid="shop-layout-preview" className="mt-4 block rounded-lg border bg-background p-3">
+                    <span className="flex items-center gap-2">
+                      <span className="h-5 w-5 shrink-0 rounded-full bg-primary" />
+                      <span className="h-2.5 w-24 rounded-full bg-foreground/70" />
+                      <span className="ml-auto h-2.5 w-10 rounded-full bg-muted" />
+                    </span>
+                    <span className="mt-3 grid grid-cols-2 gap-2">
+                      {[0, 1].map((i) => (
+                        <span key={i} className="block rounded-md border bg-card p-2">
+                          <span className="block h-10 rounded bg-muted" />
+                          <span className="mt-2 block h-2 w-4/5 rounded-full bg-foreground/60" />
+                          <span className="mt-1.5 block h-2 w-2/5 rounded-full bg-foreground/40" />
+                          <span className="mt-2 block h-5 rounded-full bg-primary" />
+                        </span>
+                      ))}
+                    </span>
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -350,6 +378,29 @@ export function OnboardingPage() {
                 >
                   <span className="block text-lg font-bold">Create a Menu Card</span>
                   <span className="mt-1 block text-base leading-relaxed text-muted-foreground">For restaurants and cafes. Prices show on dishes; customers save their order and show it at the counter.</span>
+                  {/* Mini menu layout preview (decorative) */}
+                  <span aria-hidden="true" data-testid="menu-layout-preview" className="mt-4 block rounded-lg border bg-background p-3">
+                    <span className="flex items-center gap-2">
+                      <span className="h-5 w-5 shrink-0 rounded-full bg-primary" />
+                      <span className="h-2.5 w-24 rounded-full bg-foreground/70" />
+                    </span>
+                    <span className="mt-3 block h-2 w-16 rounded-full bg-primary/70" />
+                    {[0, 1].map((i) => (
+                      <span key={i} className="mt-2 flex items-center gap-2">
+                        <span className="h-2 w-3/5 rounded-full bg-foreground/60" />
+                        <span className="h-px flex-1 bg-border" />
+                        <span className="h-2 w-8 rounded-full bg-foreground/40" />
+                      </span>
+                    ))}
+                    <span className="mt-3 block h-2 w-20 rounded-full bg-primary/70" />
+                    {[0, 1].map((i) => (
+                      <span key={i} className="mt-2 flex items-center gap-2">
+                        <span className="h-2 w-2/5 rounded-full bg-foreground/60" />
+                        <span className="h-px flex-1 bg-border" />
+                        <span className="h-2 w-8 rounded-full bg-foreground/40" />
+                      </span>
+                    ))}
+                  </span>
                 </button>
               </div>
               <Button onClick={() => void saveType()} disabled={busy} className="mt-8 min-h-[52px] w-full text-lg">{busy ? "Saving…" : "Select"}</Button>
