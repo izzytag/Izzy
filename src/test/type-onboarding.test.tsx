@@ -88,6 +88,15 @@ describe("Type-based onboarding flow", () => {
     setProfile();
   });
 
+  it("type cards show shop and menu layout previews", async () => {
+    renderOnboarding();
+    expect(await screen.findByTestId("shop-layout-preview")).toBeTruthy();
+    expect(screen.getByTestId("menu-layout-preview")).toBeTruthy();
+    // Card labels stay readable for screen readers and tests.
+    expect(screen.getByRole("button", { name: /Create a Shop/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Create a Menu Card/ })).toBeTruthy();
+  });
+
   it("menu selected: dish wording, menu categories, and NO WhatsApp step", async () => {
     renderOnboarding();
     fireEvent.click(await screen.findByRole("button", { name: /Create a Menu Card/ }));
