@@ -5,12 +5,12 @@ import { toast } from "sonner";
 import { Camera, Check, LogOut, MessageCircle, PartyPopper } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
-import { BUSINESS_CATEGORIES } from "@/lib/categories";
+import { businessCategoriesFor } from "@/lib/categories";
 import { clearReferralCapture, readReferralCapture } from "@/lib/referral";
 import { claimReferralAttribution } from "@/lib/referral.functions";
 import { processCataloguePhoto } from "@/lib/catalogue";
 import { validateUsername } from "@/lib/themes";
-import { isMissingShopTypeColumnError, shopTypeOf, typeWords, type ShopType } from "@/lib/shop-type";
+import { MENU_CATEGORIES, isMissingShopTypeColumnError, shopTypeOf, typeWords, type ShopType } from "@/lib/shop-type";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +30,14 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
   component: OnboardingPage,
 });
 
-const STEP_LABELS = ["Type", "Business", "WhatsApp", "Shop link", "Done"];
+/**
+ * Internal steps are always numbered 0–4 (Type, Business,
+ * WhatsApp, Link, Done). The Menu Card flow has no WhatsApp
+ * ordering, so it skips step 2 entirely — the progress labels
+ * below are what each flow actually shows.
+ */
+const SHOP_STEP_LABELS = ["Type", "Business", "WhatsApp", "Shop link", "Done"];
+const MENU_STEP_LABELS = ["Type", "Business", "Menu link", "Done"];
 
 /** Dial codes offered at the WhatsApp step. India first (the default). */
 const COUNTRIES = [
@@ -112,10 +119,12 @@ function maskWhatsapp(num: string): string {
 
 /** Resume where the owner left off: every step reads saved values.
  * Anyone who already started (business name saved) skips the
- * Type question — their type defaults to Shop and can be
- * changed later in Business details. */
-function initialStep(p: { display_name: string | null; whatsapp: string | null }): number {
-  if (p.display_name && p.whatsapp) return 3;
+ * Type question and resumes in their saved type's flow — a menu
+ * owner goes straight to the link step (there is no WhatsApp
+ * step in the menu flow), a shop owner to the WhatsApp step.
+ * The type can still be changed later in Business details. */
+function initialStep(p: { display_name: string | null; whatsapp: string | null }, type: ShopType): number {
+  if (p.display_name && (p.whatsapp || type === "menu")) return 3;
   if (p.display_name) return 2;
   return 0;
 }
@@ -126,15 +135,22 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const p = acc.profile;
 
-  const [step, setStep] = useState(() => initialStep(p));
   const [busy, setBusy] = useState(false);
 
   // Page type (step 0): Shop or Menu Card. Skip = Shop (the
   // default). Saved on Continue; changeable later in Business
   // details. Pre-migration the save fails honestly but
   // onboarding continues — the type simply stays Shop.
+  // Everything after the Type question follows the chosen
+  // type: menu wording, menu categories, and no WhatsApp step.
   const [pageType, setPageType] = useState<ShopType>(shopTypeOf(p));
   const words = typeWords(pageType);
+  const isMenuFlow = pageType === "menu";
+  const stepLabels = isMenuFlow ? MENU_STEP_LABELS : SHOP_STEP_LABELS;
+  const [step, setStep] = useState(() => initialStep(p, shopTypeOf(p)));
+  // Internal step → position in this flow's labels (menu has
+  // no WhatsApp step, so steps 3–4 shift down by one).
+  const displayStep = isMenuFlow && step >= 3 ? step - 1 : step;
 
   // Business information (step 0)
   const [name, setName] = useState(p.display_name ?? "");
@@ -251,7 +267,7 @@ export function OnboardingPage() {
 
   async function saveBusiness(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) { setNameError("Give your business a name — this is what customers see at the top of your shop."); return; }
+    if (!name.trim()) { setNameError(`Give your business a name — this is what customers see at the top of your ${words.place}.`); return; }
     setNameError(null);
     setBusy(true);
     const { error } = await supabase.from("profiles").update({
@@ -263,7 +279,8 @@ export function OnboardingPage() {
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["account"] });
     void maybeClaimReferral();
-    setStep(2);
+    // Menu flow has no WhatsApp-ordering step — straight to the link.
+    setStep(isMenuFlow ? 3 : 2);
   }
 
   async function saveWhatsapp(e: React.FormEvent) {
@@ -303,10 +320,10 @@ export function OnboardingPage() {
 
       <div className="mx-auto mt-8 w-full max-w-xl">
         {/* Progress indicator */}
-        <p className="text-sm font-medium text-muted-foreground">Step {step + 1} of {STEP_LABELS.length} — {STEP_LABELS[step]}</p>
+        <p className="text-sm font-medium text-muted-foreground">Step {displayStep + 1} of {stepLabels.length} — {stepLabels[displayStep]}</p>
         <div className="mt-2 flex gap-1.5" aria-hidden="true">
-          {STEP_LABELS.map((label, i) => (
-            <span key={label} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
+          {stepLabels.map((label, i) => (
+            <span key={label} className={`h-1.5 flex-1 rounded-full ${i <= displayStep ? "bg-primary" : "bg-muted"}`} />
           ))}
         </div>
 
@@ -343,7 +360,7 @@ export function OnboardingPage() {
           {step === 1 && (
             <form onSubmit={saveBusiness}>
               <h1 className="text-2xl font-bold">About your business</h1>
-              <p className="mt-1 text-base text-muted-foreground">This is what customers see at the top of your shop. You can change everything later.</p>
+              <p className="mt-1 text-base text-muted-foreground">This is what customers see at the top of your {words.place}. You can change everything later.</p>
 
               <div className="mt-6 flex items-center gap-4">
                 <button type="button" onClick={() => fileRef.current?.click()} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted" aria-label="Upload business logo">
@@ -360,7 +377,7 @@ export function OnboardingPage() {
               <div className="mt-6 space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="ob-name" className="text-base font-medium">Business name</Label>
-                  <Input id="ob-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Priya's Kitchen" maxLength={60} className="min-h-[52px] text-base" autoFocus />
+                  <Input id="ob-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={isMenuFlow ? "e.g. Spice Route" : "e.g. Priya's Kitchen"} maxLength={60} className="min-h-[52px] text-base" autoFocus />
                   {nameError && <p className="text-sm font-medium text-destructive">{nameError}</p>}
                 </div>
                 <div className="space-y-1.5">
@@ -368,14 +385,14 @@ export function OnboardingPage() {
                   <div className="relative">
                     <select id="ob-category" value={category} onChange={(e) => setCategory(e.target.value)} className={selectClass}>
                       <option value="">Choose a category…</option>
-                      {BUSINESS_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                      {businessCategoriesFor(pageType).map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">▾</span>
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ob-bio" className="text-base font-medium">Short description <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                  <Textarea id="ob-bio" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="What do you sell? e.g. Eggless cakes and bakes, made fresh in Pune." maxLength={160} rows={3} className="text-base" />
+                  <Textarea id="ob-bio" value={bio} onChange={(e) => setBio(e.target.value)} placeholder={isMenuFlow ? "What do you serve? e.g. North Indian dishes, made fresh in Bandra." : "What do you sell? e.g. Eggless cakes and bakes, made fresh in Pune."} maxLength={160} rows={3} className="text-base" />
                   <p className="text-sm text-muted-foreground">Up to 160 characters, shown under your business name.</p>
                 </div>
               </div>
@@ -434,27 +451,29 @@ export function OnboardingPage() {
 
           {step === 3 && (
             <form onSubmit={saveUsername}>
-              <h1 className="text-2xl font-bold">Create your shop link</h1>
+              <h1 className="text-2xl font-bold">Create your {words.place} link</h1>
               <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-                This is the link you share with customers — in your Instagram bio, on WhatsApp, anywhere. Choose something short that matches your business name.
+                {isMenuFlow
+                  ? "This is the link you share with customers — on your tables, in your Instagram bio, anywhere. Choose something short that matches your business name."
+                  : "This is the link you share with customers — in your Instagram bio, on WhatsApp, anywhere. Choose something short that matches your business name."}
               </p>
               <p className="mt-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">3–30 lowercase letters, numbers or _ only. Hyphens and spaces are removed.</p>
               <div className="mt-4 flex items-center rounded-lg border bg-background pl-3 focus-within:ring-2 focus-within:ring-ring">
                 <span className="whitespace-nowrap text-sm text-muted-foreground">{origin || "izzytag.shop"}/</span>
                 <Input autoFocus value={raw} onChange={(e) => setRaw(e.target.value)}
-                  className="h-[52px] border-0 pl-1 text-base shadow-none focus-visible:ring-0" placeholder="yourbusiness" maxLength={30} aria-label="Shop username" />
+                  className="h-[52px] border-0 pl-1 text-base shadow-none focus-visible:ring-0" placeholder="yourbusiness" maxLength={30} aria-label={`${isMenuFlow ? "Menu" : "Shop"} username`} />
               </div>
               {raw && u !== raw && (
-                <p className="mt-2 text-sm text-muted-foreground">Your shop link will be: <span className="font-semibold text-foreground">{origin || "izzytag.shop"}/{u || "…"}</span></p>
+                <p className="mt-2 text-sm text-muted-foreground">Your {words.place} link will be: <span className="font-semibold text-foreground">{origin || "izzytag.shop"}/{u || "…"}</span></p>
               )}
               {uErr && u && <p className="mt-2 text-sm font-medium text-destructive">{uErr}</p>}
               {!uErr && availability === "checking" && <p className="mt-2 text-sm text-muted-foreground">Checking…</p>}
               {!uErr && availability === "available" && <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-green-600"><Check className="h-4 w-4" /> Available</p>}
               {!uErr && availability === "taken" && <p className="mt-2 text-sm font-medium text-destructive">That username is taken — try another.</p>}
               <Button type="submit" disabled={!u || !!uErr || availability !== "available" || busy} className="mt-6 min-h-[52px] w-full text-lg">
-                {busy ? "Creating…" : "Confirm my shop link"}
+                {busy ? "Creating…" : `Confirm my ${words.place} link`}
               </Button>
-              <button type="button" onClick={() => setStep(2)} className="mt-3 min-h-[44px] w-full text-base font-medium text-muted-foreground">Back</button>
+              <button type="button" onClick={() => setStep(isMenuFlow ? 1 : 2)} className="mt-3 min-h-[44px] w-full text-base font-medium text-muted-foreground">Back</button>
             </form>
           )}
 
@@ -466,6 +485,7 @@ export function OnboardingPage() {
               <h1 className="mt-4 text-3xl font-bold">Your business is ready to get started!</h1>
               <p className="mt-2 text-base leading-relaxed text-muted-foreground">
                 Your {words.place} is live at its link. Add your first {words.item} from the dashboard and it will appear there straight away.
+                {isMenuFlow && <> Group dishes under {MENU_CATEGORIES.join(", ")}.</>}
               </p>
               <dl className="mt-6 space-y-3 rounded-xl bg-muted p-4 text-left">
                 <div>
@@ -473,13 +493,20 @@ export function OnboardingPage() {
                   <dd className="text-base font-semibold">{name.trim() || acc.profile.display_name || savedUsername}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-muted-foreground">Shop link</dt>
+                  <dt className="text-sm text-muted-foreground">{isMenuFlow ? "Menu link" : "Shop link"}</dt>
                   <dd className="break-all text-base font-semibold text-primary">{origin || "izzytag.shop"}/{savedUsername}</dd>
                 </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">WhatsApp for orders</dt>
-                  <dd className="text-base font-semibold">{savedWhatsapp ? maskWhatsapp(savedWhatsapp) : "Not added yet"}</dd>
-                </div>
+                {isMenuFlow ? (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">Table QR</dt>
+                    <dd className="text-base font-semibold">Print it from your dashboard</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">WhatsApp for orders</dt>
+                    <dd className="text-base font-semibold">{savedWhatsapp ? maskWhatsapp(savedWhatsapp) : "Not added yet"}</dd>
+                  </div>
+                )}
               </dl>
               <Button onClick={() => navigate({ to: "/dashboard" })} className="mt-8 min-h-[52px] w-full text-lg">Go to dashboard</Button>
               <Button variant="outline" asChild className="mt-3 min-h-[52px] w-full text-lg">
