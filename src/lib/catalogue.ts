@@ -12,6 +12,17 @@ export const CATALOGUE_MAX_DIMENSION = 1200;
  */
 export const CATALOGUE_TARGET_BYTES = 300 * 1024;
 
+/**
+ * Longest side of the small copy made only for the AI catalogue draft.
+ * Gemini counts image tokens in 768×768 tiles (258 tokens each), so a
+ * stored 1200px photo costs ~4 tiles (~1032 tokens) while a 768px copy
+ * costs 1 tile (258 tokens) — roughly 4x cheaper per photo, with no
+ * visible difference for naming/grouping dishes and products. The
+ * stored product photo stays at CATALOGUE_MAX_DIMENSION; only the copy
+ * sent to Gemini shrinks.
+ */
+export const AI_PHOTO_MAX_DIMENSION = 768;
+
 /** Storage path extension + content type for a processed photo blob. */
 export function photoUploadMeta(blob: Blob): { ext: string; contentType: string } {
   if (blob.type === "image/webp") return { ext: "webp", contentType: "image/webp" };
@@ -122,6 +133,49 @@ export async function processCataloguePhoto(file: File): Promise<Blob> {
     // Never block the seller: use the smallest encode we got if it beats
     // the original, otherwise the original itself.
     return best && best.size < file.size ? best : file;
+  } finally {
+    decoded.cleanup();
+  }
+}
+
+/**
+ * Make the small copy of a picked photo that is sent to Gemini for the
+ * AI catalogue draft: decoded, capped at AI_PHOTO_MAX_DIMENSION px on
+ * the longest side, encoded as JPEG (the server declares image/jpeg,
+ * and JPEG encodes on every browser). The stored product photo is
+ * untouched — this copy exists only to cut Gemini image tokens.
+ * Returns null on any failure; the caller then falls back to sending
+ * the stored photo URL, exactly as before.
+ */
+export async function processAiCataloguePhoto(file: File): Promise<Blob | null> {
+  let decoded: DecodedImage;
+  try {
+    decoded = await decodeCatalogueImage(file);
+  } catch {
+    return null;
+  }
+  try {
+    if (!decoded.width || !decoded.height) return null;
+    const scale = Math.min(
+      1,
+      AI_PHOTO_MAX_DIMENSION / Math.max(decoded.width, decoded.height),
+    );
+    const w = Math.max(1, Math.round(decoded.width * scale));
+    const h = Math.max(1, Math.round(decoded.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    // Flatten onto white, not black (JPEG has no transparency).
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(decoded.source, 0, 0, w, h);
+    return await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.8),
+    );
+  } catch {
+    return null;
   } finally {
     decoded.cleanup();
   }

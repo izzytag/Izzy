@@ -21,6 +21,12 @@ export type BulkPhoto = {
   hash: string | null;
   /** Signed URL of the processed photo in the `catalogue` bucket. */
   url: string;
+  /**
+   * Signed URL of the small (≤768px) copy uploaded only for the AI
+   * catalogue draft, when one could be made. Absent = the AI draft
+   * falls back to `url`. Never used for the published product.
+   */
+  aiUrl?: string;
   fileName: string;
 };
 

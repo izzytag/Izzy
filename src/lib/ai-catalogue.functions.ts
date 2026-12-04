@@ -24,8 +24,11 @@ import { MENU_CATEGORIES } from "@/lib/shop-type";
  *
  * Photo URLs are accepted only when their origin matches this
  * project's Supabase origin, so the server can never be pointed at
- * arbitrary addresses. Photos arrive already processed by the client
- * pipeline (JPEG, at most 1600px, under 2MB each). As many leading
+ * arbitrary addresses. The client sends the small AI copies it made
+ * at upload time (JPEG, at most 768px — see AI_PHOTO_MAX_DIMENSION
+ * in src/lib/catalogue.ts) so Gemini image tokens stay low; photos
+ * without an AI copy fall back to the stored photo (at most 1200px,
+ * under 2MB each). As many leading
  * photos as fit the total byte budget are sent in the one request —
  * the budget counts RAW bytes, and base64 inflates them by a third,
  * so 12MB raw stays near 16MB on the wire, comfortably under

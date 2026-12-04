@@ -15,6 +15,7 @@ vi.mock("@/lib/catalogue", async (importOriginal) => {
   return {
     ...original,
     processCataloguePhoto: vi.fn(async () => new Blob(["jpeg"], { type: "image/jpeg" })),
+    processAiCataloguePhoto: vi.fn(async () => new Blob(["ai-jpeg"], { type: "image/jpeg" })),
   };
 });
 vi.mock("@/integrations/supabase/client", () => ({
@@ -22,8 +23,8 @@ vi.mock("@/integrations/supabase/client", () => ({
     storage: {
       from: () => ({
         upload: vi.fn(async () => ({ error: null })),
-        createSignedUrl: vi.fn(async () => ({
-          data: { signedUrl: "https://example.test/photo.jpg" },
+        createSignedUrl: vi.fn(async (path: string) => ({
+          data: { signedUrl: `https://example.test/${path}` },
           error: null,
         })),
       }),
@@ -36,6 +37,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import { BulkProductSlides, type BulkCatalogueState } from "@/components/BulkCatalogue";
 import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
+import { createAiCatalogueDraft } from "@/lib/ai-catalogue.functions";
 import { clampSlideIndex, newGroup, type BulkGroup, type BulkPhoto } from "@/lib/bulk-catalogue";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { MENU_CATEGORIES } from "@/lib/shop-type";
@@ -173,6 +175,14 @@ describe("BulkCataloguePopup", () => {
     // AI unavailable (mocked not_configured): manual grouping carries on.
     fireEvent.click(screen.getByRole("button", { name: /Create my catalogue with AI/ }));
     expect(await screen.findByText(/AI is not switched on yet/)).toBeInTheDocument();
+    // The AI draft is sent the small (≤768px) AI copy, not the stored photo.
+    const draftMock = vi.mocked(createAiCatalogueDraft);
+    expect(draftMock).toHaveBeenCalledTimes(1);
+    const draftArgs = draftMock.mock.calls[0]?.[0] as {
+      data: { photoUrls: string[] };
+    };
+    expect(draftArgs.data.photoUrls).toHaveLength(1);
+    expect(draftArgs.data.photoUrls[0]).toMatch(/-ai\.jpg$/);
 
     fireEvent.click(photoButton);
     fireEvent.click(screen.getByRole("button", { name: /Group selected into one product/ }));

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AI_PHOTO_MAX_DIMENSION,
   CATALOGUE_MAX_DIMENSION,
   CATALOGUE_TARGET_BYTES,
   photoUploadMeta,
+  processAiCataloguePhoto,
   processCataloguePhoto,
 } from "@/lib/catalogue";
 
@@ -101,6 +103,40 @@ describe("processCataloguePhoto compression", () => {
     const file = makeFile(400 * 1024);
     const out = await processCataloguePhoto(file);
     expect(out).toBe(file);
+  });
+});
+
+describe("processAiCataloguePhoto (small copy for Gemini only)", () => {
+  it("caps the longest side at 768px and encodes JPEG", async () => {
+    mockBitmap(4000, 3000);
+    const sizes = mockCanvas((cb, type) => cb(new Blob([new Uint8Array(90 * 1024)], { type: type ?? "image/jpeg" })));
+    const out = await processAiCataloguePhoto(makeFile(3 * 1024 * 1024));
+    expect(out?.type).toBe("image/jpeg");
+    expect(sizes[0].w).toBe(AI_PHOTO_MAX_DIMENSION);
+    expect(sizes[0].h).toBe(576);
+  });
+
+  it("keeps small photos at their own size (no upscale)", async () => {
+    mockBitmap(600, 400);
+    const sizes = mockCanvas((cb, type) => cb(new Blob([new Uint8Array(40 * 1024)], { type: type ?? "image/jpeg" })));
+    const out = await processAiCataloguePhoto(makeFile(120 * 1024));
+    expect(out?.type).toBe("image/jpeg");
+    expect(sizes[0].w).toBe(600);
+    expect(sizes[0].h).toBe(400);
+  });
+
+  it("returns null when canvas is unavailable (caller falls back to the stored photo)", async () => {
+    mockBitmap(3000, 2000);
+    mockCanvas((cb) => cb(null), () => null);
+    const out = await processAiCataloguePhoto(makeFile(2 * 1024 * 1024));
+    expect(out).toBeNull();
+  });
+
+  it("returns null when the encode fails", async () => {
+    mockBitmap(3000, 2000);
+    mockCanvas((cb) => cb(null));
+    const out = await processAiCataloguePhoto(makeFile(2 * 1024 * 1024));
+    expect(out).toBeNull();
   });
 });
 

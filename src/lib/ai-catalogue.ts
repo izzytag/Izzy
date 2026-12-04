@@ -31,8 +31,17 @@ import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
  * listed replacement for 2.5-flash and `gemini-3.5-flash` has no
  * shutdown date. When Google retires these, update this list — a
  * retired model fails every draft with HTTP 404.
+ *
+ * Cost update (2026-12-04): the chain now leads with
+ * `gemini-3.1-flash-lite` — the cheapest current general model
+ * ($0.25/$1.50 per 1M input/output tokens vs 3.5 Flash-Lite's
+ * $0.30/$2.50; free tier available; earliest shutdown 2027-05-07,
+ * with 3.5 Flash-Lite as its named replacement). 3.5 Flash-Lite
+ * stays as the fallback. Both are Gemini 3 models, so the
+ * `thinkingLevel` config and the HTTP 400 retry-without-thinking
+ * path apply unchanged.
  */
-export const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"] as const;
+export const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"] as const;
 
 /** HTTP statuses worth retrying on the next model (busy / missing). */
 const GEMINI_RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);

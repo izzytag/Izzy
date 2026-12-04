@@ -6,6 +6,7 @@ import {
   extractGeminiText,
   fetchAiCatalogueGroups,
   fitImagesToBudget,
+  GEMINI_MODELS,
   geminiFailureDetail,
   parseAiCatalogueResponse,
   thinkingConfigFor,
@@ -232,7 +233,12 @@ describe("geminiFailureDetail", () => {
 });
 
 describe("thinkingConfigFor + buildGeminiRequestBody", () => {
+  it("leads with the cheaper 3.1 Flash-Lite, 3.5 Flash-Lite as fallback", () => {
+    expect([...GEMINI_MODELS]).toEqual(["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]);
+  });
+
   it("turns thinking down per model family", () => {
+    expect(thinkingConfigFor("gemini-3.1-flash-lite")).toEqual({ thinkingLevel: "minimal" });
     expect(thinkingConfigFor("gemini-3.5-flash-lite")).toEqual({ thinkingLevel: "minimal" });
     expect(thinkingConfigFor("gemini-3.5-flash")).toEqual({ thinkingLevel: "minimal" });
     expect(thinkingConfigFor("gemini-2.5-flash")).toEqual({ thinkingBudget: 0 });
@@ -392,8 +398,8 @@ describe("fetchAiCatalogueGroups (mocked fetch, no network)", () => {
     expect(result.ok).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const urls = fetchImpl.mock.calls.map((c) => String(c[0]));
-    expect(urls[0]).toContain("gemini-3.5-flash-lite");
-    expect(urls[1]).toContain("gemini-3.5-flash");
+    expect(urls[0]).toContain("gemini-3.1-flash-lite");
+    expect(urls[1]).toContain("gemini-3.5-flash-lite");
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("HTTP 503"));
     errorSpy.mockRestore();
   });

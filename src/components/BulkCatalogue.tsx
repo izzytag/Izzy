@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
+import { photoUploadMeta, processAiCataloguePhoto, processCataloguePhoto } from "@/lib/catalogue";
 import { FREE_LINK_LIMIT } from "@/lib/themes";
 import { proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
@@ -225,10 +225,34 @@ export function useBulkCatalogue({
             .from("catalogue")
             .createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
           if (signError || !data) throw signError || new Error("Couldn't prepare the photo.");
+          // Small copy for the AI draft only (≤768px JPEG): Gemini
+          // image tokens drop ~4x vs the stored 1200px photo. Any
+          // failure here is silent — the AI draft falls back to the
+          // stored photo URL, and the published product never uses
+          // this copy.
+          let aiUrl: string | undefined;
+          try {
+            const aiBlob = await processAiCataloguePhoto(file);
+            if (aiBlob) {
+              const aiPath = `${userId}/${crypto.randomUUID()}-ai.jpg`;
+              const { error: aiUploadError } = await supabase.storage
+                .from("catalogue")
+                .upload(aiPath, aiBlob, { contentType: "image/jpeg" });
+              if (!aiUploadError) {
+                const { data: aiData } = await supabase.storage
+                  .from("catalogue")
+                  .createSignedUrl(aiPath, 60 * 60 * 24 * 365 * 10);
+                if (aiData) aiUrl = aiData.signedUrl;
+              }
+            }
+          } catch {
+            aiUrl = undefined;
+          }
           uploaded.push({
             id: crypto.randomUUID(),
             hash: hashed.find((h) => h.file === file)?.hash ?? null,
             url: data.signedUrl,
+            ...(aiUrl ? { aiUrl } : {}),
             fileName: file.name,
           });
         } catch (e) {
@@ -261,7 +285,13 @@ export function useBulkCatalogue({
     setAiNote(null);
     try {
       const result = await createAiCatalogueDraft({
-        data: { photoUrls: ungrouped.map((p) => p.url), existingTitles, menuMode },
+        // Prefer the small AI copies (≤768px) so Gemini image tokens
+        // stay low; photos without one fall back to the stored URL.
+        data: {
+          photoUrls: ungrouped.map((p) => p.aiUrl ?? p.url),
+          existingTitles,
+          menuMode,
+        },
       });
       if (!result.ok) {
         // The technical detail goes to the console (for support),
