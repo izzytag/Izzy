@@ -28,6 +28,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -151,12 +152,27 @@ function AuthPage() {
     toast.success("Confirmation email sent", { description: `Check ${email} for the new link.` });
   }
 
-  // Google sign-in is intentionally NOT offered in this Vercel build (2026-10-26 test):
-  // the Supabase project backing this app has no Google OAuth secret configured,
-  // so the Supabase authorize step fails with "Unsupported provider: missing OAuth secret"
-  // instead of reaching Google. Email sign-in/sign-up below is the working route.
-  // To re-enable Google: configure Google OAuth (client ID + secret) in the Supabase
-  // project and allow the Vercel redirect URL, then restore a signInWithOAuth button here.
+  // Google sign-in: Supabase Google provider (OAuth client ID + secret
+  // configured in the Supabase project, 2026-12-06). Supabase handles the
+  // Google round-trip and returns here with a session, which the effect
+  // above picks up and sends to /dashboard (new users then go through
+  // onboarding from there).
+  async function signInWithGoogle() {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    setFormError("");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth" },
+    });
+    if (error) {
+      setGoogleBusy(false);
+      const msg = "Google sign-in could not start. Please try again, or use email below.";
+      setFormError(msg);
+      toast.error(msg);
+    }
+    // On success the browser leaves for Google; nothing else to do here.
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-background px-4 py-6">
@@ -221,12 +237,28 @@ function AuthPage() {
             </div>
             <h1 className="mt-6 text-3xl font-bold">{mode === "signup" ? "Create your page" : "Welcome back"}</h1>
             <p className="mt-1 text-base text-muted-foreground">{mode === "signup" ? "Free forever. No card needed. Next, you'll choose: Shop or Menu Card." : "Log in to your Izzy dashboard."}</p>
-            {mode === "signin" && (
-              <p className="mt-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">Signed up with Google before? Enter that Google email above, tap Forgot password, set a password, then log in here.</p>
-            )}
             {formError && (
               <p role="alert" className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-base font-medium leading-relaxed text-destructive">{formError}</p>
             )}
+            <button
+              type="button"
+              onClick={() => void signInWithGoogle()}
+              disabled={googleBusy}
+              className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-3 rounded-full border bg-card text-base font-semibold shadow-sm transition hover:bg-muted disabled:opacity-60"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
+                <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.2-2.1 3.7-5.1 3.7-8.8z" />
+                <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.2-6.9-5.1L1.3 17.2C3.3 21.2 7.3 24 12 24z" />
+                <path fill="#FBBC05" d="M5.1 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.8-2.9z" />
+                <path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.8 2.9c1-2.9 3.7-5 6.9-5z" />
+              </svg>
+              {googleBusy ? "Opening Google…" : "Continue with Google"}
+            </button>
+            <div className="mt-5 flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-sm text-muted-foreground">or with email</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
             <form onSubmit={submit} className="mt-4 space-y-4">
               <div className="space-y-2"><Label htmlFor="email" className="text-base font-medium">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
               <div className="space-y-1.5">
@@ -247,7 +279,6 @@ function AuthPage() {
                 )}
               </div>
               <Button type="submit" disabled={busy} className="min-h-[52px] w-full rounded-full text-lg">{mode === "signup" ? "Sign up" : "Log in"}</Button>
-            <p className="text-center text-sm text-muted-foreground">Please use email for now — Google sign-in is coming soon.</p>
             </form>
             <button className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-full border text-base text-muted-foreground" onClick={() => { setFormError(""); setMode(mode === "signup" ? "signin" : "signup"); }}>
               {mode === "signup" ? "Already have an account? Log in" : "New here? Sign up"}
