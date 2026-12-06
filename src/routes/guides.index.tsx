@@ -29,38 +29,6 @@ export const Route = createFileRoute("/guides/")({
 
 export const GUIDES = [
   {
-    to: "/guides/how-to-sell-online-in-india" as const,
-    icon: Globe,
-    label: "Selling online",
-    title: "How to Sell Online in India: A Simple Guide for Small Business Owners",
-    summary:
-      "Three simple steps to start selling online in India: one shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Restaurants can run the same steps with a menu card. Free to start.",
-  },
-  {
-    to: "/guides/sell-on-whatsapp" as const,
-    icon: MessageCircle,
-    label: "WhatsApp selling",
-    title: "How to sell on WhatsApp with a shop link",
-    summary:
-      "Set up your shop once, share one link, and let customers browse your products and prices before they message you — no more sending the same photos and price lists again and again.",
-  },
-  {
-    to: "/guides/instagram-bio-shop-link-setup" as const,
-    icon: Link2,
-    label: "Instagram",
-    title: "Link in bio: how to set up a shop link for your Instagram bio",
-    summary:
-      "A step-by-step setup: create your shop page, add products and prices, connect WhatsApp, and put the link in your bio — then check it works before you tell anyone about it.",
-  },
-  {
-    to: "/guides/free-online-catalogue-india" as const,
-    icon: LayoutGrid,
-    label: "Catalogue",
-    title: "How to create a free online catalogue for your small business in India",
-    summary:
-      "What a good catalogue contains, how to photograph products with a phone, and what “free” honestly includes — prices in rupees, UPI payments, and orders on WhatsApp.",
-  },
-  {
     to: "/guides/menu-card-in-2-minutes-with-izzy-ai" as const,
     icon: UtensilsCrossed,
     label: "Menu cards",
@@ -77,6 +45,14 @@ export const GUIDES = [
       "Customers order dishes they can see. A visual menu grows orders, speeds up service, launches new dishes, and updates in seconds — here is what it does for your business.",
   },
   {
+    to: "/guides/what-happens-when-customers-see-photos-in-your-menu" as const,
+    icon: Camera,
+    label: "Menu photos",
+    title: "What Happens When Customers See Photos in Your Menu",
+    summary:
+      "The first three seconds decide the order. How dish photos change what customers notice, remember, and order — bigger orders and faster decisions.",
+  },
+  {
     to: "/guides/how-izzy-helps-your-business-grow" as const,
     icon: TrendingUp,
     label: "Growth",
@@ -85,12 +61,36 @@ export const GUIDES = [
       "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Five ways Izzy grows a small business — free to start.",
   },
   {
-    to: "/guides/what-happens-when-customers-see-photos-in-your-menu" as const,
-    icon: Camera,
-    label: "Menu photos",
-    title: "What Happens When Customers See Photos in Your Menu",
+    to: "/guides/how-to-sell-online-in-india" as const,
+    icon: Globe,
+    label: "Selling online",
+    title: "How to Sell Online in India: A Simple Guide for Small Business Owners",
     summary:
-      "The first three seconds decide the order. How dish photos change what customers notice, remember, and order — bigger orders and faster decisions.",
+      "Three simple steps to start selling online in India: one shop link with your products and prices, orders on WhatsApp, and sharing your link everywhere your customers already are. Restaurants can run the same steps with a menu card. Free to start.",
+  },
+  {
+    to: "/guides/free-online-catalogue-india" as const,
+    icon: LayoutGrid,
+    label: "Catalogue",
+    title: "How to create a free online catalogue for your small business in India",
+    summary:
+      "What a good catalogue contains, how to photograph products with a phone, and what “free” honestly includes — prices in rupees, UPI payments, and orders on WhatsApp.",
+  },
+  {
+    to: "/guides/sell-on-whatsapp" as const,
+    icon: MessageCircle,
+    label: "WhatsApp selling",
+    title: "How to sell on WhatsApp with a shop link",
+    summary:
+      "Set up your shop once, share one link, and let customers browse your products and prices before they message you — no more sending the same photos and price lists again and again.",
+  },
+  {
+    to: "/guides/instagram-bio-shop-link-setup" as const,
+    icon: Link2,
+    label: "Instagram",
+    title: "Link in bio: how to set up a shop link for your Instagram bio",
+    summary:
+      "A step-by-step setup: create your shop page, add products and prices, connect WhatsApp, and put the link in your bio — then check it works before you tell anyone about it.",
   },
 ];
 

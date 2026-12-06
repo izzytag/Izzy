@@ -21,7 +21,7 @@ export const Route = createFileRoute("/auth")({
   head: () => {
     const seo = seoHead({
       title: "Log in or sign up — izzy",
-      description: "Create your free Izzy page — a shop for products with WhatsApp orders, or a menu card for your restaurant with a QR code.",
+      description: "Create your free Izzy page — a menu card for your restaurant with a QR code, or a shop for products with WhatsApp orders.",
       path: "/auth",
       robots: "noindex",
     });

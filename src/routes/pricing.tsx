@@ -24,7 +24,7 @@ export const Route = createFileRoute("/pricing")({
   },
   head: () => ({
     ...seoHead({
-      title: "Pricing — Free Online Shop & Menu Card Plans | izzy",
+      title: "Pricing — Free Menu Card & Online Shop Plans | izzy",
       description: "Start free with 5 items. Pro is ₹99/month in India or $1 elsewhere for unlimited items, all themes, custom colours, no branding and full analytics.",
       path: "/pricing",
       ogTitle: "izzy pricing — Free or Pro",
@@ -89,7 +89,7 @@ export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {
       <main className="mx-auto max-w-3xl px-5 py-10">
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
-        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online store or menu card — up to 5 items, no card needed. One plan covers both: your page is a Shop or a Menu Card, the price is the same.</p>
+        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free menu card or online store — up to 5 items, no card needed. One plan covers both: your page is a Menu Card or a Shop, the price is the same.</p>
         <div className="mt-10"><PricingCards region={region} headingLevel="h2" freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>

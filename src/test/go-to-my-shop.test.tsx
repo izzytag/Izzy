@@ -43,11 +43,11 @@ async function renderLanding() {
 }
 
 describe("Go to my dashboard header", () => {
-  it("signed-out visitor sees Log in and Create your free shop, no Go to my dashboard", async () => {
+  it("signed-out visitor sees Log in and Create your free menu, no Go to my dashboard", async () => {
     authState.session = null;
     await renderLanding();
     expect(await screen.findByText("Log in")).toBeInTheDocument();
-    expect(screen.getAllByText("Create your free shop").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Create your free menu").length).toBeGreaterThan(0);
     expect(screen.queryByText("Go to my dashboard")).not.toBeInTheDocument();
   });
 
