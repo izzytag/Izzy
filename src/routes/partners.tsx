@@ -7,22 +7,23 @@ import { seoHead } from "@/lib/seo";
 export const Route = createFileRoute("/partners")({
   head: () => ({
     ...seoHead({
-      title: "Become an Izzy Partner — Earn Monthly for Every Shop You Bring | izzy",
+      title: "Become an Izzy Partner — Earn Monthly for Every Restaurant You Bring | izzy",
       description:
-        "Bring shops and restaurants to Izzy and earn ₹50/month per paying customer for two years, then ₹25/month. Sign up for a free Izzy account, then apply from your dashboard.",
+        "Bring restaurants and shops to Izzy and earn ₹50/month per paying customer for two years, then ₹25/month. Sign up for a free Izzy account, then apply from your dashboard.",
       path: "/partners",
       ogTitle: "Become an Izzy Partner",
       ogDescription:
-        "Earn ₹50/month for every shop or restaurant you bring to Izzy, for as long as they pay. Sign up free, then apply from your dashboard.",
+        "Earn ₹50/month for every restaurant or shop you bring to Izzy, for as long as they pay. Sign up free, then apply from your dashboard.",
     }),
   }),
   component: PartnersPage,
 });
 
 const EARNINGS = [
-  { customers: "10 customers", monthly: "₹500/month" },
-  { customers: "50 customers", monthly: "₹2,500/month" },
-  { customers: "200 customers", monthly: "₹10,000/month" },
+  { customers: "10 restaurants", monthly: "₹500/month" },
+  { customers: "50 restaurants", monthly: "₹2,500/month" },
+  { customers: "100 restaurants", monthly: "₹5,000/month" },
+  { customers: "200 restaurants", monthly: "₹10,000/month" },
 ] as const;
 
 const STEPS = [
@@ -38,8 +39,8 @@ const STEPS = [
   },
   {
     icon: Store,
-    title: "Bring shops and restaurants",
-    body: "Help them create their shop page or menu card. Izzy AI drafts their catalogue from photos in minutes.",
+    title: "Bring restaurants and shops",
+    body: "Help them create their menu card or shop page. Izzy AI drafts their catalogue from photos in minutes.",
   },
   {
     icon: Wallet,
@@ -70,7 +71,7 @@ function PartnersPage() {
         <div className="mx-auto max-w-3xl px-5 pb-14 pt-10 text-center sm:pt-14">
           <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">Become an Izzy Partner</h1>
           <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Bring shops and restaurants to Izzy. Earn <strong className="text-foreground">₹50/month</strong> for every
+            Bring restaurants and shops to Izzy. Earn <strong className="text-foreground">₹50/month</strong> for every
             customer who pays for Pro — for their first two years, then ₹25/month for as long as they stay.
           </p>
           <PartnerCta className="mt-7 inline-flex min-h-[52px] items-center justify-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground" />

@@ -76,6 +76,11 @@ export const HERO_SHOP = demoShop("Cake Factory", "priya", "Homemade cakes and t
 
 export const SHOWCASE: { label: string; theme: ThemeId; data: PublicData; demoPath: string }[] = [
   {
+    label: "Restaurant (Menu Card)", theme: "chai",
+    data: DEMO_SPICE_ROUTE,
+    demoPath: "/demo/spice-route",
+  },
+  {
     label: "Fashion boutique (Shop)", theme: "rose",
     data: DEMO_THREAD_STUDIO,
     demoPath: "/demo/thread-studio",
@@ -89,11 +94,6 @@ export const SHOWCASE: { label: string; theme: ThemeId; data: PublicData; demoPa
     label: "Beauty & lifestyle (Shop)", theme: "mint",
     data: DEMO_GLOW_LAB,
     demoPath: "/demo/glow-lab",
-  },
-  {
-    label: "Restaurant (Menu Card)", theme: "chai",
-    data: DEMO_SPICE_ROUTE,
-    demoPath: "/demo/spice-route",
   },
 ];
 
@@ -114,25 +114,25 @@ function PhoneMockup({ data, theme, height }: { data: PublicData; theme: ThemeId
 }
 
 const STEPS = [
-  { n: "01", icon: Store, t: "Create your page", d: "Sign up free and choose: a Shop or a Menu Card. Your link is izzytag.shop/yourname." },
-  { n: "02", icon: PackagePlus, t: "Add your items", d: "Upload photos, descriptions and prices — products for a shop, dishes for a menu. Changes go live instantly." },
-  { n: "03", icon: Link2, t: "Share one link", d: "Put it in your Instagram bio, on WhatsApp Status, or print the QR code. Shop customers order on WhatsApp; menu customers save their order and show it at the counter." },
+  { n: "01", icon: Store, t: "Create your page", d: "Sign up free and choose: a Menu Card or a Shop. Your link is izzytag.shop/yourname." },
+  { n: "02", icon: PackagePlus, t: "Add your dishes", d: "Upload photos — AI names and describes them — or add items by hand with prices. Changes go live instantly." },
+  { n: "03", icon: Link2, t: "Share one link", d: "Print the QR code for your tables, or put the link in your Instagram bio. Menu customers save their order and show it at the counter; shop customers order on WhatsApp." },
 ];
 
 const FEATURES = [
+  { icon: ClipboardList, t: "A saved order at the counter (Menu Card)", d: "Customers build their order on their phone and show it at the counter — items and quantities, ready to prepare. Prices stay on the menu; tax stays your business. No WhatsApp needed." },
   { icon: LayoutGrid, t: "A catalogue that sells for you", d: "Photos, descriptions and prices in one clean page. Add, edit, reorder or draft items anytime from your dashboard — changes go live instantly. No website building, no code." },
+  { icon: Link2, t: "One link and a QR code", d: "One link — izzytag.shop/yourname — plus a QR code for your tables, counter, packaging or posters. Change a price and every table sees it instantly." },
   { icon: MessageCircle, t: "Orders on WhatsApp (Shop)", d: "Customers tap Order on a product and reach you on WhatsApp with the product already in the message. A cart lets them order several items in one message." },
-  { icon: ClipboardList, t: "A saved order at the counter (Menu Card)", d: "Customers build their order on their phone and show it at the counter — items and quantities, ready to prepare. Prices stay on the menu; tax stays your business." },
-  { icon: Link2, t: "One link and a QR code", d: "One link — izzytag.shop/yourname — for your Instagram bio, stories, status and everywhere else, plus a QR code for your counter, packaging, posters or tables." },
   { icon: Palette, t: "Your look, your brand", d: "Eight themes, your logo, your bio — and Pro sellers can set their own brand colours. A page that looks like your business, not a template." },
 ];
 
 const FAQS = [
-  { q: "What is Izzy?", a: "Izzy gives your business one link — izzytag.shop/yourname. Choose a Shop to sell products with orders on WhatsApp, or a Menu Card to show your restaurant's dishes with a saved order at the counter. No website, no technical skills needed." },
-  { q: "Shop or Menu Card — which one should I choose?", a: "Choose a Shop if you sell products and take orders on WhatsApp. Choose a Menu Card if you run a restaurant or cafe and customers order at the counter or table. You can switch later from your dashboard — your link and items stay the same." },
-  { q: "How do I create my online shop?", a: "Sign up free, pick your name (your link becomes izzytag.shop/yourname), choose Shop or Menu Card, then add items with photos and prices. Most pages are ready to share in a few minutes." },
-  { q: "Does Izzy process payments?", a: "No. Izzy never touches the money for your orders: customers pay you directly — UPI, cash, bank transfer, whatever you both agree. (If you choose an Izzy Pro subscription, that subscription is billed separately.)" },
+  { q: "What is Izzy?", a: "Izzy gives your business one link — izzytag.shop/yourname. Choose a Menu Card to show your restaurant's dishes with prices and a saved order at the counter, or a Shop to sell products with orders on WhatsApp. No website, no technical skills needed." },
+  { q: "How do I create my menu card?", a: "Sign up free, pick your name (your link becomes izzytag.shop/yourname), choose Menu Card, then upload dish photos — AI builds the menu, you add prices. Most menus are ready to share in a few minutes. Selling products instead? Choose Shop and add products the same way." },
   { q: "Why does the Menu Card saved order not show prices?", a: "Because tax differs per dish, the saved order lists items and quantities only — prices are shown on the menu itself, and the bill stays between you and your customer." },
+  { q: "Menu Card or Shop — which one should I choose?", a: "Choose a Menu Card if you run a restaurant or cafe and customers order at the counter or table. Choose a Shop if you sell products and take orders on WhatsApp. Choose your type when you sign up — shop or menu card. To use the other type, create a new account." },
+  { q: "Does Izzy process payments?", a: "No. Izzy never touches the money for your orders: customers pay you directly — UPI, cash, bank transfer, whatever you both agree. (If you choose an Izzy Pro subscription, that subscription is billed separately.)" },
   { q: "Can I edit my items later?", a: "Anytime. From your dashboard you can change prices, photos and descriptions, hide an item, or prepare new items as drafts and switch them on when you're ready. Changes appear on your page straight away." },
   { q: "Is Izzy really free?", a: "Yes. The Free plan is a free online store — or menu card — with up to 5 items. $0, no card needed, and no commission on your orders. When you grow, Pro (₹99/month in India, $1/month elsewhere) removes the item limit and adds all themes, custom colours and 30-day analytics." },
 ];
@@ -159,14 +159,14 @@ export function Landing() {
         <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-2 lg:px-8 lg:pb-28">
           <div className="text-center lg:text-left">
             <span className="anim-hero-1 inline-flex items-center rounded-full border border-[#1E2330]/20 bg-white px-3.5 py-1.5 text-sm font-medium text-[#1E2330]">
-              For small businesses, creators, restaurants &amp; local shops
+              For restaurants, cafes, cloud kitchens &amp; local shops
             </span>
-            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl lg:mx-0">Your free online shop in India.</h1>
+            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl lg:mx-0">Your restaurant menu card, ready in 2 minutes.</h1>
             <p className="anim-hero-3 mx-auto mt-4 max-w-xl text-2xl font-bold leading-snug text-[#1E2330] lg:mx-0">Your business deserves more than an Instagram bio.</p>
-            <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Create your own free online shop and take orders directly on WhatsApp — or build a menu card for your restaurant, with a QR code for every table. One link. No website. No commission.</p>
+            <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Build your restaurant&apos;s menu card from photos — dishes with prices, a QR code for every table, and a saved order at the counter. Or create a free online shop and take orders on WhatsApp. One link. No website. No commission.</p>
             <div className="anim-hero-4 mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Button asChild size="lg" className="anim-press min-h-[52px] text-base">
-                {signedIn ? <Link to="/dashboard">Go to my dashboard</Link> : <Link to="/auth">Create your free shop</Link>}
+                {signedIn ? <Link to="/dashboard">Go to my dashboard</Link> : <Link to="/auth">Create your free menu</Link>}
               </Button>
               <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] border-[#1E2330] bg-transparent text-base text-[#1E2330] hover:bg-white/50 hover:text-[#1E2330]">
                 <a href="#examples">See examples</a>
@@ -175,7 +175,7 @@ export function Landing() {
             <p className="anim-hero-5 mt-4 text-base text-[#1E2330]/70">Free to start · No card needed · Set up in minutes</p>
           </div>
           <div>
-            <PhoneMockup data={HERO_SHOP} theme="light" height={600} />
+            <PhoneMockup data={DEMO_SPICE_ROUTE} theme="chai" height={600} />
           </div>
         </div>
       </section>
@@ -191,24 +191,24 @@ export function Landing() {
             <Reveal className="h-full">
               <div className="h-full rounded-xl border border-border bg-background p-7">
                 <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <UtensilsCrossed className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 text-xl font-semibold">Menu Card</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">For restaurants, cafes and cloud kitchens. Show your dishes with photos and prices. Customers save their order on their phone and show it at the counter. Print the QR code for your tables — no app, and no printed menu to reprint when prices change. Upload dish photos and AI builds the menu for you.</p>
+              </div>
+            </Reveal>
+            <Reveal delay={90} className="h-full">
+              <div className="h-full rounded-xl border border-border bg-background p-7">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-soft text-primary">
                   <Store className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 text-xl font-semibold">Shop</h3>
                 <p className="mt-2 leading-relaxed text-muted-foreground">For home bakers, handmade sellers, boutiques and local stores. Show your products with photos and prices. Customers add items to a cart and order on WhatsApp. You talk to them directly and keep every rupee — Izzy takes no commission.</p>
               </div>
             </Reveal>
-            <Reveal delay={90} className="h-full">
-              <div className="h-full rounded-xl border border-border bg-background p-7">
-                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                  <UtensilsCrossed className="h-5 w-5" />
-                </span>
-                <h3 className="mt-5 text-xl font-semibold">Menu Card</h3>
-                <p className="mt-2 leading-relaxed text-muted-foreground">For restaurants and cafes. Show your dishes with photos and prices. Customers save their order on their phone and show it at the counter. Print the QR code for your tables — no app, no printed menu to reprint when prices change.</p>
-              </div>
-            </Reveal>
           </div>
           <p className="mx-auto mt-10 max-w-2xl text-center text-lg leading-relaxed text-muted-foreground">
-            Both run on one link — izzytag.shop/yourname — and both are free to start. You choose at sign-up and can switch later from your dashboard.
+            Both run on one link — izzytag.shop/yourname — and both are free to start. Choose your type when you sign up — shop or menu card.
           </p>
         </Reveal>
       </Section>
@@ -216,7 +216,7 @@ export function Landing() {
       {/* ---------- How it works ---------- */}
       <Section id="how-it-works" className="py-20 sm:py-28">
         <Reveal>
-          <SectionHeading title="Your online shop in three simple steps." />
+          <SectionHeading title="Your menu card in three simple steps." />
           <div className="mt-12 grid gap-5 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <Reveal key={s.n} delay={i * 90} className="h-full">
@@ -244,7 +244,7 @@ export function Landing() {
         <Reveal>
           <SectionHeading
             title="A page that represents your business."
-            sub="Shops and menus built with Izzy, across different kinds of businesses."
+            sub="Menus and shops built with Izzy, across different kinds of businesses."
           />
           <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {SHOWCASE.map((s, i) => {
@@ -297,6 +297,9 @@ export function Landing() {
           <SectionHeading
             title="Your customers are already on WhatsApp. Meet them there."
           />
+          <p className="mx-auto mt-8 max-w-xl text-center text-lg leading-relaxed text-muted-foreground">
+            <strong className="font-semibold text-foreground">Running a restaurant?</strong> Your Menu Card needs no WhatsApp — customers save their order and show it at the counter. Selling products? Your customers are already on WhatsApp. Meet them there.
+          </p>
           <div className="mx-auto mt-12 max-w-md rounded-xl border border-border bg-background p-5" aria-label="WhatsApp conversation">
           <div className="flex items-center gap-3 border-b border-border pb-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground">C</span>
@@ -316,9 +319,6 @@ export function Landing() {
           </div>
           <p className="pt-4 text-center text-sm text-muted-foreground">You and your customer talk directly.</p>
         </div>
-          <p className="mx-auto mt-8 max-w-xl text-center text-lg leading-relaxed text-muted-foreground">
-            <strong className="font-semibold text-foreground">Running a restaurant?</strong> Your Menu Card works without WhatsApp — customers save their order and show it at the counter.
-          </p>
         </Reveal>
       </Section>
 
@@ -326,7 +326,7 @@ export function Landing() {
       <Section id="pricing" className="py-20 sm:py-28">
         <Reveal>
           <div className="mx-auto max-w-3xl">
-            <SectionHeading title="Simple, honest pricing." sub="Start free. Upgrade when you grow — cancel anytime. The same plans cover Shops and Menu Cards." />
+            <SectionHeading title="Simple, honest pricing." sub="Start free. Upgrade when you grow — cancel anytime. The same plans cover Menu Cards and Shops." />
             <div className="mt-10">
               <PricingCards
                 region={region}
@@ -371,8 +371,8 @@ export function Landing() {
       <Section className="py-20 sm:py-28">
         <Reveal>
           <div className="rounded-xl bg-[#2665D6] px-6 py-14 text-center text-white sm:px-12 sm:py-16">
-            <h2 className="mx-auto max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">Your business deserves its own space.</h2>
-            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/85">Create your shop or menu card today — free to start, ready in minutes.</p>
+            <h2 className="mx-auto max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">Your menu deserves its own space.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/85">Create your menu card or shop today — free to start, ready in minutes.</p>
             <Button asChild size="lg" className="anim-press mt-9 min-h-[52px] bg-[#D2E823] text-[#1E2330] hover:bg-[#D2E823]/90">
               <Link to="/auth">Create your free page</Link>
             </Button>

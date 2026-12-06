@@ -205,14 +205,14 @@ describe("new guide routes", () => {
 
   it("lists all eight guides in the guides index", () => {
     expect(GUIDES.map((g) => g.to)).toEqual([
-      "/guides/how-to-sell-online-in-india",
-      "/guides/sell-on-whatsapp",
-      "/guides/instagram-bio-shop-link-setup",
-      "/guides/free-online-catalogue-india",
       "/guides/menu-card-in-2-minutes-with-izzy-ai",
       "/guides/why-restaurants-should-use-a-visual-menu",
-      "/guides/how-izzy-helps-your-business-grow",
       "/guides/what-happens-when-customers-see-photos-in-your-menu",
+      "/guides/how-izzy-helps-your-business-grow",
+      "/guides/how-to-sell-online-in-india",
+      "/guides/free-online-catalogue-india",
+      "/guides/sell-on-whatsapp",
+      "/guides/instagram-bio-shop-link-setup",
     ]);
     for (const guide of GUIDES) {
       expect(guide.title.length).toBeGreaterThan(0);

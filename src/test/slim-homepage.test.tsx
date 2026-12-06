@@ -43,7 +43,7 @@ describe("slimmed homepage", () => {
     expect(screen.queryByText("Can I share my shop on Instagram?")).toBeNull();
     expect(screen.queryByText("Do I need technical knowledge?")).toBeNull();
     expect(screen.getByText("What is Izzy?")).toBeInTheDocument();
-    expect(screen.getByText("How do I create my online shop?")).toBeInTheDocument();
+    expect(screen.getByText("How do I create my menu card?")).toBeInTheDocument();
     expect(screen.getByText("Does Izzy process payments?")).toBeInTheDocument();
     expect(screen.getByText("Can I edit my items later?")).toBeInTheDocument();
   });
@@ -82,7 +82,7 @@ describe("slimmed homepage", () => {
     await renderPage("/", Landing);
 
     expect(screen.queryByLabelText("Switch language")).toBeNull();
-    expect(screen.getAllByText("Your business. Your products or dishes. One link.")).toHaveLength(1);
+    expect(screen.getAllByText("Your business. Your dishes or products. One link.")).toHaveLength(1);
   });
 });
 
@@ -90,14 +90,14 @@ describe("slimmed guides index", () => {
   it("lists exactly eight guides", () => {
     expect(GUIDES).toHaveLength(8);
     expect(GUIDES.map((g) => g.to)).toEqual([
-      "/guides/how-to-sell-online-in-india",
-      "/guides/sell-on-whatsapp",
-      "/guides/instagram-bio-shop-link-setup",
-      "/guides/free-online-catalogue-india",
       "/guides/menu-card-in-2-minutes-with-izzy-ai",
       "/guides/why-restaurants-should-use-a-visual-menu",
-      "/guides/how-izzy-helps-your-business-grow",
       "/guides/what-happens-when-customers-see-photos-in-your-menu",
+      "/guides/how-izzy-helps-your-business-grow",
+      "/guides/how-to-sell-online-in-india",
+      "/guides/free-online-catalogue-india",
+      "/guides/sell-on-whatsapp",
+      "/guides/instagram-bio-shop-link-setup",
     ]);
   });
 });
@@ -113,7 +113,7 @@ describe("slimmed pricing page", () => {
     await renderPage("/pricing", Pricing);
 
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText("Your business. Your products or dishes. One link.")).toBeInTheDocument();
+    expect(within(footer).getByText("Your business. Your dishes or products. One link.")).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "Guides" })).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "Terms" })).toBeInTheDocument();
   });
