@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Logo } from "@/components/Logo";
+import { authReturnPath, postAuthDestination, rememberPartnerIntent } from "@/lib/auth-redirect";
 import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
@@ -31,9 +32,13 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const { redirect } = Route.useSearch();
-  const destination = redirect === "partner" ? "/dashboard/partner" : "/dashboard";
-  const authReturnUrl = () =>
-    window.location.origin + "/auth" + (redirect === "partner" ? "?redirect=partner" : "");
+  // Partner intent is also remembered in sessionStorage (see
+  // src/lib/auth-redirect.ts): the ?redirect=partner param alone
+  // can be lost across Supabase OAuth/email redirects or the
+  // _authenticated bounce to a bare /auth, which used to drop
+  // fresh partner accounts into shop onboarding.
+  const destination = postAuthDestination(redirect);
+  const authReturnUrl = () => window.location.origin + authReturnPath(redirect);
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,6 +79,10 @@ function AuthPage() {
   }
 
   useEffect(() => {
+    // Remember partner intent before anything async runs, so it
+    // survives the OAuth/email round-trip and any bounce back to
+    // a bare /auth (see src/lib/auth-redirect.ts).
+    if (redirect === "partner") rememberPartnerIntent();
     // Recovery links arrive with #...&type=recovery — check the hash
     // synchronously so the session callbacks below are guarded from
     // the start, and also listen for Supabase's PASSWORD_RECOVERY
@@ -92,7 +101,7 @@ function AuthPage() {
       if (s && !recoveryRef.current) navigate({ to: destination });
     });
     return () => data.subscription.unsubscribe();
-  }, [navigate, destination]);
+  }, [navigate, destination, redirect]);
 
   async function submitNewPassword(e: React.FormEvent) {
     e.preventDefault();
