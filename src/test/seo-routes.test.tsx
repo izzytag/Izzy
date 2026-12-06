@@ -236,7 +236,7 @@ describe("SEO work 2026-11-24", () => {
 
     expect(titleOf(head)).toBe("Online Menu & Online Shop in India | izzy");
     expect(metaContent(head, "name", "description")).toBe(
-      "Create your restaurant's online menu in 2 minutes — dishes with photos and prices, a QR code for every table. Or open an online shop and take WhatsApp orders.",
+      "Create your restaurant's online menu in 2 minutes — dishes with photos and prices, QR code for every table. Or open an online shop and take WhatsApp orders.",
     );
     expect(metaContent(head, "property", "og:title")).toBe("Create your menu in 2 minutes | izzy");
     expect(metaContent(head, "name", "twitter:title")).toBe("Create your menu in 2 minutes | izzy");
