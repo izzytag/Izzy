@@ -191,6 +191,8 @@ export const STATIC_SITEMAP_PATHS: readonly string[] = [
   "/guides/instagram-bio-shop-link-setup",
   "/guides/free-online-catalogue-india",
   "/guides/qr-menu-for-restaurants",
+  "/guides/create-restaurant-menu-online",
+  "/guides/digital-menu-for-cafes",
   "/guides/menu-card-in-2-minutes-with-izzy-ai",
   "/guides/why-restaurants-should-use-a-visual-menu",
   "/guides/how-izzy-helps-your-business-grow",
