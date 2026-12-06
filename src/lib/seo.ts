@@ -11,9 +11,14 @@ import { RESERVED } from "./themes";
 
 export const SITE_URL = "https://izzytag.shop";
 
-/** Default share image: a repo-owned example product photo. Shop
- *  pages override this with the seller's own avatar when one exists. */
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/examples/chocolate-cake.webp`;
+/** Default share image: the branded Izzy link-preview banner
+ *  (1200×630, public/og-image.jpg). Shop pages override this with
+ *  the seller's own avatar when one exists. */
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
+
+/** Pixel size of DEFAULT_OG_IMAGE, for og:image:width/height. */
+export const DEFAULT_OG_IMAGE_WIDTH = "1200";
+export const DEFAULT_OG_IMAGE_HEIGHT = "630";
 
 /**
  * Escape serialized JSON for safe embedding in a <script> block.
@@ -281,6 +286,15 @@ export function seoHead({
       { property: "og:type", content: ogType },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
+      // Dimensions only for the default banner — pages that pass
+      // their own ogImage keep their own size, so no width/height
+      // is claimed for them.
+      ...(ogImage === DEFAULT_OG_IMAGE
+        ? [
+            { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
+            { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
+          ]
+        : []),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: ogTitle ?? title },
       { name: "twitter:description", content: ogDescription ?? description },
