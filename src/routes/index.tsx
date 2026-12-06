@@ -26,8 +26,8 @@ export const Route = createFileRoute("/")({
     // and handmade sellers. Only the search-facing title/description
     // move here; the visible H1 carries the free-online-shop intent.
     ...seoHead({
-      title: "Create your online shop in India — sell on WhatsApp | izzy",
-      description: "Create your restaurant menu card in 2 minutes — dishes with photos and prices, a QR code for every table. Or open a free online shop and take WhatsApp orders.",
+      title: "Online Menu & Online Shop in India | izzy",
+      description: "Create your restaurant's online menu in 2 minutes — dishes with photos and prices, a QR code for every table. Or open an online shop and take WhatsApp orders.",
       path: "/",
       ogTitle: "Create your menu in 2 minutes | izzy",
       ogDescription: "Your restaurant menu card or shop page, ready in 2 minutes. Customers see photos and prices and save their order. Free to start.",
@@ -134,6 +134,8 @@ const FAQS = [
   { q: "Menu Card or Shop — which one should I choose?", a: "Choose a Menu Card if you run a restaurant or cafe and customers order at the counter or table. Choose a Shop if you sell products and take orders on WhatsApp. Choose your type when you sign up — shop or menu card. To use the other type, create a new account." },
   { q: "Does Izzy process payments?", a: "No. Izzy never touches the money for your orders: customers pay you directly — UPI, cash, bank transfer, whatever you both agree. (If you choose an Izzy Pro subscription, that subscription is billed separately.)" },
   { q: "Can I edit my items later?", a: "Anytime. From your dashboard you can change prices, photos and descriptions, hide an item, or prepare new items as drafts and switch them on when you're ready. Changes appear on your page straight away." },
+  { q: "How do I make a QR code menu for my restaurant?", a: "Create your free Izzy page, choose Menu Card, add your dishes with photos and prices, then print the QR code from your dashboard and place it on every table. Customers scan and see your full menu — no app needed." },
+  { q: "How much does a digital menu cost?", a: "Izzy is free to start with up to 5 dishes. Pro is ₹99/month in India ($1 elsewhere) for unlimited dishes, all themes and no branding. There is no commission and no per-scan charge." },
   { q: "Is Izzy really free?", a: "Yes. The Free plan is a free online store — or menu card — with up to 5 items. $0, no card needed, and no commission on your orders. When you grow, Pro (₹99/month in India, $1/month elsewhere) removes the item limit and adds all themes, custom colours and 30-day analytics." },
 ];
 
@@ -216,7 +218,7 @@ export function Landing() {
       {/* ---------- How it works ---------- */}
       <Section id="how-it-works" className="py-20 sm:py-28">
         <Reveal>
-          <SectionHeading title="Your menu card in three simple steps." />
+          <SectionHeading title="Create your digital menu in three steps." />
           <div className="mt-12 grid gap-5 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <Reveal key={s.n} delay={i * 90} className="h-full">

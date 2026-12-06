@@ -122,7 +122,7 @@ function MenuPhotosEffect() {
 
       <GuideRelated
         links={[
-          { to: "/guides/why-restaurants-should-use-a-visual-menu", label: "Why Every Restaurant Should Use a Visual Menu" },
+          { to: "/guides/why-restaurants-should-use-a-visual-menu", label: "Why Restaurants Use a QR Code Menu" },
           { to: "/guides/menu-card-in-2-minutes-with-izzy-ai", label: "Your Menu Card in 2 Minutes with Izzy AI" },
         ]}
       />

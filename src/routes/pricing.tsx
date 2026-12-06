@@ -89,7 +89,7 @@ export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {
       <main className="mx-auto max-w-3xl px-5 py-10">
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
-        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free menu card or online store — up to 5 items, no card needed. One plan covers both: your page is a Menu Card or a Shop, the price is the same.</p>
+        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online menu or online store — up to 5 items, no card needed. One plan covers both: your page is a Menu Card or a Shop, the price is the same.</p>
         <div className="mt-10"><PricingCards region={region} headingLevel="h2" freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>

@@ -7,11 +7,11 @@ const HERO_IMAGE = "https://izzytag.shop/examples/spice-paneer-butter-masala.web
 export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visual-menu")({
   head: () => ({
     ...seoHead({
-      title: "Why Every Restaurant Should Use a Visual Menu — izzy guides",
+      title: "Why Restaurants Use a QR Code Menu — izzy guides",
       description:
         "A visual menu with dish photos sells more, answers questions faster, and updates in seconds. Why restaurants should switch — and how to start free.",
       path: "/guides/why-restaurants-should-use-a-visual-menu",
-      ogTitle: "Why Every Restaurant Should Use a Visual Menu",
+      ogTitle: "Why Restaurants Use a QR Code Menu",
       ogDescription:
         "Customers order dishes they can see. A visual menu grows orders, speeds up service, and updates in seconds — here is how it works.",
       ogImage: HERO_IMAGE,
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visua
       {
         type: "application/ld+json",
         children: articleJsonLd({
-          title: "Why Every Restaurant Should Use a Visual Menu",
+          title: "Why Restaurants Use a QR Code Menu",
           description:
             "A visual menu with dish photos sells more, answers questions faster, and updates in seconds. Why restaurants should switch — and how to start free.",
           path: "/guides/why-restaurants-should-use-a-visual-menu",
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visua
         children: breadcrumbJsonLd([
           { name: "Home", path: "/" },
           { name: "Guides", path: "/guides" },
-          { name: "Why Every Restaurant Should Use a Visual Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
+          { name: "Why Restaurants Use a QR Code Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
         ]),
       },
     ],
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visua
 function WhyVisualMenu() {
   return (
     <GuideArticle
-      title="Why Every Restaurant Should Use a Visual Menu"
+      title="Why Restaurants Use a QR Code Menu"
       intro="People eat with their eyes first. A customer decides what to order in the first few seconds of seeing your menu. A plain list of names and prices gives them nothing to imagine. A visual menu — every dish with a clear photo, a short description, and the price — lets them see the food before it reaches the table."
     >
       <img
