@@ -168,8 +168,8 @@ export function Landing() {
             <span className="anim-hero-1 inline-flex items-center rounded-full border border-[#1E2330]/20 bg-white px-3.5 py-1.5 text-sm font-medium text-[#1E2330]">
               For restaurants, cafes, cloud kitchens &amp; local shops
             </span>
-            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl lg:mx-0">Your restaurant menu card, ready in 2 minutes.</h1>
-            <p className="anim-hero-3 mx-auto mt-4 max-w-xl text-2xl font-bold leading-snug text-[#1E2330] lg:mx-0">Your business deserves more than an Instagram bio.</p>
+            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[3rem] font-black leading-[1.0] tracking-[-0.04em] sm:text-7xl lg:mx-0">Your restaurant menu card, ready in 2 minutes.</h1>
+            <p className="anim-hero-3 mx-auto mt-4 max-w-xl font-display text-2xl font-extrabold leading-snug tracking-[-0.02em] text-[#1E2330] lg:mx-0">Your business deserves more than an Instagram bio.</p>
             <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Build your restaurant&apos;s menu card from photos — dishes with prices, a QR code for every table, and a saved order at the counter. Your full menu, one link. No website. No commission.</p>
             <div className="anim-hero-4 mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Button asChild size="lg" className="anim-press min-h-[52px] text-base">
@@ -378,7 +378,7 @@ export function Landing() {
       <Section className="py-20 sm:py-28">
         <Reveal>
           <div className="rounded-xl bg-[#2665D6] px-6 py-14 text-center text-white sm:px-12 sm:py-16">
-            <h2 className="mx-auto max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">Your menu deserves its own space.</h2>
+            <h2 className="mx-auto max-w-2xl text-[2rem] font-black leading-[1.05] tracking-[-0.04em] sm:text-5xl">Your menu deserves its own space.</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-white/85">Create your menu card or shop today — free to start, ready in minutes.</p>
             <Button asChild size="lg" className="anim-press mt-9 min-h-[52px] bg-[#D2E823] text-[#1E2330] hover:bg-[#D2E823]/90">
               <Link to="/auth">Create your free page</Link>

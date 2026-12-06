@@ -81,15 +81,15 @@ export function ReferralCard({ username }: { username: string | null }) {
       {showCounts && (
         <div className="mt-5 grid grid-cols-3 gap-3 border-t pt-5">
           <div>
-            <p className="font-display text-2xl font-bold sm:text-3xl">{stats.signups}</p>
+            <p className="font-display text-2xl font-black tabular-nums sm:text-3xl">{stats.signups}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">Shops signed up</p>
           </div>
           <div>
-            <p className="font-display text-2xl font-bold sm:text-3xl">{stats.active}</p>
+            <p className="font-display text-2xl font-black tabular-nums sm:text-3xl">{stats.active}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">Active shops</p>
           </div>
           <div>
-            <p className="font-display text-2xl font-bold sm:text-3xl">{stats.freeMonthsEarned}</p>
+            <p className="font-display text-2xl font-black tabular-nums sm:text-3xl">{stats.freeMonthsEarned}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">Free months earned</p>
           </div>
         </div>

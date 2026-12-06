@@ -26,7 +26,7 @@ describe("Linktree-inspired brand (preview/linktree-brand)", () => {
   });
 
   it("buttons are pill-shaped", () => {
-    expect(button).toContain("rounded-full text-base font-semibold");
+    expect(button).toContain("rounded-full font-display text-base font-bold");
     expect(button).not.toContain("rounded-lg");
   });
 

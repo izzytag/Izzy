@@ -140,9 +140,9 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
             )}
             <div className="w-full min-w-0">
               {shopNameHeading ? (
-                <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</h1>
+                <h1 className="text-balance text-[28px] font-extrabold leading-[1.15] tracking-[-0.03em]">{name}</h1>
               ) : (
-                <div className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</div>
+                <div className="text-balance font-display text-[28px] font-extrabold leading-[1.15] tracking-[-0.03em]">{name}</div>
               )}
               {data.category && (
                 <p className="mt-2">
@@ -161,7 +161,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                 ) : (
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
                 )}
-                <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{name}</h1>
+                <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-[-0.03em]">{name}</h1>
                 {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} menuMode={menuMode} />}
               </div>
               {showCategoryTabs && (

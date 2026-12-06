@@ -27,7 +27,7 @@ export function SiteHeader() {
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Sections">
           {anchors.map((a) => (
-            <Link key={a.hash} to="/" hash={a.hash} className="flex h-11 items-center rounded-full px-3 text-base font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground">
+            <Link key={a.hash} to="/" hash={a.hash} className="flex h-11 items-center rounded-full px-3 font-display text-base font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground">
               {a.label}
             </Link>
           ))}
@@ -39,7 +39,7 @@ export function SiteHeader() {
             </Button>
           ) : (
             <>
-              <Link to="/auth" className="hidden h-11 items-center rounded-full px-3 text-base font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex">
+              <Link to="/auth" className="hidden h-11 items-center rounded-full px-3 font-display text-base font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex">
                 Log in
               </Link>
               <Button asChild className="hidden sm:inline-flex">
@@ -56,7 +56,7 @@ export function SiteHeader() {
         <nav className="mx-auto mt-2 w-full max-w-7xl rounded-3xl border border-border bg-white px-4 py-3 md:hidden" aria-label="Menu">
           <div className="flex flex-col">
             {anchors.map((a) => (
-              <Link key={a.hash} to="/" hash={a.hash} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-full px-3 text-base font-medium hover:bg-muted">
+              <Link key={a.hash} to="/" hash={a.hash} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-full px-3 font-display text-base font-semibold hover:bg-muted">
                 {a.label}
               </Link>
             ))}
@@ -66,7 +66,7 @@ export function SiteHeader() {
               </Button>
             ) : (
               <>
-                <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-full px-3 text-base font-medium hover:bg-muted">
+                <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-full px-3 font-display text-base font-semibold hover:bg-muted">
                   Log in
                 </Link>
                 <Button asChild className="mt-2 w-full">

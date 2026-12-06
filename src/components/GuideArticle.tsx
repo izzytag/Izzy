@@ -18,7 +18,7 @@ export function GuideArticle({ title, intro, children }: { title: string; intro:
           <Link to="/guides" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
             <ArrowLeft className="h-4 w-4" /> All guides
           </Link>
-          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight">{title}</h1>
+          <h1 className="mt-5 text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-5xl">{title}</h1>
           <p className="mt-4 text-xl leading-relaxed text-muted-foreground">{intro}</p>
           {children}
         </article>
@@ -39,7 +39,7 @@ export function GuideArticle({ title, intro, children }: { title: string; intro:
 }
 
 export function GuideH2({ children }: { children: ReactNode }) {
-  return <h2 className="mt-10 text-2xl font-bold tracking-tight">{children}</h2>;
+  return <h2 className="mt-10 text-2xl font-extrabold tracking-[-0.03em]">{children}</h2>;
 }
 
 export function GuideP({ children }: { children: ReactNode }) {

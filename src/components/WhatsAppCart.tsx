@@ -102,7 +102,7 @@ export function CartSheet({
       <button type="button" aria-label={menuMode ? "Close order" : "Close cart"} onClick={onClose} className="absolute inset-0 cursor-default" />
       <div className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] bg-page-bg text-page-fg shadow-pin animate-in slide-in-from-bottom-4 duration-200 sm:rounded-[28px]">
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-5">
-          <h2 className="text-[22px] font-bold leading-tight tracking-tight">{heading}</h2>
+          <h2 className="text-[22px] font-extrabold leading-tight tracking-[-0.03em]">{heading}</h2>
           <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm transition active:scale-95">
             <X className="h-5 w-5" />
           </button>
@@ -132,7 +132,7 @@ export function CartSheet({
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    {lineTotal && <p className="w-16 shrink-0 text-right text-[15px] font-bold">{lineTotal}</p>}
+                    {lineTotal && <p className="w-16 shrink-0 text-right font-display text-[15px] font-bold tabular-nums">{lineTotal}</p>}
                     <button type="button" onClick={() => onRemove(e.key)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-page-muted transition hover:text-page-fg" aria-label={`Remove ${e.title} from cart`}>
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -148,7 +148,7 @@ export function CartSheet({
             {total && (
               <div className="flex items-center justify-between pb-3">
                 <p className="text-base font-semibold">Total</p>
-                <p className="text-xl font-bold">{total}</p>
+                <p className="font-display text-xl font-black tabular-nums">{total}</p>
               </div>
             )}
             {menuMode ? (

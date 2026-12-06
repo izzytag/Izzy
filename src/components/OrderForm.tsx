@@ -120,7 +120,7 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
           >
             <Plus className="h-5 w-5" />
           </Button>
-          {total && <p className="ml-auto break-words text-base font-bold">Total: {total}{quantity > 1 && unitPrice ? ` (${quantity} × ${unitPrice.trim()})` : ""}</p>}
+          {total && <p className="ml-auto break-words font-display text-base font-extrabold tabular-nums">Total: {total}{quantity > 1 && unitPrice ? ` (${quantity} × ${unitPrice.trim()})` : ""}</p>}
         </div>
       </div>
 

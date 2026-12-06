@@ -188,7 +188,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
       {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading="lazy" decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
       <div className="space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
-        {pinPrice && <p className="break-words text-base font-bold tracking-tight text-page-fg">{pinPrice}</p>}
+        {pinPrice && <p className="break-words font-display text-base font-extrabold tracking-[-0.02em] tabular-nums text-page-fg">{pinPrice}</p>}
       </div>
     </>);
   if (!interactive) {
@@ -252,7 +252,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
               <div className="mx-auto w-full max-w-lg space-y-3 px-5 pb-6 pt-5">
                 {item.category && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-page-muted">{item.category}</p>}
                 <h2 className="break-words text-2xl font-bold leading-tight tracking-tight">{item.title}</h2>
-                {viewPrice && <p className="break-words text-2xl font-bold tracking-tight">{viewPrice}</p>}
+                {viewPrice && <p className="break-words font-display text-2xl font-black tracking-[-0.02em] tabular-nums">{viewPrice}</p>}
                 {item.description && <p className="whitespace-pre-wrap break-words text-pretty text-base leading-relaxed">{item.description}</p>}
                 {productOptions.length > 0 && (
                   <div className="space-y-2 pt-1">
@@ -284,7 +284,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
                         )}
                         <span className="block px-1 pt-2">
                           <span className="block break-words text-[15px] font-semibold leading-snug">{s.title}</span>
-                          {cardPriceLabel(s) && <span className="block break-words text-base font-bold tracking-tight">{cardPriceLabel(s)}</span>}
+                          {cardPriceLabel(s) && <span className="block break-words font-display text-base font-extrabold tracking-[-0.02em] tabular-nums">{cardPriceLabel(s)}</span>}
                         </span>
                       </button>
                     ))}
