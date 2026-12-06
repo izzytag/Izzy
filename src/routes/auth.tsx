@@ -10,6 +10,12 @@ import { Logo } from "@/components/Logo";
 import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
+  // Only one safe return target exists today: the partner
+  // dashboard, linked from /partners ("Sign up / Sign in to become
+  // a partner"). Anything else falls back to /dashboard.
+  validateSearch: (search: Record<string, unknown>): { redirect?: "partner" | undefined } => ({
+    redirect: search["redirect"] === "partner" ? "partner" : undefined,
+  }),
   head: () => ({
     ...seoHead({
       title: "Log in or sign up — izzy",
@@ -23,6 +29,10 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { redirect } = Route.useSearch();
+  const destination = redirect === "partner" ? "/dashboard/partner" : "/dashboard";
+  const authReturnUrl = () =>
+    window.location.origin + "/auth" + (redirect === "partner" ? "?redirect=partner" : "");
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -71,17 +81,17 @@ function AuthPage() {
       recoveryRef.current = true;
       setRecovery(true);
     }
-    supabase.auth.getSession().then(({ data }) => { if (data.session && !recoveryRef.current) navigate({ to: "/dashboard" }); });
+    supabase.auth.getSession().then(({ data }) => { if (data.session && !recoveryRef.current) navigate({ to: destination }); });
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === "PASSWORD_RECOVERY") {
         recoveryRef.current = true;
         setRecovery(true);
         return;
       }
-      if (s && !recoveryRef.current) navigate({ to: "/dashboard" });
+      if (s && !recoveryRef.current) navigate({ to: destination });
     });
     return () => data.subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, destination]);
 
   async function submitNewPassword(e: React.FormEvent) {
     e.preventDefault();
@@ -114,7 +124,7 @@ function AuthPage() {
     setBusy(true);
     setFormError("");
     if (mode === "signup") {
-      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/auth" } });
+      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authReturnUrl() } });
       if (error) { const msg = friendlyError(error.message, true); setFormError(msg); toast.error(msg); } else setSent(true);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -145,7 +155,7 @@ function AuthPage() {
   async function resendConfirmation() {
     if (resending || resendCooldown > 0 || !email) return;
     setResending(true);
-    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.location.origin + "/auth" } });
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authReturnUrl() } });
     setResending(false);
     if (error) { toast.error("The confirmation email could not be resent. Please try again."); return; }
     setResendCooldown(30);
@@ -163,7 +173,7 @@ function AuthPage() {
     setFormError("");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/auth" },
+      options: { redirectTo: authReturnUrl() },
     });
     if (error) {
       setGoogleBusy(false);

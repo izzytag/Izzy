@@ -71,6 +71,7 @@ describe("STATIC_SITEMAP_PATHS", () => {
       "/guides/why-restaurants-should-use-a-visual-menu",
       "/guides/how-izzy-helps-your-business-grow",
       "/guides/what-happens-when-customers-see-photos-in-your-menu",
+      "/partners",
       "/contact",
       "/terms",
       "/privacy",

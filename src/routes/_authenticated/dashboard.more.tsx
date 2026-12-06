@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, BarChart3, CreditCard, LifeBuoy, QrCode, Settings } from "lucide-react";
+import { ArrowRight, BarChart3, CreditCard, Handshake, LifeBuoy, QrCode, Settings } from "lucide-react";
 import { accountQuery } from "@/lib/account";
 import { proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
@@ -34,6 +34,7 @@ function MorePage() {
       hint: acc.isPro ? `Pro — ${proPriceLine(region)}` : `Free $0 · Pro ${proPriceLine(region)}`,
       icon: CreditCard,
     },
+    { to: "/dashboard/partner" as const, label: "Izzy Partner", hint: "Bring shops and restaurants, earn every month", icon: Handshake },
     { to: "/dashboard/settings" as const, label: "Settings", hint: "Account and shop settings", icon: Settings },
     { to: "/dashboard/support" as const, label: "Help", hint: "Contact support", icon: LifeBuoy },
   ];

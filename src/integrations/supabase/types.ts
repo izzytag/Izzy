@@ -266,6 +266,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          partner_id: string | null
           referred_by: string | null
           socials: Json
           suspended: boolean
@@ -284,6 +285,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          partner_id?: string | null
           referred_by?: string | null
           socials?: Json
           suspended?: boolean
@@ -302,6 +304,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          partner_id?: string | null
           referred_by?: string | null
           socials?: Json
           suspended?: boolean
@@ -326,6 +329,7 @@ export type Database = {
         Row: {
           current_period_end: string | null
           plan: string
+          pro_since: string | null
           razorpay_subscription_id: string | null
           status: string
           updated_at: string
@@ -334,6 +338,7 @@ export type Database = {
         Insert: {
           current_period_end?: string | null
           plan?: string
+          pro_since?: string | null
           razorpay_subscription_id?: string | null
           status?: string
           updated_at?: string
@@ -342,6 +347,7 @@ export type Database = {
         Update: {
           current_period_end?: string | null
           plan?: string
+          pro_since?: string | null
           razorpay_subscription_id?: string | null
           status?: string
           updated_at?: string
@@ -353,6 +359,124 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partners: {
+        Row: {
+          approved_at: string | null
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
+          city: string
+          code: string | null
+          created_at: string
+          id: string
+          name: string
+          reach_estimate: string | null
+          status: string
+          upi_id: string | null
+          user_id: string | null
+          whatsapp: string
+        }
+        Insert: {
+          approved_at?: string | null
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          city: string
+          code?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          reach_estimate?: string | null
+          status?: string
+          upi_id?: string | null
+          user_id?: string | null
+          whatsapp: string
+        }
+        Update: {
+          approved_at?: string | null
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
+          city?: string
+          code?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          reach_estimate?: string | null
+          status?: string
+          upi_id?: string | null
+          user_id?: string | null
+          whatsapp?: string
+        }
+        Relationships: []
+      }
+      referral_approvals: {
+        Row: {
+          approved_at: string
+          approved_by: string
+          customer_user_id: string
+          id: string
+          partner_id: string
+        }
+        Insert: {
+          approved_at?: string
+          approved_by: string
+          customer_user_id: string
+          id?: string
+          partner_id: string
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string
+          customer_user_id?: string
+          id?: string
+          partner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_approvals_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_payouts: {
+        Row: {
+          amount: number
+          id: string
+          month: string
+          paid_at: string
+          partner_id: string
+        }
+        Insert: {
+          amount: number
+          id?: string
+          month: string
+          paid_at?: string
+          partner_id: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          month?: string
+          paid_at?: string
+          partner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_payouts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
