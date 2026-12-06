@@ -27,8 +27,8 @@ export const Route = createFileRoute("/pricing")({
       title: "Pricing — Free Menu Card & Online Shop Plans | izzy",
       description: "Start free with 5 items. Pro is ₹99/month in India or $1 elsewhere for unlimited items, all themes, custom colours, no branding and full analytics.",
       path: "/pricing",
-      ogTitle: "izzy pricing — Free or Pro",
-      ogDescription: "Unlimited items, all themes, custom colours and no branding (Pro, monthly). One plan for Shops and Menu Cards.",
+      ogTitle: "izzy pricing — Free menu card, Pro ₹99/month",
+      ogDescription: "Start free with 5 dishes or products. Pro is ₹99/month in India for unlimited items, all themes, custom colours and no branding.",
     }),
     // FAQ structured data for the billing questions rendered below.
     scripts: [

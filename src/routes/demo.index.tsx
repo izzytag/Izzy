@@ -8,8 +8,8 @@ import { seoHead } from "@/lib/seo";
 export const Route = createFileRoute("/demo/")({
   head: () => ({
     ...seoHead({
-      title: "Demo shop — izzy",
-      description: "Try an example Izzy shop: browse products and prices, open an item, and see how customers order on WhatsApp from one link.",
+      title: "Demo — izzy",
+      description: "Try Izzy live: browse a demo restaurant menu card or shop, see photos and prices, and save an order — exactly what your customers will see.",
       path: "/demo",
       // An example shop is not a real business — keep it out of search results.
       robots: "noindex",
