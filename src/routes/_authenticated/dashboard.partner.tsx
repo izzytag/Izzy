@@ -16,6 +16,7 @@ import {
   validatePartnerApplication,
   validatePartnerPayoutDetails,
 } from "@/lib/partners";
+import { clearPartnerIntent } from "@/lib/auth-redirect";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -338,6 +339,9 @@ function PayoutDetailsSection({
 function PartnerDashboardPage() {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
+  // The partner page is reached — the remembered partner intent
+  // (src/lib/auth-redirect.ts) has done its job.
+  useEffect(() => clearPartnerIntent(), []);
   const { data, isPending, error } = useQuery({
     queryKey: ["partner-dashboard"],
     queryFn: () => partnerDashboard(),
