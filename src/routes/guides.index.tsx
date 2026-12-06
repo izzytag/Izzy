@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Camera, Eye, Globe, LayoutGrid, Link2, MessageCircle, QrCode, TrendingUp, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, Camera, Coffee, Eye, Globe, LayoutGrid, Link2, ListPlus, MessageCircle, QrCode, TrendingUp, UtensilsCrossed } from "lucide-react";
 import { Section } from "@/components/Section";
 import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
@@ -35,6 +35,22 @@ export const GUIDES = [
     title: "QR Menu for Restaurants in India — How It Works",
     summary:
       "How a QR menu works at the table: customers scan, see dishes with photos and prices, and save their order. Set yours up free in about two minutes — print sizes included.",
+  },
+  {
+    to: "/guides/create-restaurant-menu-online" as const,
+    icon: ListPlus,
+    label: "Create a menu",
+    title: "How to Create a Digital Menu for Free",
+    summary:
+      "Step by step: upload your dish photos, let AI draft the menu, add prices, publish, and print your table QR. Create your restaurant menu online in about two minutes.",
+  },
+  {
+    to: "/guides/digital-menu-for-cafes" as const,
+    icon: Coffee,
+    label: "Cafe menus",
+    title: "Digital Menu for Cafes — QR Menu Card Guide",
+    summary:
+      "One QR code at the counter or on every table: customers scan, see coffee and bakery items with photos and prices, and save their order. Daily specials change in seconds.",
   },
   {
     to: "/guides/menu-card-in-2-minutes-with-izzy-ai" as const,

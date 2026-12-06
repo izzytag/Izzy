@@ -87,10 +87,12 @@ describe("slimmed homepage", () => {
 });
 
 describe("slimmed guides index", () => {
-  it("lists exactly nine guides", () => {
-    expect(GUIDES).toHaveLength(9);
+  it("lists exactly eleven guides", () => {
+    expect(GUIDES).toHaveLength(11);
     expect(GUIDES.map((g) => g.to)).toEqual([
       "/guides/qr-menu-for-restaurants",
+      "/guides/create-restaurant-menu-online",
+      "/guides/digital-menu-for-cafes",
       "/guides/menu-card-in-2-minutes-with-izzy-ai",
       "/guides/why-restaurants-should-use-a-visual-menu",
       "/guides/what-happens-when-customers-see-photos-in-your-menu",

@@ -39,6 +39,8 @@ import { Route as DemoGlowLabRouteImport } from './routes/demo.glow-lab'
 import { Route as DemoSpiceRouteRouteImport } from './routes/demo.spice-route'
 import { Route as DemoThreadStudioRouteImport } from './routes/demo.thread-studio'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
+import { Route as GuidesCreateRestaurantMenuOnlineRouteImport } from './routes/guides.create-restaurant-menu-online'
+import { Route as GuidesDigitalMenuForCafesRouteImport } from './routes/guides.digital-menu-for-cafes'
 import { Route as GuidesFreeOnlineCatalogueIndiaRouteImport } from './routes/guides.free-online-catalogue-india'
 import { Route as GuidesHowIzzyHelpsYourBusinessGrowRouteImport } from './routes/guides.how-izzy-helps-your-business-grow'
 import { Route as GuidesHowToSellOnlineInIndiaRouteImport } from './routes/guides.how-to-sell-online-in-india'
@@ -211,6 +213,18 @@ const GuidesIndexRoute = GuidesIndexRouteImport.update({
   path: '/',
   getParentRoute: () => GuidesRoute,
 } as any)
+const GuidesCreateRestaurantMenuOnlineRoute =
+  GuidesCreateRestaurantMenuOnlineRouteImport.update({
+    id: '/create-restaurant-menu-online',
+    path: '/create-restaurant-menu-online',
+    getParentRoute: () => GuidesRoute,
+  } as any)
+const GuidesDigitalMenuForCafesRoute =
+  GuidesDigitalMenuForCafesRouteImport.update({
+    id: '/digital-menu-for-cafes',
+    path: '/digital-menu-for-cafes',
+    getParentRoute: () => GuidesRoute,
+  } as any)
 const GuidesFreeOnlineCatalogueIndiaRoute =
   GuidesFreeOnlineCatalogueIndiaRouteImport.update({
     id: '/free-online-catalogue-india',
@@ -368,6 +382,8 @@ export interface FileRoutesByFullPath {
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
+  '/guides/create-restaurant-menu-online': typeof GuidesCreateRestaurantMenuOnlineRoute
+  '/guides/digital-menu-for-cafes': typeof GuidesDigitalMenuForCafesRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
   '/guides/how-izzy-helps-your-business-grow': typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
@@ -417,6 +433,8 @@ export interface FileRoutesByTo {
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
+  '/guides/create-restaurant-menu-online': typeof GuidesCreateRestaurantMenuOnlineRoute
+  '/guides/digital-menu-for-cafes': typeof GuidesDigitalMenuForCafesRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
   '/guides/how-izzy-helps-your-business-grow': typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
@@ -472,6 +490,8 @@ export interface FileRoutesById {
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
+  '/guides/create-restaurant-menu-online': typeof GuidesCreateRestaurantMenuOnlineRoute
+  '/guides/digital-menu-for-cafes': typeof GuidesDigitalMenuForCafesRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
   '/guides/how-izzy-helps-your-business-grow': typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
@@ -527,6 +547,8 @@ export interface FileRouteTypes {
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
+    | '/guides/create-restaurant-menu-online'
+    | '/guides/digital-menu-for-cafes'
     | '/guides/free-online-catalogue-india'
     | '/guides/how-izzy-helps-your-business-grow'
     | '/guides/how-to-sell-online-in-india'
@@ -576,6 +598,8 @@ export interface FileRouteTypes {
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
+    | '/guides/create-restaurant-menu-online'
+    | '/guides/digital-menu-for-cafes'
     | '/guides/free-online-catalogue-india'
     | '/guides/how-izzy-helps-your-business-grow'
     | '/guides/how-to-sell-online-in-india'
@@ -630,6 +654,8 @@ export interface FileRouteTypes {
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
+    | '/guides/create-restaurant-menu-online'
+    | '/guides/digital-menu-for-cafes'
     | '/guides/free-online-catalogue-india'
     | '/guides/how-izzy-helps-your-business-grow'
     | '/guides/how-to-sell-online-in-india'
@@ -886,6 +912,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesIndexRouteImport
       parentRoute: typeof GuidesRoute
     }
+    '/guides/create-restaurant-menu-online': {
+      id: '/guides/create-restaurant-menu-online'
+      path: '/create-restaurant-menu-online'
+      fullPath: '/guides/create-restaurant-menu-online'
+      preLoaderRoute: typeof GuidesCreateRestaurantMenuOnlineRouteImport
+      parentRoute: typeof GuidesRoute
+    }
+    '/guides/digital-menu-for-cafes': {
+      id: '/guides/digital-menu-for-cafes'
+      path: '/digital-menu-for-cafes'
+      fullPath: '/guides/digital-menu-for-cafes'
+      preLoaderRoute: typeof GuidesDigitalMenuForCafesRouteImport
+      parentRoute: typeof GuidesRoute
+    }
     '/guides/free-online-catalogue-india': {
       id: '/guides/free-online-catalogue-india'
       path: '/free-online-catalogue-india'
@@ -1138,6 +1178,8 @@ const DemoRouteChildren: DemoRouteChildren = {
 const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
 interface GuidesRouteChildren {
+  GuidesCreateRestaurantMenuOnlineRoute: typeof GuidesCreateRestaurantMenuOnlineRoute
+  GuidesDigitalMenuForCafesRoute: typeof GuidesDigitalMenuForCafesRoute
   GuidesFreeOnlineCatalogueIndiaRoute: typeof GuidesFreeOnlineCatalogueIndiaRoute
   GuidesHowIzzyHelpsYourBusinessGrowRoute: typeof GuidesHowIzzyHelpsYourBusinessGrowRoute
   GuidesHowToSellOnlineInIndiaRoute: typeof GuidesHowToSellOnlineInIndiaRoute
@@ -1151,6 +1193,8 @@ interface GuidesRouteChildren {
 }
 
 const GuidesRouteChildren: GuidesRouteChildren = {
+  GuidesCreateRestaurantMenuOnlineRoute: GuidesCreateRestaurantMenuOnlineRoute,
+  GuidesDigitalMenuForCafesRoute: GuidesDigitalMenuForCafesRoute,
   GuidesFreeOnlineCatalogueIndiaRoute: GuidesFreeOnlineCatalogueIndiaRoute,
   GuidesHowIzzyHelpsYourBusinessGrowRoute:
     GuidesHowIzzyHelpsYourBusinessGrowRoute,
