@@ -76,3 +76,20 @@ export function postAuthDestination(redirect: "partner" | undefined): string {
 export function authReturnPath(redirect: "partner" | undefined): string {
   return postAuthDestination(redirect) === "/dashboard/partner" ? "/auth?redirect=partner" : "/auth";
 }
+
+/**
+ * Where the _authenticated route sends a signed-out visitor
+ * (2026-12-06 polish fix). The partner dashboard keeps its
+ * context — /auth?redirect=partner, so after sign-in the user
+ * lands back on /dashboard/partner. Every other dashboard route
+ * keeps today's behaviour (bare /auth → /dashboard).
+ */
+export type SignedOutRedirect =
+  | { to: "/auth"; search: { redirect: "partner" } }
+  | { to: "/auth"; search: { redirect: undefined } };
+
+export function signedOutRedirectForPath(pathname: string): SignedOutRedirect {
+  const path = pathname.replace(/\/$/, "") || "/";
+  if (path === "/dashboard/partner") return { to: "/auth", search: { redirect: "partner" } };
+  return { to: "/auth", search: { redirect: undefined } };
+}

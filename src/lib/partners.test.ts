@@ -11,6 +11,7 @@ import {
   isMissingPartnerTableError,
   isPaidProNow,
   isValidPartnerCode,
+  joinLandingAction,
   maskBankAccountNumber,
   monthKey,
   monthLabel,
@@ -391,5 +392,32 @@ describe("missing-table detection", () => {
     expect(isMissingPartnerTableError({ message: "column partners.bank_ifsc does not exist" })).toBe(true);
     expect(isMissingPartnerTableError({ code: "23505", message: "duplicate key" })).toBe(false);
     expect(isMissingPartnerTableError(null)).toBe(false);
+  });
+});
+
+describe("join landing decision (invalid invite link message)", () => {
+  it("proceeds to signup for a valid partner code", () => {
+    expect(joinLandingAction({ parsedCode: "ravi-1234", check: "valid" })).toBe("proceed");
+  });
+
+  it("shows the invalid-link message for unknown or rejected codes", () => {
+    expect(joinLandingAction({ parsedCode: "ravi-1234", check: "invalid" })).toBe("invalid-message");
+  });
+
+  it("shows the invalid-link message for malformed codes without any server check", () => {
+    expect(joinLandingAction({ parsedCode: null, check: null })).toBe("invalid-message");
+    expect(joinLandingAction({ parsedCode: parsePartnerCode("!!bad code!!"), check: null })).toBe("invalid-message");
+  });
+
+  it("never blocks signup when the check is unavailable", () => {
+    expect(joinLandingAction({ parsedCode: "ravi-1234", check: "unavailable" })).toBe("proceed");
+    expect(joinLandingAction({ parsedCode: "ravi-1234", check: null })).toBe("proceed");
+  });
+
+  it("valid codes still capture first-touch exactly as before", () => {
+    const storage = fakeStorage();
+    const capture = capturePartner(storage, "ravi-1234", NOW_MS);
+    expect(capture).toEqual({ code: "ravi-1234", capturedAt: NOW_MS });
+    expect(readPartnerCapture(storage, NOW_MS)).toEqual(capture);
   });
 });

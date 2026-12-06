@@ -18,14 +18,21 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): { redirect?: "partner" | undefined } => ({
     redirect: search["redirect"] === "partner" ? "partner" : undefined,
   }),
-  head: () => ({
-    ...seoHead({
+  head: () => {
+    const seo = seoHead({
       title: "Log in or sign up — izzy",
       description: "Create your free Izzy page — a shop for products with WhatsApp orders, or a menu card for your restaurant with a QR code.",
       path: "/auth",
       robots: "noindex",
-    }),
-  }),
+    });
+    return {
+      ...seo,
+      // Warm the connection to Google early so the GIS sign-in
+      // script (loaded by GoogleSignInButton) arrives sooner —
+      // the button area shows a same-size placeholder meanwhile.
+      links: [...seo.links, { rel: "preconnect", href: "https://accounts.google.com" }],
+    };
+  },
   component: AuthPage,
 });
 

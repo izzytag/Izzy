@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateNonce, googleSignInMethod, hashNonce } from "./google-signin";
+import { generateNonce, gisButtonDisplayState, googleSignInMethod, hashNonce } from "./google-signin";
 
 describe("googleSignInMethod", () => {
   it("uses GIS when a client ID is configured", () => {
@@ -35,5 +35,25 @@ describe("hashNonce", () => {
     const b = generateNonce();
     expect(await hashNonce(a)).toBe(await hashNonce(a));
     expect(await hashNonce(a)).not.toBe(await hashNonce(b));
+  });
+});
+
+describe("gisButtonDisplayState (no blank gap while GIS loads)", () => {
+  it("shows the placeholder while the GIS script is still loading", () => {
+    expect(gisButtonDisplayState({ method: "gis", gisFailed: false, gisRendered: false })).toBe("placeholder");
+  });
+
+  it("shows Google's button once rendered", () => {
+    expect(gisButtonDisplayState({ method: "gis", gisFailed: false, gisRendered: true })).toBe("button");
+  });
+
+  it("falls back to the OAuth button when GIS fails to load", () => {
+    expect(gisButtonDisplayState({ method: "gis", gisFailed: true, gisRendered: false })).toBe("fallback");
+    expect(gisButtonDisplayState({ method: "gis", gisFailed: true, gisRendered: true })).toBe("fallback");
+  });
+
+  it("always uses the OAuth fallback when no client ID is configured", () => {
+    expect(gisButtonDisplayState({ method: "oauth", gisFailed: false, gisRendered: false })).toBe("fallback");
+    expect(gisButtonDisplayState({ method: "oauth", gisFailed: false, gisRendered: true })).toBe("fallback");
   });
 });

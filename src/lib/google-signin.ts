@@ -41,3 +41,25 @@ export async function hashNonce(nonce: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/**
+ * What the Google sign-in area shows (2026-12-06 polish fix).
+ * The GIS script loads async, so before Google's button renders
+ * there used to be a blank gap. Now the area shows, in order:
+ * - "fallback": the OAuth button (no client ID, or GIS failed) —
+ *   unchanged behaviour.
+ * - "placeholder": an instant same-size stand-in while the GIS
+ *   script loads and Google renders its button, so there is no
+ *   blank gap and no layout shift.
+ * - "button": Google's rendered GIS button.
+ */
+export type GisButtonDisplay = "fallback" | "placeholder" | "button";
+
+export function gisButtonDisplayState(input: {
+  method: "gis" | "oauth";
+  gisFailed: boolean;
+  gisRendered: boolean;
+}): GisButtonDisplay {
+  if (input.method !== "gis" || input.gisFailed) return "fallback";
+  return input.gisRendered ? "button" : "placeholder";
+}

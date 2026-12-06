@@ -60,3 +60,34 @@ describe("post-auth destination (partner landing)", () => {
     expect(needsOnboardingRedirect(null, destination)).toBe(true);
   });
 });
+
+describe("signed-out bounce target (partner context kept)", () => {
+  it("sends signed-out /dashboard/partner visits to /auth?redirect=partner", async () => {
+    const { signedOutRedirectForPath } = await import("@/lib/auth-redirect");
+    expect(signedOutRedirectForPath("/dashboard/partner")).toEqual({
+      to: "/auth",
+      search: { redirect: "partner" },
+    });
+    expect(signedOutRedirectForPath("/dashboard/partner/")).toEqual({
+      to: "/auth",
+      search: { redirect: "partner" },
+    });
+  });
+
+  it("keeps every other dashboard route on bare /auth, as today", async () => {
+    const { signedOutRedirectForPath } = await import("@/lib/auth-redirect");
+    expect(signedOutRedirectForPath("/dashboard")).toEqual({ to: "/auth", search: { redirect: undefined } });
+    expect(signedOutRedirectForPath("/dashboard/products")).toEqual({ to: "/auth", search: { redirect: undefined } });
+    expect(signedOutRedirectForPath("/onboarding")).toEqual({ to: "/auth", search: { redirect: undefined } });
+  });
+
+  it("partner bounce + remembered intent lands back on the partner page after sign-in", async () => {
+    const { signedOutRedirectForPath } = await import("@/lib/auth-redirect");
+    window.sessionStorage.clear();
+    // The route guard remembers intent before bouncing…
+    rememberPartnerIntent();
+    expect(signedOutRedirectForPath("/dashboard/partner").search.redirect).toBe("partner");
+    // …so even if the param is later dropped, sign-in lands right.
+    expect(postAuthDestination(undefined)).toBe("/dashboard/partner");
+  });
+});
