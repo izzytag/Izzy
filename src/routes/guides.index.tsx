@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Camera, Eye, Globe, LayoutGrid, Link2, MessageCircle, TrendingUp, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, Camera, Eye, Globe, LayoutGrid, Link2, MessageCircle, QrCode, TrendingUp, UtensilsCrossed } from "lucide-react";
 import { Section } from "@/components/Section";
 import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
@@ -28,6 +28,14 @@ export const Route = createFileRoute("/guides/")({
 });
 
 export const GUIDES = [
+  {
+    to: "/guides/qr-menu-for-restaurants" as const,
+    icon: QrCode,
+    label: "QR menus",
+    title: "QR Menu for Restaurants in India — How It Works",
+    summary:
+      "How a QR menu works at the table: customers scan, see dishes with photos and prices, and save their order. Set yours up free in about two minutes — print sizes included.",
+  },
   {
     to: "/guides/menu-card-in-2-minutes-with-izzy-ai" as const,
     icon: UtensilsCrossed,

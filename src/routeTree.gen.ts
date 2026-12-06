@@ -44,6 +44,7 @@ import { Route as GuidesHowIzzyHelpsYourBusinessGrowRouteImport } from './routes
 import { Route as GuidesHowToSellOnlineInIndiaRouteImport } from './routes/guides.how-to-sell-online-in-india'
 import { Route as GuidesInstagramBioShopLinkSetupRouteImport } from './routes/guides.instagram-bio-shop-link-setup'
 import { Route as GuidesMenuCardIn2MinutesWithIzzyAiRouteImport } from './routes/guides.menu-card-in-2-minutes-with-izzy-ai'
+import { Route as GuidesQrMenuForRestaurantsRouteImport } from './routes/guides.qr-menu-for-restaurants'
 import { Route as GuidesSellOnWhatsappRouteImport } from './routes/guides.sell-on-whatsapp'
 import { Route as GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRouteImport } from './routes/guides.what-happens-when-customers-see-photos-in-your-menu'
 import { Route as GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport } from './routes/guides.why-restaurants-should-use-a-visual-menu'
@@ -240,6 +241,12 @@ const GuidesMenuCardIn2MinutesWithIzzyAiRoute =
     path: '/menu-card-in-2-minutes-with-izzy-ai',
     getParentRoute: () => GuidesRoute,
   } as any)
+const GuidesQrMenuForRestaurantsRoute =
+  GuidesQrMenuForRestaurantsRouteImport.update({
+    id: '/qr-menu-for-restaurants',
+    path: '/qr-menu-for-restaurants',
+    getParentRoute: () => GuidesRoute,
+  } as any)
 const GuidesSellOnWhatsappRoute = GuidesSellOnWhatsappRouteImport.update({
   id: '/sell-on-whatsapp',
   path: '/sell-on-whatsapp',
@@ -366,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
   '/guides/menu-card-in-2-minutes-with-izzy-ai': typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
+  '/guides/qr-menu-for-restaurants': typeof GuidesQrMenuForRestaurantsRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
@@ -414,6 +422,7 @@ export interface FileRoutesByTo {
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
   '/guides/menu-card-in-2-minutes-with-izzy-ai': typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
+  '/guides/qr-menu-for-restaurants': typeof GuidesQrMenuForRestaurantsRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
@@ -468,6 +477,7 @@ export interface FileRoutesById {
   '/guides/how-to-sell-online-in-india': typeof GuidesHowToSellOnlineInIndiaRoute
   '/guides/instagram-bio-shop-link-setup': typeof GuidesInstagramBioShopLinkSetupRoute
   '/guides/menu-card-in-2-minutes-with-izzy-ai': typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
+  '/guides/qr-menu-for-restaurants': typeof GuidesQrMenuForRestaurantsRoute
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
     | '/guides/menu-card-in-2-minutes-with-izzy-ai'
+    | '/guides/qr-menu-for-restaurants'
     | '/guides/sell-on-whatsapp'
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
     | '/guides/menu-card-in-2-minutes-with-izzy-ai'
+    | '/guides/qr-menu-for-restaurants'
     | '/guides/sell-on-whatsapp'
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
@@ -623,6 +635,7 @@ export interface FileRouteTypes {
     | '/guides/how-to-sell-online-in-india'
     | '/guides/instagram-bio-shop-link-setup'
     | '/guides/menu-card-in-2-minutes-with-izzy-ai'
+    | '/guides/qr-menu-for-restaurants'
     | '/guides/sell-on-whatsapp'
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
@@ -908,6 +921,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesMenuCardIn2MinutesWithIzzyAiRouteImport
       parentRoute: typeof GuidesRoute
     }
+    '/guides/qr-menu-for-restaurants': {
+      id: '/guides/qr-menu-for-restaurants'
+      path: '/qr-menu-for-restaurants'
+      fullPath: '/guides/qr-menu-for-restaurants'
+      preLoaderRoute: typeof GuidesQrMenuForRestaurantsRouteImport
+      parentRoute: typeof GuidesRoute
+    }
     '/guides/sell-on-whatsapp': {
       id: '/guides/sell-on-whatsapp'
       path: '/sell-on-whatsapp'
@@ -1123,6 +1143,7 @@ interface GuidesRouteChildren {
   GuidesHowToSellOnlineInIndiaRoute: typeof GuidesHowToSellOnlineInIndiaRoute
   GuidesInstagramBioShopLinkSetupRoute: typeof GuidesInstagramBioShopLinkSetupRoute
   GuidesMenuCardIn2MinutesWithIzzyAiRoute: typeof GuidesMenuCardIn2MinutesWithIzzyAiRoute
+  GuidesQrMenuForRestaurantsRoute: typeof GuidesQrMenuForRestaurantsRoute
   GuidesSellOnWhatsappRoute: typeof GuidesSellOnWhatsappRoute
   GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute: typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   GuidesWhyRestaurantsShouldUseAVisualMenuRoute: typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
@@ -1137,6 +1158,7 @@ const GuidesRouteChildren: GuidesRouteChildren = {
   GuidesInstagramBioShopLinkSetupRoute: GuidesInstagramBioShopLinkSetupRoute,
   GuidesMenuCardIn2MinutesWithIzzyAiRoute:
     GuidesMenuCardIn2MinutesWithIzzyAiRoute,
+  GuidesQrMenuForRestaurantsRoute: GuidesQrMenuForRestaurantsRoute,
   GuidesSellOnWhatsappRoute: GuidesSellOnWhatsappRoute,
   GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute:
     GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute,

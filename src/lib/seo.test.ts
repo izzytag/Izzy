@@ -58,7 +58,7 @@ describe("escapeXml", () => {
 });
 
 describe("STATIC_SITEMAP_PATHS", () => {
-  it("covers every public static route including all eight guides", () => {
+  it("covers every public static route including all nine guides", () => {
     expect([...STATIC_SITEMAP_PATHS]).toEqual([
       "/",
       "/pricing",
@@ -67,6 +67,7 @@ describe("STATIC_SITEMAP_PATHS", () => {
       "/guides/sell-on-whatsapp",
       "/guides/instagram-bio-shop-link-setup",
       "/guides/free-online-catalogue-india",
+      "/guides/qr-menu-for-restaurants",
       "/guides/menu-card-in-2-minutes-with-izzy-ai",
       "/guides/why-restaurants-should-use-a-visual-menu",
       "/guides/how-izzy-helps-your-business-grow",
