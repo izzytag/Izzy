@@ -485,6 +485,30 @@ export function partnerDashboardState(status: string | null | undefined): Partne
 }
 
 /**
+ * /join/<code> landing decision (2026-12-06 polish fix). The join
+ * page asks the server whether the code resolves to a pending or
+ * approved partner before routing to signup:
+ * - malformed code, or server says invalid (unknown/rejected):
+ *   show "This invite link is not valid…" with a continue button
+ *   — and do NOT store a capture, so a bad link cannot poison the
+ *   30-day first-touch slot ahead of a later valid link.
+ * - server says valid: store the first-touch capture and route
+ *   to signup, exactly as before.
+ * - server unavailable (check failed / tables missing): proceed
+ *   as before — a broken check must never block a signup.
+ */
+export type JoinCodeCheck = "valid" | "invalid" | "unavailable";
+
+export function joinLandingAction(input: {
+  parsedCode: string | null;
+  check: JoinCodeCheck | null;
+}): "proceed" | "invalid-message" {
+  if (!input.parsedCode) return "invalid-message";
+  if (input.check === "invalid") return "invalid-message";
+  return "proceed";
+}
+
+/**
  * True when a Supabase error means the partner tables/columns do
  * not exist yet (migration 0017 not applied). Callers degrade
  * gracefully: the programme reports as not yet open instead of

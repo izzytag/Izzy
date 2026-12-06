@@ -16,6 +16,7 @@ import {
   referralGate,
   validatePartnerApplication,
   validatePartnerPayoutDetails,
+  type JoinCodeCheck,
   type PartnerCapture,
   type PartnerSubscriptionLike,
 } from "./partners";
@@ -360,6 +361,39 @@ export const applyAsPartner = createServerFn({ method: "POST" })
       throw new Error("Could not submit your application. Please try again.");
     }
     return { ok: true };
+  });
+
+// ------------------------------------------------------------------
+// Join-link check: is this /join/<code> a live partner link?
+// ------------------------------------------------------------------
+
+/**
+ * Public (signed-out) check for the /join/<code> landing page
+ * (2026-12-06 polish fix). Returns only whether the code resolves
+ * to a pending or approved partner — no partner data leaves the
+ * server. "unavailable" (tables missing / lookup failed) tells
+ * the page to proceed to signup exactly as before, so a broken
+ * check never blocks anyone.
+ */
+export const checkPartnerCode = createServerFn({ method: "GET" })
+  .inputValidator((d: { code?: string }) => ({
+    code: String(d?.code ?? "").trim().toLowerCase().slice(0, 40),
+  }))
+  .handler(async ({ data }): Promise<{ status: JoinCodeCheck }> => {
+    const parsedCode = parsePartnerCode(data.code);
+    if (!parsedCode) return { status: "invalid" };
+    try {
+      const admin = await loadAdmin();
+      const { data: partner, error } = await admin
+        .from("partners")
+        .select("id, user_id, status")
+        .eq("code", parsedCode)
+        .maybeSingle();
+      if (error) return { status: "unavailable" };
+      return { status: attributionPartnerFromRow(partner) ? "valid" : "invalid" };
+    } catch {
+      return { status: "unavailable" };
+    }
   });
 
 // ------------------------------------------------------------------
