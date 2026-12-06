@@ -355,6 +355,117 @@ export function monthLabel(key: string): string {
   return d.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+// ------------------------------------------------------------------
+// Partner dashboard display logic (2026-12-06 full dashboard)
+// ------------------------------------------------------------------
+
+/** Day of the month payouts are made (programme terms). */
+export const PARTNER_PAYOUT_DAY = 5;
+
+/**
+ * The next payout date as YYYY-MM-DD: the 5th of this month when
+ * today is on or before the 5th, otherwise the 5th of next month.
+ * Payouts for a month are made on the 5th of the following month.
+ */
+export function nextPayoutDateKey(now: Date = new Date()): string {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  const target = now.getUTCDate() <= PARTNER_PAYOUT_DAY ? new Date(Date.UTC(y, m, PARTNER_PAYOUT_DAY)) : new Date(Date.UTC(y, m + 1, PARTNER_PAYOUT_DAY));
+  return target.toISOString().slice(0, 10);
+}
+
+/**
+ * Where one referred customer stands, for the partner dashboard:
+ * - earning: passes the full gate — commission counts this month.
+ * - paying: paying Pro, but not yet earning (no live product yet,
+ *   or referral not yet approved by Izzy).
+ * - live: shop/menu published with a live product, not paying yet.
+ * - signed-up: account exists, nothing live or paid yet.
+ */
+export type PartnerCustomerStatus = "earning" | "paying" | "live" | "signed-up";
+
+export function partnerCustomerStatus(gate: ReferralGate): PartnerCustomerStatus {
+  if (gate.counts) return "earning";
+  if (gate.paid) return "paying";
+  if (gate.published) return "live";
+  return "signed-up";
+}
+
+/** Summary counts for the dashboard's "My customers" header. */
+export function partnerCustomerCounts(gates: readonly ReferralGate[]): {
+  total: number;
+  liveShops: number;
+  paying: number;
+  earning: number;
+} {
+  return {
+    total: gates.length,
+    liveShops: gates.filter((g) => g.published).length,
+    paying: gates.filter((g) => g.paid).length,
+    earning: gates.filter((g) => g.counts).length,
+  };
+}
+
+type EarningsCustomer = { sub: PartnerSubscriptionLike; liveItemCount: number; adminApproved: boolean };
+
+/**
+ * Commission per calendar month from the earliest customer's
+ * pro_since month up to the current month (newest first). Months
+ * with ₹0 are included so callers can show an honest history;
+ * capped at 36 months back. Same launch-forward approximation as
+ * monthlyEarnings (current gate facts applied to each month).
+ */
+export function earningsByMonth(
+  customers: readonly EarningsCustomer[],
+  now: Date = new Date(),
+): { month: string; amount: number }[] {
+  if (customers.length === 0) return [];
+  let earliest: Date | null = null;
+  for (const c of customers) {
+    if (!c.sub?.pro_since) continue;
+    const since = new Date(c.sub.pro_since);
+    if (Number.isNaN(since.getTime())) continue;
+    const anchor = new Date(Date.UTC(since.getUTCFullYear(), since.getUTCMonth(), 1));
+    if (!earliest || anchor < earliest) earliest = anchor;
+  }
+  const currentAnchor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  if (!earliest || earliest > currentAnchor) earliest = currentAnchor;
+  const monthsBack = Math.min(35, wholeMonthsBetween(earliest, currentAnchor));
+  const start = new Date(Date.UTC(currentAnchor.getUTCFullYear(), currentAnchor.getUTCMonth() - monthsBack, 1));
+  const rows: { month: string; amount: number }[] = [];
+  for (let i = 0; i <= monthsBack; i += 1) {
+    const monthDate = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+    rows.push({ month: monthKey(monthDate), amount: monthlyEarnings(customers, monthDate) });
+  }
+  return rows.reverse();
+}
+
+/**
+ * The dashboard's earnings summary: this month, total earned so
+ * far (all months, launch-forward), paid out so far (recorded
+ * payouts), and the months still awaiting payout (earned, not yet
+ * recorded as paid — including the current accruing month).
+ */
+export function partnerEarningsSummary(
+  customers: readonly EarningsCustomer[],
+  payouts: readonly { month: string; amount: number }[],
+  now: Date = new Date(),
+): {
+  thisMonth: number;
+  totalEarned: number;
+  paidOut: number;
+  pendingPayouts: { month: string; amount: number }[];
+} {
+  const byMonth = earningsByMonth(customers, now);
+  const paidMonthsSet = new Set(payouts.map((p) => p.month));
+  return {
+    thisMonth: monthlyEarnings(customers, now),
+    totalEarned: byMonth.reduce((sum, r) => sum + r.amount, 0),
+    paidOut: payouts.reduce((sum, p) => sum + p.amount, 0),
+    pendingPayouts: byMonth.filter((r) => r.amount > 0 && !paidMonthsSet.has(r.month)),
+  };
+}
+
 /**
  * Partner application validation (shared by the form and the server
  * function). WhatsApp: Indian mobile — optional +91/91 prefix, then

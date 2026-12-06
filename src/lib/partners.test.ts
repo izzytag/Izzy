@@ -16,6 +16,7 @@ import {
   monthKey,
   monthLabel,
   monthlyEarnings,
+  nextPayoutDateKey,
   normalizeBankAccountNumber,
   normalizeIfsc,
   normalizeUpiId,
@@ -24,7 +25,11 @@ import {
   paidMonths,
   parsePartnerCode,
   partnerCodeFromName,
+  partnerCustomerCounts,
+  partnerCustomerStatus,
   partnerDashboardState,
+  partnerEarningsSummary,
+  earningsByMonth,
   readPartnerCapture,
   referralGate,
   validatePartnerApplication,
@@ -419,5 +424,71 @@ describe("join landing decision (invalid invite link message)", () => {
     const capture = capturePartner(storage, "ravi-1234", NOW_MS);
     expect(capture).toEqual({ code: "ravi-1234", capturedAt: NOW_MS });
     expect(readPartnerCapture(storage, NOW_MS)).toEqual(capture);
+  });
+});
+
+describe("partner dashboard display logic", () => {
+  const earningCustomer = { sub: activePro("2026-10-01T00:00:00Z"), liveItemCount: 2, adminApproved: true };
+  const freeCustomer = { sub: null, liveItemCount: 0, adminApproved: false };
+
+  it("next payout date is the next 5th of the month", () => {
+    expect(nextPayoutDateKey(new Date("2026-12-06T10:00:00Z"))).toBe("2027-01-05");
+    expect(nextPayoutDateKey(new Date("2026-12-03T10:00:00Z"))).toBe("2026-12-05");
+    expect(nextPayoutDateKey(new Date("2026-12-05T10:00:00Z"))).toBe("2026-12-05");
+    expect(nextPayoutDateKey(new Date("2026-01-31T10:00:00Z"))).toBe("2026-02-05");
+  });
+
+  it("maps gate facts to customer status", () => {
+    expect(partnerCustomerStatus(referralGate({ sub: activePro("2026-10-01T00:00:00Z"), liveItemCount: 1, adminApproved: true, now: NOW }))).toBe("earning");
+    expect(partnerCustomerStatus(referralGate({ sub: activePro("2026-10-01T00:00:00Z"), liveItemCount: 1, adminApproved: false, now: NOW }))).toBe("paying");
+    expect(partnerCustomerStatus(referralGate({ sub: activePro("2026-10-01T00:00:00Z"), liveItemCount: 0, adminApproved: true, now: NOW }))).toBe("paying");
+    expect(partnerCustomerStatus(referralGate({ sub: null, liveItemCount: 3, adminApproved: false, now: NOW }))).toBe("live");
+    expect(partnerCustomerStatus(referralGate({ sub: null, liveItemCount: 0, adminApproved: false, now: NOW }))).toBe("signed-up");
+  });
+
+  it("counts signups, live shops, paying and earning", () => {
+    const gates = [
+      referralGate({ sub: activePro("2026-10-01T00:00:00Z"), liveItemCount: 1, adminApproved: true, now: NOW }),
+      referralGate({ sub: activePro("2026-11-01T00:00:00Z"), liveItemCount: 0, adminApproved: false, now: NOW }),
+      referralGate({ sub: null, liveItemCount: 2, adminApproved: false, now: NOW }),
+      referralGate({ sub: null, liveItemCount: 0, adminApproved: false, now: NOW }),
+    ];
+    expect(partnerCustomerCounts(gates)).toEqual({ total: 4, liveShops: 2, paying: 2, earning: 1 });
+    expect(partnerCustomerCounts([])).toEqual({ total: 0, liveShops: 0, paying: 0, earning: 0 });
+  });
+
+  it("earnings by month runs from the earliest pro_since month, newest first", () => {
+    const rows = earningsByMonth([earningCustomer, freeCustomer], NOW);
+    expect(rows).toEqual([
+      { month: "2026-12-01", amount: 50 },
+      { month: "2026-11-01", amount: 50 },
+      { month: "2026-10-01", amount: 50 },
+    ]);
+    expect(earningsByMonth([], NOW)).toEqual([]);
+    expect(earningsByMonth([freeCustomer], NOW)).toEqual([{ month: "2026-12-01", amount: 0 }]);
+  });
+
+  it("earnings summary: this month, total, paid out and pending months", () => {
+    const summary = partnerEarningsSummary(
+      [earningCustomer, freeCustomer],
+      [{ month: "2026-10-01", amount: 50 }],
+      NOW,
+    );
+    expect(summary.thisMonth).toBe(50);
+    expect(summary.totalEarned).toBe(150);
+    expect(summary.paidOut).toBe(50);
+    expect(summary.pendingPayouts).toEqual([
+      { month: "2026-12-01", amount: 50 },
+      { month: "2026-11-01", amount: 50 },
+    ]);
+  });
+
+  it("earnings summary is honest zeros with no customers", () => {
+    expect(partnerEarningsSummary([], [], NOW)).toEqual({
+      thisMonth: 0,
+      totalEarned: 0,
+      paidOut: 0,
+      pendingPayouts: [],
+    });
   });
 });
