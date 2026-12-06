@@ -17,4 +17,21 @@ export default defineConfig({
       maxDuration: 60,
     },
   },
+  // Long-cache the bundled static images (optimization audit
+  // 2026-12-07, Batch A): filenames under public/ are stable, so
+  // browsers and the CDN can keep them for a year instead of
+  // revalidating on every visit. If an image's content ever
+  // changes, give it a new filename. Seller uploads live in
+  // Supabase storage and are not affected.
+  routeRules: {
+    "/examples/**": {
+      headers: { "cache-control": "public, max-age=31536000, immutable" },
+    },
+    "/guides/**": {
+      headers: { "cache-control": "public, max-age=31536000, immutable" },
+    },
+    "/og-image.jpg": {
+      headers: { "cache-control": "public, max-age=31536000, immutable" },
+    },
+  },
 });

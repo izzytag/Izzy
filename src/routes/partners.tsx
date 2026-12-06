@@ -9,7 +9,7 @@ export const Route = createFileRoute("/partners")({
     ...seoHead({
       title: "Izzy Partner — Earn ₹50/month per Restaurant | izzy",
       description:
-        "Bring restaurants and shops to Izzy and earn ₹50/month per paying customer for two years, then ₹25/month. Sign up for a free Izzy account, then apply from your dashboard.",
+        "Bring restaurants to Izzy and earn ₹50/month per paying customer for two years, then ₹25/month. Sign up free, then apply from your dashboard.",
       path: "/partners",
       ogTitle: "Become an Izzy Partner",
       ogDescription:

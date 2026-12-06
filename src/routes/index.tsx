@@ -20,18 +20,22 @@ import { useSession } from "@/lib/useSession";
 import type { ThemeId } from "@/lib/themes";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    // SEO title/description target the searches sellers actually
-    // type — "online shop India", "sell on WhatsApp", home bakers
-    // and handmade sellers. Only the search-facing title/description
-    // move here; the visible H1 carries the free-online-shop intent.
-    ...seoHead({
+  head: () => {
+    const seo = seoHead({
       title: "Online Menu & Online Shop in India | izzy",
-      description: "Create your restaurant's online menu in 2 minutes — dishes with photos and prices, a QR code for every table. Or open an online shop and take WhatsApp orders.",
+      description: "Create your restaurant's online menu in 2 minutes — dishes with photos and prices, QR code for every table. Or open an online shop and take WhatsApp orders.",
       path: "/",
       ogTitle: "Create your menu in 2 minutes | izzy",
       ogDescription: "Your restaurant menu card or shop page, ready in 2 minutes. Customers see photos and prices and save their order. Free to start.",
-    }),
+    });
+    return {
+      ...seo,
+      // Preload ONLY the hero phone's first dish photo (the LCP
+      // candidate inside the Spice Route mockup). The shop logo in
+      // the same mockup renders eager, so React preloads it itself.
+      // Showcase photos below the fold are loading="lazy" so React
+      // no longer preloads them (optimization audit 2026-12-07).
+      links: [...seo.links, { rel: "preload", as: "image", href: "/examples/spice-paneer-tikka.webp" }],
     // Structured data: only facts — the platform's name, URL and
     // logo, plus the FAQ content rendered on this page. No ratings
     // or reviews are claimed anywhere.
@@ -51,7 +55,8 @@ export const Route = createFileRoute("/")({
         children: faqPageJsonLd(FAQS),
       },
     ],
-  }),
+    };
+  },
   component: Landing,
 });
 
@@ -256,7 +261,7 @@ export function Landing() {
               return (
                 <Reveal key={s.label} delay={i * 90} className="h-full">
                   <Link to={s.demoPath} className="block h-full overflow-hidden rounded-3xl border border-border bg-card shadow-pin transition-transform duration-300 hover:-translate-y-1">
-                    <img src={photo} alt={photoAlt} className="aspect-[4/3] w-full object-cover" />
+                    <img src={photo} alt={photoAlt} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
                     <div className="p-6">
                       <h3 className="text-xl font-semibold">{s.data.display_name}</h3>
                       <p className="mt-1 text-sm font-medium text-muted-foreground">{s.label}</p>
