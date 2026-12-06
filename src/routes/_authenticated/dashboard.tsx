@@ -1,10 +1,11 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   BarChart3, ChevronUp, CreditCard, Ellipsis, House, LifeBuoy, LogOut, Menu, Package, QrCode, Settings, Store,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
+import { needsOnboardingRedirect } from "@/lib/dashboard-guard";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Logo } from "@/components/Logo";
 import { Badge } from "@/components/ui/badge";
@@ -17,12 +18,14 @@ import { DashboardLoading } from "@/components/DashboardLoading";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — izzy" }, { name: "robots", content: "noindex" }] }),
-  loader: async ({ context }) => {
+  loader: async ({ context, location }) => {
     const acc = await context.queryClient.ensureQueryData(accountQuery);
     // Owners who have not claimed a shop link yet go through
-    // onboarding first — every dashboard screen needs a username.
-    // Owners with one never see onboarding again.
-    if (!acc.profile.username) throw redirect({ to: "/onboarding" });
+    // onboarding first — every shop screen needs a username.
+    // Owners with one never see onboarding again. The partner
+    // page is exempt: applying to become a partner must not
+    // require shop setup (see src/lib/dashboard-guard.ts).
+    if (needsOnboardingRedirect(acc.profile.username, location.pathname)) throw redirect({ to: "/onboarding" });
     return acc;
   },
   pendingComponent: DashboardLoading,
@@ -60,7 +63,16 @@ function useSignOut() {
 function DashboardLayout() {
   const { data } = useSuspenseQuery(accountQuery);
   const signOut = useSignOut();
+  const location = useLocation();
   const p = data.profile;
+  // The loader guard only runs when this layout first matches.
+  // A partner-only account (no shop link yet) starts on the
+  // partner page; if they then tap a shop screen, send them to
+  // onboarding here instead of rendering a screen that needs a
+  // username.
+  if (needsOnboardingRedirect(p.username, location.pathname)) {
+    return <Navigate to="/onboarding" replace />;
+  }
   const businessName = p.display_name || p.username || "Your shop";
   // Menu Card sellers see menu words in the nav ("Menu items",
   // "My Menu"); shop wording is exactly as before.
@@ -102,7 +114,7 @@ function DashboardLayout() {
                 : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">{businessName[0]?.toUpperCase()}</span>}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold leading-tight">{businessName}</span>
-                <span className="block truncate text-sm text-muted-foreground">@{p.username}</span>
+                {p.username && <span className="block truncate text-sm text-muted-foreground">@{p.username}</span>}
               </span>
               <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
