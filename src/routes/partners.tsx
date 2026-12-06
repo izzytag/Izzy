@@ -34,7 +34,7 @@ const STEPS = [
   {
     icon: Link2,
     title: "Get your personal link",
-    body: "Once your application is approved, your personal Izzy link is generated automatically in your partner dashboard. Share it with shops and restaurants — anyone who signs up through it is recorded as your customer.",
+    body: "As soon as you apply, your personal Izzy link and QR code are generated in your partner dashboard — start sharing straight away. Anyone who signs up through your link is recorded as your customer; earnings count once your application is approved.",
   },
   {
     icon: Store,
