@@ -231,6 +231,24 @@ describe("SEO work 2026-11-24", () => {
     expect(metaContent(head, "name", "description") as string).toContain("WhatsApp");
   });
 
+  it("homepage share preview uses the approved shop-and-menu words while the SEO title stays", () => {
+    const head = getHead(IndexRoute);
+
+    expect(titleOf(head)).toBe("Create your online shop in India — sell on WhatsApp | izzy");
+    expect(metaContent(head, "name", "description")).toBe(
+      "Create a free online shop in India for home bakers, handmade sellers or restaurant menu cards. Add photos and prices, share one link, take WhatsApp orders.",
+    );
+    expect(metaContent(head, "property", "og:title")).toBe("Create your menu in 2 minutes | izzy");
+    expect(metaContent(head, "name", "twitter:title")).toBe("Create your menu in 2 minutes | izzy");
+    expect(metaContent(head, "property", "og:description")).toBe(
+      "Your restaurant menu card or shop page, ready in 2 minutes. Customers see photos and prices and save their order. Free to start.",
+    );
+    expect(metaContent(head, "name", "twitter:description")).toBe(
+      "Your restaurant menu card or shop page, ready in 2 minutes. Customers see photos and prices and save their order. Free to start.",
+    );
+    expect(metaContent(head, "property", "og:image")).toBe("https://izzytag.shop/og-image.jpg");
+  });
+
   it("every guide carries Article JSON-LD matching its own H1 and URL", () => {
     const guides: { route: unknown; headline: string; path: string }[] = [
       {
