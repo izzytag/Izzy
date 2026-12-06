@@ -7,7 +7,6 @@ import {
   DEFAULT_OG_IMAGE,
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_WIDTH,
-  MENU_OG_IMAGE,
   SITE_URL,
   escapeJsonLd,
   menuItemJsonLd,
@@ -49,14 +48,11 @@ export const Route = createFileRoute("/$username")({
       { name: "twitter:description", content: desc },
     ];
     // Share image: the seller's avatar when one is set, otherwise the
-    // repo-owned banner for the page type (menu banner for Menu Card
-    // pages, default banner for shops) — every shop share should
-    // carry an image.
-    const fallbackImage = menuMode ? MENU_OG_IMAGE : DEFAULT_OG_IMAGE;
-    const shareImage = p.avatar_url?.startsWith("https://") ? p.avatar_url : fallbackImage;
+    // repo-owned default — every shop share should carry an image.
+    const shareImage = p.avatar_url?.startsWith("https://") ? p.avatar_url : DEFAULT_OG_IMAGE;
     meta.push({ property: "og:image", content: shareImage }, { name: "twitter:image", content: shareImage });
-    // Dimensions only for the repo-owned banners (seller avatars vary).
-    if (shareImage === DEFAULT_OG_IMAGE || shareImage === MENU_OG_IMAGE) {
+    // Dimensions only for the default banner (seller avatars vary).
+    if (shareImage === DEFAULT_OG_IMAGE) {
       meta.push(
         { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
         { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },

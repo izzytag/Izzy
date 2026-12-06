@@ -16,13 +16,7 @@ export const SITE_URL = "https://izzytag.shop";
  *  the seller's own avatar when one exists. */
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 
-/** Restaurant/menu share image: the menu-themed link-preview banner
- *  (1200×630, public/og-image-menu.jpg). Used by menu-mode pages
- *  that would otherwise fall back to DEFAULT_OG_IMAGE. */
-export const MENU_OG_IMAGE = `${SITE_URL}/og-image-menu.jpg`;
-
-/** Pixel size of the repo-owned share banners (DEFAULT_OG_IMAGE and
- *  MENU_OG_IMAGE), for og:image:width/height. */
+/** Pixel size of DEFAULT_OG_IMAGE, for og:image:width/height. */
 export const DEFAULT_OG_IMAGE_WIDTH = "1200";
 export const DEFAULT_OG_IMAGE_HEIGHT = "630";
 
@@ -292,10 +286,10 @@ export function seoHead({
       { property: "og:type", content: ogType },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
-      // Dimensions only for the repo-owned banners — pages that pass
+      // Dimensions only for the default banner — pages that pass
       // their own ogImage keep their own size, so no width/height
       // is claimed for them.
-      ...(ogImage === DEFAULT_OG_IMAGE || ogImage === MENU_OG_IMAGE
+      ...(ogImage === DEFAULT_OG_IMAGE
         ? [
             { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
             { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
