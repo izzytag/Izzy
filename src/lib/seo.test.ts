@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_OG_IMAGE,
   LEGACY_GUIDE_REDIRECTS,
+  MENU_OG_IMAGE,
   STATIC_SITEMAP_PATHS,
   SITE_URL,
   articleJsonLd,
@@ -202,6 +203,20 @@ describe("seoHead", () => {
     });
     expect(withCustom.meta).not.toContainEqual({ property: "og:image:width", content: "1200" });
     expect(withCustom.meta).not.toContainEqual({ property: "og:image:height", content: "630" });
+  });
+
+  it("declares og:image dimensions for the menu banner too", () => {
+    const head = seoHead({
+      title: "Spice Route — Demo menu — izzy",
+      description: "An example menu.",
+      path: "/demo/spice-route",
+      ogImage: MENU_OG_IMAGE,
+    });
+
+    expect(head.meta).toContainEqual({ property: "og:image", content: MENU_OG_IMAGE });
+    expect(head.meta).toContainEqual({ name: "twitter:image", content: MENU_OG_IMAGE });
+    expect(head.meta).toContainEqual({ property: "og:image:width", content: "1200" });
+    expect(head.meta).toContainEqual({ property: "og:image:height", content: "630" });
   });
 
   it("uses the site root as the canonical URL for the homepage", () => {
