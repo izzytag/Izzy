@@ -5,11 +5,17 @@
  *
  * The model (locked 2026-12-06):
  * - A partner onboards shops/restaurants through a personal link:
- *   izzytag.shop/join/<code>. Landing there stores a first-touch
- *   capture in localStorage; on the new account's onboarding the
- *   capture is sent to a server function that resolves the code to
- *   an approved partner and sets profiles.partner_id — server-side
- *   only (migration 0017's guard rejects any other writer).
+ *   izzytag.shop/join/<code>. The code is generated as soon as the
+ *   partner applies (2026-12-06), so they can start sharing while
+ *   the application is still under review. Landing there stores a
+ *   first-touch capture in localStorage; on the new account's
+ *   onboarding the capture is sent to a server function that
+ *   resolves the code to a pending or approved partner and sets
+ *   profiles.partner_id — server-side only (migration 0017's guard
+ *   rejects any other writer). A rejected partner's code stops
+ *   attributing. Attribution alone earns nothing: commission still
+ *   needs the genuine-referral gate below, and payouts only ever
+ *   happen for approved partners.
  * - Commission: ₹50/month per referred customer for that customer's
  *   first 24 PAID months, then ₹25/month. A month counts only when
  *   the customer actually paid Pro for it; when the customer stops
@@ -58,8 +64,8 @@ export type PartnerStorage = {
 /**
  * A partner code is a URL slug: 3–40 lowercase letters, numbers or
  * hyphens, starting and ending with a letter or number. The server
- * resolves it to an approved partner afterwards; this check only
- * rejects malformed values before anything is stored.
+ * resolves it to a pending or approved partner afterwards; this
+ * check only rejects malformed values before anything is stored.
  */
 export function isValidPartnerCode(value: string): boolean {
   return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(value);
@@ -160,6 +166,29 @@ export function capturePartner(
   return capture;
 }
 
+/**
+ * Partner statuses whose /join/<code> link records attribution.
+ * Codes are generated at application, so a pending partner's link
+ * already attributes — no onboarding is lost while the application
+ * is reviewed. A rejected partner's link attributes nothing.
+ */
+export function isAttributablePartnerStatus(status: string): boolean {
+  return status === "pending" || status === "approved";
+}
+
+/**
+ * Resolve a partners row (looked up by code) to the attribution
+ * target, or null when the row does not exist or its status does
+ * not attribute (rejected). The server function performs the
+ * lookup and passes the result to decidePartnerAttribution.
+ */
+export function attributionPartnerFromRow(
+  row: { id: string; user_id: string | null; status: string } | null,
+): { id: string; userId: string | null } | null {
+  if (!row || !isAttributablePartnerStatus(row.status)) return null;
+  return { id: row.id, userId: row.user_id };
+}
+
 export type PartnerAttributionDecision =
   | { ok: true; partnerId: string }
   | { ok: false; reason: "invalid" | "expired" | "self" | "already" | "unknown" };
@@ -171,7 +200,8 @@ export type PartnerAttributionDecision =
  * - invalid: no usable capture.
  * - expired: capture older than the 30-day window.
  * - already: the account already has a partner recorded.
- * - unknown: the code does not resolve to an approved partner.
+ * - unknown: the code does not resolve to a pending or approved
+ *   partner (unknown or rejected code).
  * - self: the partner's own account is the caller.
  */
 export function decidePartnerAttribution(input: {
@@ -436,6 +466,22 @@ export function validatePartnerPayoutDetails(
   if (rawUpi && !upiId) return { ok: false, error: "Please enter a valid UPI id (for example name@okhdfcbank), or leave it blank." };
 
   return { ok: true, value: { accountName, accountNumber, ifsc, bankName, upiId } };
+}
+
+/**
+ * Which partner-dashboard state an account is in, from its
+ * partners row status. No row (or an unrecognised status) means
+ * the account has not applied. Pending partners already have a
+ * live link/QR; only earnings and payout details wait for
+ * approval.
+ */
+export type PartnerDashboardState = "none" | "pending" | "approved" | "rejected";
+
+export function partnerDashboardState(status: string | null | undefined): PartnerDashboardState {
+  if (status === "pending") return "pending";
+  if (status === "approved") return "approved";
+  if (status === "rejected") return "rejected";
+  return "none";
 }
 
 /**

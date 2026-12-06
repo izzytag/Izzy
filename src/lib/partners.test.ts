@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  attributionPartnerFromRow,
   buildPartnerLink,
   capturePartner,
   clearPartnerCapture,
   commissionForPaidMonth,
   customerCommissionForMonth,
   decidePartnerAttribution,
+  isAttributablePartnerStatus,
   isMissingPartnerTableError,
   isPaidProNow,
   isValidPartnerCode,
@@ -21,6 +23,7 @@ import {
   paidMonths,
   parsePartnerCode,
   partnerCodeFromName,
+  partnerDashboardState,
   readPartnerCapture,
   referralGate,
   validatePartnerApplication,
@@ -147,6 +150,63 @@ describe("attribution decision", () => {
     expect(
       decidePartnerAttribution({ capture, callerId: "partner-user", callerPartnerId: null, partner, now: NOW_MS }),
     ).toEqual({ ok: false, reason: "self" });
+  });
+});
+
+describe("code-on-application attribution", () => {
+  const capture = { code: "ravi-4821", capturedAt: NOW_MS };
+
+  it("attributes pending and approved partners, never rejected ones", () => {
+    expect(isAttributablePartnerStatus("pending")).toBe(true);
+    expect(isAttributablePartnerStatus("approved")).toBe(true);
+    expect(isAttributablePartnerStatus("rejected")).toBe(false);
+    expect(isAttributablePartnerStatus("")).toBe(false);
+    expect(isAttributablePartnerStatus("anything-else")).toBe(false);
+  });
+
+  it("resolves a partners row to an attribution target by status", () => {
+    expect(attributionPartnerFromRow({ id: "p1", user_id: "u1", status: "pending" })).toEqual({
+      id: "p1",
+      userId: "u1",
+    });
+    expect(attributionPartnerFromRow({ id: "p1", user_id: null, status: "approved" })).toEqual({
+      id: "p1",
+      userId: null,
+    });
+    expect(attributionPartnerFromRow({ id: "p1", user_id: "u1", status: "rejected" })).toBeNull();
+    expect(attributionPartnerFromRow(null)).toBeNull();
+  });
+
+  it("records attribution for a pending partner's link", () => {
+    const partner = attributionPartnerFromRow({ id: "partner-1", user_id: "partner-user", status: "pending" });
+    expect(
+      decidePartnerAttribution({ capture, callerId: "cust-1", callerPartnerId: null, partner, now: NOW_MS }),
+    ).toEqual({ ok: true, partnerId: "partner-1" });
+  });
+
+  it("treats a rejected partner's link like an unknown code", () => {
+    const partner = attributionPartnerFromRow({ id: "partner-1", user_id: "partner-user", status: "rejected" });
+    expect(
+      decidePartnerAttribution({ capture, callerId: "cust-1", callerPartnerId: null, partner, now: NOW_MS }),
+    ).toEqual({ ok: false, reason: "unknown" });
+  });
+
+  it("still blocks self-attribution for a pending partner", () => {
+    const partner = attributionPartnerFromRow({ id: "partner-1", user_id: "partner-user", status: "pending" });
+    expect(
+      decidePartnerAttribution({ capture, callerId: "partner-user", callerPartnerId: null, partner, now: NOW_MS }),
+    ).toEqual({ ok: false, reason: "self" });
+  });
+});
+
+describe("partner dashboard state", () => {
+  it("maps row status to dashboard state", () => {
+    expect(partnerDashboardState("pending")).toBe("pending");
+    expect(partnerDashboardState("approved")).toBe("approved");
+    expect(partnerDashboardState("rejected")).toBe("rejected");
+    expect(partnerDashboardState(null)).toBe("none");
+    expect(partnerDashboardState(undefined)).toBe("none");
+    expect(partnerDashboardState("unknown-status")).toBe("none");
   });
 });
 

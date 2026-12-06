@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Handshake, Landmark } from "lucide-react";
+import { Handshake, Landmark } from "lucide-react";
 import {
   applyAsPartner,
   partnerDashboard,
@@ -17,6 +17,7 @@ import {
   validatePartnerPayoutDetails,
 } from "@/lib/partners";
 import { clearPartnerIntent } from "@/lib/auth-redirect";
+import { PartnerLinkCard } from "@/components/PartnerLinkCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +35,9 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 /**
  * Partner application form (signed-in only). Name and WhatsApp are
  * prefilled from the account profile; the application is saved
- * against the account, and approval generates the personal link.
+ * against the account, and the personal link + QR are generated
+ * immediately on submission (approval gates earnings, not the
+ * link).
  */
 function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; rejected: boolean }) {
   const qc = useQueryClient();
@@ -48,7 +51,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
       applyAsPartner({ data: input }),
     onSuccess: (result) => {
       if (result.ok) {
-        toast.success("Application submitted. We will review it and contact you on WhatsApp.");
+        toast.success("Application submitted. Your personal link and QR code are ready below.");
         void qc.invalidateQueries({ queryKey: ["partner-dashboard"] });
       } else if ("unavailable" in result && result.unavailable) {
         toast.error("Partner applications are opening soon. Please try again shortly.");
@@ -129,8 +132,8 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
           {apply.isPending ? "Submitting…" : "Submit application"}
         </Button>
         <p className="text-sm text-muted-foreground">
-          We review every application and reply on WhatsApp. Once approved, your personal partner link is generated
-          automatically here. No fee to join.
+          Your personal partner link and QR code are generated as soon as you apply, so you can start sharing
+          straight away. We review every application and reply on WhatsApp. No fee to join.
         </p>
       </form>
     </section>
@@ -330,11 +333,12 @@ function PayoutDetailsSection({
 }
 
 /**
- * Partner dashboard. Signed-in flow: apply here → approval
- * generates the personal link automatically → add payout details
- * anytime → track customers, earnings and payouts. Payouts are
- * made manually by the Izzy team and recorded in /admin — this
- * page only reports them.
+ * Partner dashboard. Signed-in flow: apply here → personal link
+ * and QR generated immediately (share while under review) →
+ * approval unlocks earnings tracking and payout details → track
+ * customers, earnings and payouts. Payouts are made manually by
+ * the Izzy team and recorded in /admin — this page only reports
+ * them.
  */
 function PartnerDashboardPage() {
   const [origin, setOrigin] = useState("");
@@ -377,8 +381,8 @@ function PartnerDashboardPage() {
           </h1>
           <p className="mt-1 max-w-xl text-muted-foreground">
             Bring shops and restaurants to Izzy and earn ₹50/month for every customer who pays for Pro — for their
-            first two years, then ₹25/month. Apply below; once approved, your personal link is generated
-            automatically.
+            first two years, then ₹25/month. Apply below — your personal link and QR code are generated as soon as
+            you apply.
           </p>
         </div>
         <ApplyForm prefill={data.prefill} rejected={data.state === "rejected"} />
@@ -387,6 +391,9 @@ function PartnerDashboardPage() {
   }
 
   if (data.state === "pending") {
+    const pendingLink = data.partner.code
+      ? buildPartnerLink(origin || "https://izzytag.shop", data.partner.code)
+      : null;
     return (
       <div className="space-y-6">
         <div>
@@ -398,25 +405,26 @@ function PartnerDashboardPage() {
         <section className="rounded-xl border bg-card p-5">
           <h2 className="font-bold">Application under review</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            We are reviewing your partner application and will contact you on WhatsApp. Once approved, your personal
-            partner link appears here automatically — no further steps needed from you.
+            Application under review — your link is active, start sharing. Earnings count once your application is
+            approved. We will contact you on WhatsApp with the decision; payout details can be added after
+            approval.
           </p>
         </section>
+        {pendingLink ? (
+          <PartnerLinkCard link={pendingLink} downloadName={`izzy-partner-${data.partner.code}`} />
+        ) : (
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="font-bold">Your personal link</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your link is being generated — refresh this page in a moment.
+            </p>
+          </section>
+        )}
       </div>
     );
   }
 
   const link = data.partner.code ? buildPartnerLink(origin || "https://izzytag.shop", data.partner.code) : null;
-
-  async function copyLink() {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success("Partner link copied");
-    } catch {
-      toast.error("Couldn't copy — long-press the link to copy it");
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -430,20 +438,7 @@ function PartnerDashboardPage() {
         </p>
       </div>
 
-      {link && (
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="font-bold">Your personal link</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Share this link with shops and restaurants. Anyone who signs up through it is recorded as your customer.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2.5 text-sm">{link}</code>
-            <Button variant="outline" onClick={copyLink} className="min-h-[48px]">
-              <Copy className="h-4 w-4" /> Copy link
-            </Button>
-          </div>
-        </section>
-      )}
+      {link && <PartnerLinkCard link={link} downloadName={`izzy-partner-${data.partner.code}`} />}
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border bg-card p-5">

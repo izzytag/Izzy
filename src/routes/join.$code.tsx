@@ -8,8 +8,10 @@ import { capturePartner, parsePartnerCode } from "@/lib/partners";
  * Landing here stores a first-touch partner capture in localStorage
  * and routes to signup. The capture is claimed server-side during
  * onboarding (claimPartnerAttribution), which resolves the code to
- * an approved partner. An invalid or unknown code behaves exactly
- * like a normal visit — no error is ever shown.
+ * a pending or approved partner (codes are generated at
+ * application; a rejected partner's code attributes nothing). An
+ * invalid or unknown code behaves exactly like a normal visit —
+ * no error is ever shown.
  */
 export const Route = createFileRoute("/join/$code")({
   head: () => ({ meta: [{ title: "Create your free shop — izzy" }, { name: "robots", content: "noindex" }] }),

@@ -200,6 +200,7 @@ function ApplicationCard({
     city: string;
     whatsapp: string;
     reachEstimate: string | null;
+    code: string | null;
     createdAt: string;
     linkedAccount: boolean;
   };
@@ -230,9 +231,15 @@ function ApplicationCard({
           {application.reachEstimate && (
             <p className="mt-1 text-sm text-muted-foreground">Reach: {application.reachEstimate}</p>
           )}
+          {application.code && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Link: izzytag.shop/join/{application.code} — already live. Signups through it are recorded as this
+              partner's customers; earnings count only after approval.
+            </p>
+          )}
           <p className="mt-1 text-sm text-muted-foreground">
             {application.linkedAccount
-              ? "Applied from their Izzy account. Approving generates their personal link automatically."
+              ? "Applied from their Izzy account."
               : "No Izzy account linked to this application yet."}
           </p>
         </div>

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isAdminEmail, parseAdminEmails } from "./admin";
 import {
+  attributionPartnerFromRow,
   decidePartnerAttribution,
   isMissingPartnerTableError,
   isPaidProNow,
@@ -10,6 +11,7 @@ import {
   monthlyEarnings,
   paidMonths,
   partnerCodeFromName,
+  partnerDashboardState,
   parsePartnerCode,
   referralGate,
   validatePartnerApplication,
@@ -29,9 +31,13 @@ import {
  *   anon/authenticated write policies (migration 0017); everything
  *   writes as service role, always scoped to the caller's account.
  * - Attribution is server-side only: the browser sends the stored
- *   /join/<code> capture, the server resolves it to an approved
- *   partner and writes profiles.partner_id. The DB guard rejects
- *   any other writer.
+ *   /join/<code> capture, the server resolves it to a pending or
+ *   approved partner and writes profiles.partner_id. The DB guard
+ *   rejects any other writer. Codes are generated at application
+ *   (2026-12-06) so partners can start sharing while under
+ *   review; a rejected partner's code attributes nothing, and
+ *   commission still needs the genuine-referral gate plus partner
+ *   approval before any payout can happen.
  * - Admin functions re-check the ADMIN_EMAILS allowlist on every
  *   call; the /admin route guard is UX only.
  * - Payouts: "mark paid" only RECORDS a payout the platform owner
@@ -84,6 +90,57 @@ const uuid = (v: unknown) => {
   const s = String(v ?? "");
   return /^[0-9a-fA-F-]{36}$/.test(s) ? s : "";
 };
+
+type WriteError = { code?: string; message?: string } | null;
+
+/**
+ * Run a partners write with a freshly generated code, retrying
+ * with a new suffix when the code collides (23505 unique
+ * violation). Returns the code that was written, or the first
+ * non-collision error. Codes are generated at application time;
+ * the same retry shape was previously used at approval.
+ */
+async function writeWithUniqueCode(
+  name: string,
+  write: (code: string) => Promise<{ error: WriteError }>,
+): Promise<{ code: string | null; error: WriteError }> {
+  let lastError: WriteError = null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate = partnerCodeFromName(name, 1000 + Math.floor(Math.random() * 9000));
+    const { error } = await write(candidate);
+    if (!error) return { code: candidate, error: null };
+    if (error.code !== "23505") return { code: null, error };
+    lastError = error;
+  }
+  return { code: null, error: lastError };
+}
+
+/**
+ * Self-heal for partners who applied before codes were generated
+ * at application: mint a code on first dashboard load. The update
+ * is guarded by `code is null`, so a concurrent mint wins and we
+ * re-read the stored code instead of inventing a second one.
+ */
+async function ensurePartnerCode(
+  admin: AdminClient,
+  partner: { id: string; name: string; code: string | null },
+): Promise<string | null> {
+  if (partner.code) return partner.code;
+  const { code } = await writeWithUniqueCode(partner.name, async (candidate) => {
+    const { data, error } = await admin
+      .from("partners")
+      .update({ code: candidate })
+      .eq("id", partner.id)
+      .is("code", null)
+      .select("code");
+    if (error) return { error };
+    if (!data || data.length === 0) return { error: { code: "ALREADY_SET", message: "code already set" } };
+    return { error: null };
+  });
+  if (code) return code;
+  const { data } = await admin.from("partners").select("code").eq("id", partner.id).maybeSingle();
+  return data?.code ?? null;
+}
 
 /**
  * Lazily stamp subscriptions.pro_since the first time an active Pro
@@ -211,7 +268,7 @@ export const applyAsPartner = createServerFn({ method: "POST" })
     // claimed by this account instead of duplicated.
     const { data: byWhatsapp, error: byWhatsappError } = await admin
       .from("partners")
-      .select("id, status, user_id")
+      .select("id, status, user_id, code")
       .eq("whatsapp", whatsapp)
       .in("status", ["pending", "approved"])
       .maybeSingle();
@@ -221,11 +278,26 @@ export const applyAsPartner = createServerFn({ method: "POST" })
     }
     if (byWhatsapp && byWhatsapp.id !== byUser?.id) {
       if (!byWhatsapp.user_id && byWhatsapp.status === "pending" && !byUser) {
-        const { error } = await admin
-          .from("partners")
-          .update({ user_id: context.userId, name, city, reach_estimate: reachEstimate })
-          .eq("id", byWhatsapp.id)
-          .is("user_id", null);
+        // Claim the unlinked application. Mint its code now if it
+        // predates code-on-application, so the link works at once.
+        const claim = (code: string | null) =>
+          admin
+            .from("partners")
+            .update({
+              user_id: context.userId,
+              name,
+              city,
+              reach_estimate: reachEstimate,
+              ...(code ? { code } : {}),
+            })
+            .eq("id", byWhatsapp.id)
+            .is("user_id", null);
+        const { error } = byWhatsapp.code
+          ? await claim(null)
+          : await writeWithUniqueCode(name, async (candidate) => {
+              const res = await claim(candidate);
+              return { error: res.error };
+            });
         if (error) {
           if (isMissingPartnerTableError(error)) return { ok: false, unavailable: true };
           throw new Error("Could not submit your application. Please try again.");
@@ -242,21 +314,25 @@ export const applyAsPartner = createServerFn({ method: "POST" })
     }
 
     if (byUser) {
-      // Re-application after rejection: reset the same row.
-      const { error } = await admin
-        .from("partners")
-        .update({
-          name,
-          city,
-          whatsapp,
-          reach_estimate: reachEstimate,
-          status: "pending",
-          code: null,
-          approved_at: null,
-          created_at: new Date().toISOString(),
-        })
-        .eq("id", byUser.id)
-        .eq("user_id", context.userId);
+      // Re-application after rejection: reset the same row with a
+      // FRESH code — the rejected application's link stays dead.
+      const { error } = await writeWithUniqueCode(name, async (candidate) => {
+        const res = await admin
+          .from("partners")
+          .update({
+            name,
+            city,
+            whatsapp,
+            reach_estimate: reachEstimate,
+            status: "pending",
+            code: candidate,
+            approved_at: null,
+            created_at: new Date().toISOString(),
+          })
+          .eq("id", byUser.id)
+          .eq("user_id", context.userId);
+        return { error: res.error };
+      });
       if (error) {
         if (isMissingPartnerTableError(error)) return { ok: false, unavailable: true };
         throw new Error("Could not submit your application. Please try again.");
@@ -264,13 +340,20 @@ export const applyAsPartner = createServerFn({ method: "POST" })
       return { ok: true };
     }
 
-    const { error } = await admin.from("partners").insert({
-      user_id: context.userId,
-      name,
-      city,
-      whatsapp,
-      reach_estimate: reachEstimate,
-      status: "pending",
+    // New application: the personal code (and therefore the link
+    // and QR) exists from this moment, while the application is
+    // still under review.
+    const { error } = await writeWithUniqueCode(name, async (candidate) => {
+      const res = await admin.from("partners").insert({
+        user_id: context.userId,
+        name,
+        city,
+        whatsapp,
+        reach_estimate: reachEstimate,
+        status: "pending",
+        code: candidate,
+      });
+      return { error: res.error };
     });
     if (error) {
       if (isMissingPartnerTableError(error)) return { ok: false, unavailable: true };
@@ -310,11 +393,13 @@ export const claimPartnerAttribution = createServerFn({ method: "POST" })
     }
     if (!caller) return { attributed: false, reason: "invalid" };
 
+    // Codes exist from application time, so pending partners
+    // attribute too — no onboarding is lost during review.
+    // Rejected partners resolve to null and attribute nothing.
     const { data: partner, error: partnerError } = await admin
       .from("partners")
-      .select("id, user_id")
+      .select("id, user_id, status")
       .eq("code", capture.code)
-      .eq("status", "approved")
       .maybeSingle();
     if (partnerError) {
       if (isMissingPartnerTableError(partnerError)) return { attributed: false, reason: "unavailable" };
@@ -325,7 +410,7 @@ export const claimPartnerAttribution = createServerFn({ method: "POST" })
       capture,
       callerId: context.userId,
       callerPartnerId: (caller as { partner_id?: string | null }).partner_id ?? null,
-      partner: partner ? { id: partner.id, userId: partner.user_id } : null,
+      partner: attributionPartnerFromRow(partner),
       now: Date.now(),
     });
     if (!decision.ok) return { attributed: false, reason: decision.reason };
@@ -409,7 +494,7 @@ export type PartnerDashboardData =
   | { available: false }
   | { available: true; state: "none"; prefill: PartnerApplicationPrefill }
   | { available: true; state: "rejected"; prefill: PartnerApplicationPrefill }
-  | { available: true; state: "pending"; partner: { name: string; status: string } }
+  | { available: true; state: "pending"; partner: { name: string; status: string; code: string | null } }
   | {
       available: true;
       state: "approved";
@@ -452,10 +537,14 @@ export const partnerDashboard = createServerFn({ method: "GET" })
         },
       };
     }
-    if (partner.status === "pending") {
-      return { available: true, state: "pending", partner: { name: partner.name, status: partner.status } };
+    const state = partnerDashboardState(partner.status);
+    if (state === "pending") {
+      // The link is live during review. Partners who applied
+      // before code-on-application get their code minted here.
+      const code = await ensurePartnerCode(admin, partner);
+      return { available: true, state: "pending", partner: { name: partner.name, status: partner.status, code } };
     }
-    if (partner.status !== "approved") {
+    if (state !== "approved") {
       return {
         available: true,
         state: "rejected",
@@ -467,6 +556,7 @@ export const partnerDashboard = createServerFn({ method: "GET" })
         },
       };
     }
+    const code = await ensurePartnerCode(admin, partner);
 
     const now = new Date();
     const payout = await loadPayoutDetails(admin, partner.id);
@@ -481,7 +571,7 @@ export const partnerDashboard = createServerFn({ method: "GET" })
     return {
       available: true,
       state: "approved",
-      partner: { name: partner.name, code: partner.code, status: partner.status },
+      partner: { name: partner.name, code, status: partner.status },
       payoutDetailsAvailable: payout.available,
       payoutDetails: payoutDetailsView(payout.row),
       customers: facts.map((f) => customerView(f, now)),
@@ -584,6 +674,7 @@ export type AdminPartnersData =
         city: string;
         whatsapp: string;
         reachEstimate: string | null;
+        code: string | null;
         createdAt: string;
         linkedAccount: boolean;
       }[];
@@ -613,6 +704,7 @@ export const adminListPartners = createServerFn({ method: "GET" })
         city: r.city,
         whatsapp: r.whatsapp,
         reachEstimate: r.reach_estimate,
+        code: r.code,
         createdAt: r.created_at,
         linkedAccount: !!r.user_id,
       }));
@@ -665,7 +757,7 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
     if (!data.partnerId || !data.decision) throw new Error("Missing application or decision.");
     const { data: partner, error } = await admin
       .from("partners")
-      .select("id, name, status, user_id")
+      .select("id, name, status, user_id, code")
       .eq("id", data.partnerId)
       .maybeSingle();
     if (error) {
@@ -676,34 +768,41 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
     if (partner.status !== "pending") throw new Error("This application was already decided.");
 
     if (data.decision === "reject") {
+      // The code stays on the row: the rejected status stops the
+      // link attributing, and keeping the code means it can never
+      // be reissued to a different partner.
       const { error: updateError } = await admin.from("partners").update({ status: "rejected" }).eq("id", partner.id);
       if (updateError) throw new Error("Could not reject the application. Please try again.");
       await writeAudit(admin, email, { action: "partner.reject", details: { partner_id: partner.id } });
       return { ok: true, code: null };
     }
 
-    // The application already carries the applicant's account id
-    // (partners apply from the signed-in dashboard), so approval
-    // only generates their personal code/link.
-    let code: string | null = null;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const candidate = partnerCodeFromName(partner.name, 1000 + Math.floor(Math.random() * 9000));
-      const { error: updateError } = await admin
+    // The code was generated at application and the partner may
+    // already have shared their link/QR — approval must keep it.
+    // Only applications that predate code-on-application need a
+    // code minted here.
+    const approve = (code: string | null) =>
+      admin
         .from("partners")
         .update({
           status: "approved",
-          code: candidate,
+          ...(code ? { code } : {}),
           approved_at: new Date().toISOString(),
         })
         .eq("id", partner.id)
         .eq("status", "pending");
-      if (!updateError) {
-        code = candidate;
-        break;
-      }
-      if (updateError.code !== "23505") throw new Error("Could not approve the application. Please try again.");
+    let code: string | null = partner.code;
+    if (code) {
+      const { error: updateError } = await approve(null);
+      if (updateError) throw new Error("Could not approve the application. Please try again.");
+    } else {
+      const res = await writeWithUniqueCode(partner.name, async (candidate) => {
+        const r = await approve(candidate);
+        return { error: r.error };
+      });
+      if (res.error || !res.code) throw new Error("Could not approve the application. Please try again.");
+      code = res.code;
     }
-    if (!code) throw new Error("Could not generate a unique partner code. Please try again.");
     await writeAudit(admin, email, {
       action: "partner.approve",
       targetUserId: partner.user_id,
