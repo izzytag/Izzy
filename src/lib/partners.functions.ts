@@ -3,15 +3,19 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isAdminEmail, parseAdminEmails } from "./admin";
 import {
   attributionPartnerFromRow,
+  customerCommissionForMonth,
   decidePartnerAttribution,
   isMissingPartnerTableError,
   isPaidProNow,
   maskBankAccountNumber,
   monthKey,
   monthlyEarnings,
+  nextPayoutDateKey,
   paidMonths,
   partnerCodeFromName,
+  partnerCustomerStatus,
   partnerDashboardState,
+  partnerEarningsSummary,
   parsePartnerCode,
   referralGate,
   validatePartnerApplication,
@@ -165,6 +169,8 @@ type CustomerFacts = {
   userId: string;
   username: string | null;
   displayName: string | null;
+  /** Account creation date (profiles.created_at) — "joined" date. */
+  joinedAt: string | null;
   sub: PartnerSubscriptionLike;
   liveItemCount: number;
   adminApproved: boolean;
@@ -174,7 +180,7 @@ type CustomerFacts = {
 async function loadCustomerFacts(admin: AdminClient, userIds: string[]): Promise<CustomerFacts[]> {
   if (userIds.length === 0) return [];
   const [{ data: profiles }, { data: subs }, { data: liveItems }, { data: approvals }] = await Promise.all([
-    admin.from("profiles").select("id, username, display_name").in("id", userIds),
+    admin.from("profiles").select("id, username, display_name, created_at").in("id", userIds),
     admin.from("subscriptions").select("user_id, plan, status, current_period_end, pro_since").in("user_id", userIds),
     admin.from("links").select("user_id").in("user_id", userIds).eq("kind", "product").eq("enabled", true),
     admin.from("referral_approvals").select("customer_user_id").in("customer_user_id", userIds),
@@ -198,6 +204,7 @@ async function loadCustomerFacts(admin: AdminClient, userIds: string[]): Promise
       userId: p.id,
       username: p.username,
       displayName: p.display_name,
+      joinedAt: (p as { created_at?: string | null }).created_at ?? null,
       sub,
       liveItemCount: liveCounts.get(p.id) ?? 0,
       adminApproved: approvedSet.has(p.id),
@@ -212,10 +219,19 @@ function customerView(f: CustomerFacts, month: Date) {
     userId: f.userId,
     username: f.username,
     displayName: f.displayName,
+    joinedAt: f.joinedAt,
     paid: gate.paid,
     published: gate.published,
     approved: gate.approved,
     counts: gate.counts,
+    status: partnerCustomerStatus(gate),
+    /** This customer's commission for the current month (₹0 unless earning). */
+    monthlyRate: customerCommissionForMonth({
+      sub: f.sub,
+      liveItemCount: f.liveItemCount,
+      adminApproved: f.adminApproved,
+      month,
+    }),
     paidMonths: paidMonths(f.sub, month),
   };
 }
@@ -524,22 +540,46 @@ export type PartnerApplicationPrefill = {
   reachEstimate: string;
 };
 
+export type PartnerPayoutEntry = {
+  month: string;
+  amount: number;
+  status: "paid" | "pending";
+  paidAt: string | null;
+};
+
+/**
+ * Full partner dashboard body (2026-12-06). Pending and approved
+ * partners get the same shape; for pending partners every earnings
+ * figure is 0 (earnings count only after approval) and payout
+ * details stay locked, but customers brought in through the live
+ * link are already visible.
+ */
+export type PartnerDashboardBody = {
+  partner: {
+    name: string;
+    code: string | null;
+    status: string;
+    /** Application date — "partner since" for pending partners. */
+    createdAt: string | null;
+    approvedAt: string | null;
+  };
+  payoutDetailsAvailable: boolean;
+  payoutDetails: PartnerPayoutDetailsView | null;
+  customers: ReturnType<typeof customerView>[];
+  earningsThisMonth: number;
+  totalEarned: number;
+  totalPaidOut: number;
+  /** Next payout date, YYYY-MM-DD (5th of the month). */
+  nextPayoutDate: string;
+  payouts: PartnerPayoutEntry[];
+};
+
 export type PartnerDashboardData =
   | { available: false }
   | { available: true; state: "none"; prefill: PartnerApplicationPrefill }
   | { available: true; state: "rejected"; prefill: PartnerApplicationPrefill }
-  | { available: true; state: "pending"; partner: { name: string; status: string; code: string | null } }
-  | {
-      available: true;
-      state: "approved";
-      partner: { name: string; code: string | null; status: string };
-      payoutDetailsAvailable: boolean;
-      payoutDetails: PartnerPayoutDetailsView | null;
-      customers: ReturnType<typeof customerView>[];
-      earningsThisMonth: number;
-      totalPaidOut: number;
-      payouts: { month: string; amount: number; paidAt: string }[];
-    };
+  | ({ available: true; state: "pending" } & PartnerDashboardBody)
+  | ({ available: true; state: "approved" } & PartnerDashboardBody);
 
 export const partnerDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -547,7 +587,7 @@ export const partnerDashboard = createServerFn({ method: "GET" })
     const admin = await loadAdmin();
     const { data: partner, error } = await admin
       .from("partners")
-      .select("id, name, city, whatsapp, reach_estimate, code, status")
+      .select("id, name, city, whatsapp, reach_estimate, code, status, created_at, approved_at")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (error) {
@@ -572,13 +612,7 @@ export const partnerDashboard = createServerFn({ method: "GET" })
       };
     }
     const state = partnerDashboardState(partner.status);
-    if (state === "pending") {
-      // The link is live during review. Partners who applied
-      // before code-on-application get their code minted here.
-      const code = await ensurePartnerCode(admin, partner);
-      return { available: true, state: "pending", partner: { name: partner.name, status: partner.status, code } };
-    }
-    if (state !== "approved") {
+    if (state !== "pending" && state !== "approved") {
       return {
         available: true,
         state: "rejected",
@@ -590,28 +624,64 @@ export const partnerDashboard = createServerFn({ method: "GET" })
         },
       };
     }
+    // The link is live from application, so pending partners see
+    // the full dashboard too — customers included. Partners who
+    // applied before code-on-application get their code minted
+    // here. Earnings stay ₹0 until approval.
     const code = await ensurePartnerCode(admin, partner);
-
     const now = new Date();
-    const payout = await loadPayoutDetails(admin, partner.id);
     const { data: referred } = await admin.from("profiles").select("id").eq("partner_id", partner.id);
     const facts = await loadCustomerFacts(admin, (referred ?? []).map((r) => r.id));
+    const customers = facts.map((f) => customerView(f, now));
+    const partnerView = {
+      name: partner.name,
+      code,
+      status: partner.status,
+      createdAt: (partner as { created_at?: string | null }).created_at ?? null,
+      approvedAt: (partner as { approved_at?: string | null }).approved_at ?? null,
+    };
+
+    if (state === "pending") {
+      return {
+        available: true,
+        state: "pending",
+        partner: partnerView,
+        payoutDetailsAvailable: false,
+        payoutDetails: null,
+        // Per-customer rates are earnings — held at ₹0 until approval.
+        customers: customers.map((c) => ({ ...c, monthlyRate: 0 })),
+        earningsThisMonth: 0,
+        totalEarned: 0,
+        totalPaidOut: 0,
+        nextPayoutDate: nextPayoutDateKey(now),
+        payouts: [],
+      };
+    }
+
+    const payout = await loadPayoutDetails(admin, partner.id);
     const { data: payouts } = await admin
       .from("partner_payouts")
       .select("month, amount, paid_at")
       .eq("partner_id", partner.id)
       .order("month", { ascending: false });
-    const payoutRows = (payouts ?? []).map((p) => ({ month: p.month, amount: p.amount, paidAt: p.paid_at }));
+    const paidRows = (payouts ?? []).map((p) => ({ month: p.month, amount: p.amount, paidAt: p.paid_at }));
+    const summary = partnerEarningsSummary(facts, paidRows, now);
+    const payoutEntries: PartnerPayoutEntry[] = [
+      ...paidRows.map((p) => ({ month: p.month, amount: p.amount, status: "paid" as const, paidAt: p.paidAt })),
+      ...summary.pendingPayouts.map((p) => ({ month: p.month, amount: p.amount, status: "pending" as const, paidAt: null })),
+    ].sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0));
     return {
       available: true,
       state: "approved",
-      partner: { name: partner.name, code, status: partner.status },
+      partner: partnerView,
       payoutDetailsAvailable: payout.available,
       payoutDetails: payoutDetailsView(payout.row),
-      customers: facts.map((f) => customerView(f, now)),
-      earningsThisMonth: monthlyEarnings(facts, now),
-      totalPaidOut: payoutRows.reduce((sum, p) => sum + p.amount, 0),
-      payouts: payoutRows,
+      customers,
+      earningsThisMonth: summary.thisMonth,
+      totalEarned: summary.totalEarned,
+      totalPaidOut: summary.paidOut,
+      nextPayoutDate: nextPayoutDateKey(now),
+      payouts: payoutEntries,
     };
   });
 
