@@ -3,7 +3,15 @@ import { useEffect } from "react";
 import { trackProductView, trackShopView, trackWhatsappClick } from "@/lib/track";
 import { getPublicPage } from "@/lib/public-page.functions";
 import { PublicProfile } from "@/components/PublicProfile";
-import { DEFAULT_OG_IMAGE, SITE_URL, escapeJsonLd, menuItemJsonLd, productJsonLd } from "@/lib/seo";
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_URL,
+  escapeJsonLd,
+  menuItemJsonLd,
+  productJsonLd,
+} from "@/lib/seo";
 import { lowestOptionPrice } from "@/lib/option-prices";
 import { shopTypeOf } from "@/lib/shop-type";
 import { effectiveTheme } from "@/lib/themes";
@@ -43,6 +51,13 @@ export const Route = createFileRoute("/$username")({
     // repo-owned default — every shop share should carry an image.
     const shareImage = p.avatar_url?.startsWith("https://") ? p.avatar_url : DEFAULT_OG_IMAGE;
     meta.push({ property: "og:image", content: shareImage }, { name: "twitter:image", content: shareImage });
+    // Dimensions only for the default banner (seller avatars vary).
+    if (shareImage === DEFAULT_OG_IMAGE) {
+      meta.push(
+        { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
+        { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
+      );
+    }
     // Structured data for the shop itself — built only from the
     // business's own saved fields (name, link, description, photo).
     const store: {

@@ -189,6 +189,21 @@ describe("seoHead", () => {
     expect(head.meta).toContainEqual({ name: "twitter:title", content: "OG title" });
   });
 
+  it("declares og:image dimensions only for the default banner", () => {
+    const withDefault = seoHead({ title: "izzy", description: "Shop.", path: "/" });
+    expect(withDefault.meta).toContainEqual({ property: "og:image:width", content: "1200" });
+    expect(withDefault.meta).toContainEqual({ property: "og:image:height", content: "630" });
+
+    const withCustom = seoHead({
+      title: "izzy",
+      description: "Shop.",
+      path: "/",
+      ogImage: "https://example.com/img.png",
+    });
+    expect(withCustom.meta).not.toContainEqual({ property: "og:image:width", content: "1200" });
+    expect(withCustom.meta).not.toContainEqual({ property: "og:image:height", content: "630" });
+  });
+
   it("uses the site root as the canonical URL for the homepage", () => {
     const head = seoHead({ title: "izzy", description: "Shop.", path: "/" });
 
