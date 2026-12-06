@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Logo } from "@/components/Logo";
 import { seoHead } from "@/lib/seo";
 
@@ -152,11 +153,14 @@ function AuthPage() {
     toast.success("Confirmation email sent", { description: `Check ${email} for the new link.` });
   }
 
-  // Google sign-in: Supabase Google provider (OAuth client ID + secret
-  // configured in the Supabase project, 2026-12-06). Supabase handles the
-  // Google round-trip and returns here with a session, which the effect
-  // above picks up and sends to /dashboard (new users then go through
-  // onboarding from there).
+  // Google sign-in, two flows (2026-12-06):
+  // - Preferred: Google Identity Services on our own domain
+  //   (GoogleSignInButton) — Google's chooser shows izzytag.shop,
+  //   not the Supabase project URL. Needs VITE_GOOGLE_CLIENT_ID.
+  // - Fallback (this function): the Supabase-hosted OAuth redirect,
+  //   used until the env var is set or if the GIS script fails.
+  // Either way a session lands here and the effect above sends the
+  // user to /dashboard (new users then go through onboarding).
   async function signInWithGoogle() {
     if (googleBusy) return;
     setGoogleBusy(true);
@@ -240,6 +244,9 @@ function AuthPage() {
             {formError && (
               <p role="alert" className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-base font-medium leading-relaxed text-destructive">{formError}</p>
             )}
+            <GoogleSignInButton
+              onError={(msg) => { setFormError(msg); toast.error(msg); }}
+              fallback={
             <button
               type="button"
               onClick={() => void signInWithGoogle()}
@@ -254,6 +261,8 @@ function AuthPage() {
               </svg>
               {googleBusy ? "Opening Google…" : "Continue with Google"}
             </button>
+              }
+            />
             <div className="mt-5 flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
               <span className="text-sm text-muted-foreground">or with email</span>
