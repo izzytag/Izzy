@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
     // move here; the visible H1 carries the free-online-shop intent.
     ...seoHead({
       title: "Create your online shop in India — sell on WhatsApp | izzy",
-      description: "Create a free online shop in India for home bakers, handmade sellers or restaurant menu cards. Add photos and prices, share one link, take WhatsApp orders.",
+      description: "Create your restaurant menu card in 2 minutes — dishes with photos and prices, a QR code for every table. Or open a free online shop and take WhatsApp orders.",
       path: "/",
       ogTitle: "Create your menu in 2 minutes | izzy",
       ogDescription: "Your restaurant menu card or shop page, ready in 2 minutes. Customers see photos and prices and save their order. Free to start.",

@@ -7,7 +7,7 @@ import { seoHead } from "@/lib/seo";
 export const Route = createFileRoute("/partners")({
   head: () => ({
     ...seoHead({
-      title: "Become an Izzy Partner — Earn Monthly for Every Restaurant You Bring | izzy",
+      title: "Izzy Partner — Earn ₹50/month per Restaurant | izzy",
       description:
         "Bring restaurants and shops to Izzy and earn ₹50/month per paying customer for two years, then ₹25/month. Sign up for a free Izzy account, then apply from your dashboard.",
       path: "/partners",

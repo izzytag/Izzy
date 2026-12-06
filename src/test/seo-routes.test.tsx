@@ -226,8 +226,8 @@ describe("SEO work 2026-11-24", () => {
     const head = getHead(IndexRoute);
 
     expect(titleOf(head)).toBe("Create your online shop in India — sell on WhatsApp | izzy");
-    expect(metaContent(head, "name", "description") as string).toContain("home bakers");
-    expect(metaContent(head, "name", "description") as string).toContain("menu cards");
+    expect(metaContent(head, "name", "description") as string).toContain("restaurant menu card");
+    expect(metaContent(head, "name", "description") as string).toContain("online shop");
     expect(metaContent(head, "name", "description") as string).toContain("WhatsApp");
   });
 
@@ -236,7 +236,7 @@ describe("SEO work 2026-11-24", () => {
 
     expect(titleOf(head)).toBe("Create your online shop in India — sell on WhatsApp | izzy");
     expect(metaContent(head, "name", "description")).toBe(
-      "Create a free online shop in India for home bakers, handmade sellers or restaurant menu cards. Add photos and prices, share one link, take WhatsApp orders.",
+      "Create your restaurant menu card in 2 minutes — dishes with photos and prices, a QR code for every table. Or open a free online shop and take WhatsApp orders.",
     );
     expect(metaContent(head, "property", "og:title")).toBe("Create your menu in 2 minutes | izzy");
     expect(metaContent(head, "name", "twitter:title")).toBe("Create your menu in 2 minutes | izzy");
