@@ -15,6 +15,7 @@ import { Route as MenuCardAiRoute } from "@/routes/guides.menu-card-in-2-minutes
 import { Route as VisualMenuRoute } from "@/routes/guides.why-restaurants-should-use-a-visual-menu";
 import { Route as GrowRoute } from "@/routes/guides.how-izzy-helps-your-business-grow";
 import { Route as MenuPhotosRoute } from "@/routes/guides.what-happens-when-customers-see-photos-in-your-menu";
+import { Route as QrMenuRoute } from "@/routes/guides.qr-menu-for-restaurants";
 import { Route as ContactRoute } from "@/routes/contact";
 import { Route as TermsRoute } from "@/routes/terms";
 import { Route as PrivacyRoute } from "@/routes/privacy";
@@ -58,6 +59,7 @@ const STATIC_ROUTES: { path: string; route: unknown }[] = [
   { path: "/guides/why-restaurants-should-use-a-visual-menu", route: VisualMenuRoute },
   { path: "/guides/how-izzy-helps-your-business-grow", route: GrowRoute },
   { path: "/guides/what-happens-when-customers-see-photos-in-your-menu", route: MenuPhotosRoute },
+  { path: "/guides/qr-menu-for-restaurants", route: QrMenuRoute },
   { path: "/contact", route: ContactRoute },
   { path: "/terms", route: TermsRoute },
   { path: "/privacy", route: PrivacyRoute },
@@ -187,7 +189,7 @@ describe("shop page head tags", () => {
 describe("new guide routes", () => {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
-  it("matches the eight guide pages, not the shop route", () => {
+  it("matches the nine guide pages, not the shop route", () => {
     const cases: [string, string][] = [
       ["/guides/how-to-sell-online-in-india", "/guides/how-to-sell-online-in-india"],
       ["/guides/sell-on-whatsapp", "/guides/sell-on-whatsapp"],
@@ -197,14 +199,16 @@ describe("new guide routes", () => {
       ["/guides/why-restaurants-should-use-a-visual-menu", "/guides/why-restaurants-should-use-a-visual-menu"],
       ["/guides/how-izzy-helps-your-business-grow", "/guides/how-izzy-helps-your-business-grow"],
       ["/guides/what-happens-when-customers-see-photos-in-your-menu", "/guides/what-happens-when-customers-see-photos-in-your-menu"],
+      ["/guides/qr-menu-for-restaurants", "/guides/qr-menu-for-restaurants"],
     ];
     for (const [url, routeId] of cases) {
       expect(router.matchRoutes(url).at(-1)?.routeId).toBe(routeId);
     }
   });
 
-  it("lists all eight guides in the guides index", () => {
+  it("lists all nine guides in the guides index", () => {
     expect(GUIDES.map((g) => g.to)).toEqual([
+      "/guides/qr-menu-for-restaurants",
       "/guides/menu-card-in-2-minutes-with-izzy-ai",
       "/guides/why-restaurants-should-use-a-visual-menu",
       "/guides/what-happens-when-customers-see-photos-in-your-menu",
@@ -263,6 +267,7 @@ describe("SEO work 2026-11-24", () => {
       { route: VisualMenuRoute, headline: "Why Restaurants Use a QR Code Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
       { route: GrowRoute, headline: "How a Digital Menu Helps Your Restaurant Grow", path: "/guides/how-izzy-helps-your-business-grow" },
       { route: MenuPhotosRoute, headline: "What Happens When Customers See Photos in Your Menu", path: "/guides/what-happens-when-customers-see-photos-in-your-menu" },
+      { route: QrMenuRoute, headline: "QR Menu for Restaurants in India — How It Works", path: "/guides/qr-menu-for-restaurants" },
     ];
     for (const g of guides) {
       const head = getHead(g.route);
@@ -294,6 +299,7 @@ describe("SEO work 2026-11-24", () => {
       { route: VisualMenuRoute, name: "Why Restaurants Use a QR Code Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
       { route: GrowRoute, name: "How a Digital Menu Helps Your Restaurant Grow", path: "/guides/how-izzy-helps-your-business-grow" },
       { route: MenuPhotosRoute, name: "What Happens When Customers See Photos in Your Menu", path: "/guides/what-happens-when-customers-see-photos-in-your-menu" },
+      { route: QrMenuRoute, name: "QR Menu for Restaurants in India — How It Works", path: "/guides/qr-menu-for-restaurants" },
     ];
     for (const g of guides) {
       const head = getHead(g.route);
