@@ -8,6 +8,8 @@ import { accountQuery } from "@/lib/account";
 import { businessCategoriesFor } from "@/lib/categories";
 import { clearReferralCapture, readReferralCapture } from "@/lib/referral";
 import { claimReferralAttribution } from "@/lib/referral.functions";
+import { clearPartnerCapture, readPartnerCapture } from "@/lib/partners";
+import { claimPartnerAttribution } from "@/lib/partners.functions";
 import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { validateUsername } from "@/lib/themes";
 import { MENU_CATEGORIES, isMissingShopTypeColumnError, shopTypeOf, typeWords, type ShopType } from "@/lib/shop-type";
@@ -215,11 +217,38 @@ export function OnboardingPage() {
     }
   }
 
+  /**
+   * Partner attribution: same best-effort pattern as the referral
+   * claim above, for accounts that arrived via a partner's
+   * /join/<code> link. Only "unavailable" (migration 0017 not
+   * applied yet) keeps the capture for a later retry.
+   */
+  async function maybeClaimPartner() {
+    let capture = null;
+    try {
+      capture = readPartnerCapture(window.localStorage, Date.now());
+    } catch {
+      return;
+    }
+    if (!capture) return;
+    try {
+      const result = await claimPartnerAttribution({
+        data: { code: capture.code, capturedAt: capture.capturedAt },
+      });
+      if (result.attributed || result.reason !== "unavailable") {
+        clearPartnerCapture(window.localStorage);
+      }
+    } catch {
+      // Attribution failure must never surface as an onboarding error.
+    }
+  }
+
   // Claim on arrival (the profile row already exists) and again after
   // the first profile save; the server call is idempotent, and the
   // capture is cleared after the first final outcome.
   useEffect(() => {
     void maybeClaimReferral();
+    void maybeClaimPartner();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -290,6 +319,7 @@ export function OnboardingPage() {
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["account"] });
     void maybeClaimReferral();
+    void maybeClaimPartner();
     // Menu flow has no WhatsApp-ordering step — straight to the link.
     setStep(isMenuFlow ? 3 : 2);
   }

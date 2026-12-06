@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  Building2, CreditCard, Flag, LayoutDashboard, LifeBuoy, ScrollText, Settings, ShieldAlert, TrendingUp, Users,
+  Building2, CreditCard, Flag, Handshake, LayoutDashboard, LifeBuoy, ScrollText, Settings, ShieldAlert, TrendingUp, Users,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { adminCheck } from "@/lib/admin.functions";
@@ -17,6 +17,7 @@ const NAV = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/admin/growth", label: "Growth", icon: TrendingUp, exact: false },
   { to: "/admin/referrals", label: "Referrals", icon: Users, exact: false },
+  { to: "/admin/partners", label: "Partners", icon: Handshake, exact: false },
   { to: "/admin/businesses", label: "Businesses", icon: Building2, exact: false },
   { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, exact: false },
   { to: "/admin/support", label: "Support", icon: LifeBuoy, exact: false },

@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as GuidesRouteImport } from './routes/guides'
+import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -27,6 +28,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminBusinessesRouteImport } from './routes/admin.businesses'
 import { Route as AdminGrowthRouteImport } from './routes/admin.growth'
+import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
 import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -45,10 +47,12 @@ import { Route as GuidesMenuCardIn2MinutesWithIzzyAiRouteImport } from './routes
 import { Route as GuidesSellOnWhatsappRouteImport } from './routes/guides.sell-on-whatsapp'
 import { Route as GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRouteImport } from './routes/guides.what-happens-when-customers-see-photos-in-your-menu'
 import { Route as GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport } from './routes/guides.why-restaurants-should-use-a-visual-menu'
+import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAppearanceRouteImport } from './routes/_authenticated/dashboard.appearance'
 import { Route as AuthenticatedDashboardMoreRouteImport } from './routes/_authenticated/dashboard.more'
+import { Route as AuthenticatedDashboardPartnerRouteImport } from './routes/_authenticated/dashboard.partner'
 import { Route as AuthenticatedDashboardProductsRouteImport } from './routes/_authenticated/dashboard.products'
 import { Route as AuthenticatedDashboardQrRouteImport } from './routes/_authenticated/dashboard.qr'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
@@ -94,6 +98,11 @@ const DemoRoute = DemoRouteImport.update({
 const GuidesRoute = GuidesRouteImport.update({
   id: '/guides',
   path: '/guides',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnersRoute = PartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -144,6 +153,11 @@ const AdminBusinessesRoute = AdminBusinessesRouteImport.update({
 const AdminGrowthRoute = AdminGrowthRouteImport.update({
   id: '/growth',
   path: '/growth',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnersRoute = AdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminReferralsRoute = AdminReferralsRouteImport.update({
@@ -243,6 +257,11 @@ const GuidesWhyRestaurantsShouldUseAVisualMenuRoute =
     path: '/why-restaurants-should-use-a-visual-menu',
     getParentRoute: () => GuidesRoute,
   } as any)
+const JoinCodeRoute = JoinCodeRouteImport.update({
+  id: '/join/$code',
+  path: '/join/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
@@ -265,6 +284,12 @@ const AuthenticatedDashboardMoreRoute =
   AuthenticatedDashboardMoreRouteImport.update({
     id: '/more',
     path: '/more',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardPartnerRoute =
+  AuthenticatedDashboardPartnerRouteImport.update({
+    id: '/partner',
+    path: '/partner',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardProductsRoute =
@@ -317,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRouteWithChildren
   '/guides': typeof GuidesRouteWithChildren
+  '/partners': typeof PartnersRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -326,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/businesses': typeof AdminBusinessesRoute
   '/admin/growth': typeof AdminGrowthRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -342,12 +369,14 @@ export interface FileRoutesByFullPath {
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
+  '/join/$code': typeof JoinCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
   '/dashboard/more': typeof AuthenticatedDashboardMoreRoute
+  '/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
   '/dashboard/products': typeof AuthenticatedDashboardProductsRoute
   '/dashboard/qr': typeof AuthenticatedDashboardQrRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -362,6 +391,7 @@ export interface FileRoutesByTo {
   '/$username': typeof UsernameRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/partners': typeof PartnersRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -370,6 +400,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/businesses': typeof AdminBusinessesRoute
   '/admin/growth': typeof AdminGrowthRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -386,12 +417,14 @@ export interface FileRoutesByTo {
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
+  '/join/$code': typeof JoinCodeRoute
   '/admin': typeof AdminIndexRoute
   '/demo': typeof DemoIndexRoute
   '/guides': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
   '/dashboard/more': typeof AuthenticatedDashboardMoreRoute
+  '/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
   '/dashboard/products': typeof AuthenticatedDashboardProductsRoute
   '/dashboard/qr': typeof AuthenticatedDashboardQrRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -411,6 +444,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRouteWithChildren
   '/guides': typeof GuidesRouteWithChildren
+  '/partners': typeof PartnersRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -420,6 +454,7 @@ export interface FileRoutesById {
   '/admin/audit': typeof AdminAuditRoute
   '/admin/businesses': typeof AdminBusinessesRoute
   '/admin/growth': typeof AdminGrowthRoute
+  '/admin/partners': typeof AdminPartnersRoute
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -436,12 +471,14 @@ export interface FileRoutesById {
   '/guides/sell-on-whatsapp': typeof GuidesSellOnWhatsappRoute
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
+  '/join/$code': typeof JoinCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
   '/_authenticated/dashboard/more': typeof AuthenticatedDashboardMoreRoute
+  '/_authenticated/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
   '/_authenticated/dashboard/products': typeof AuthenticatedDashboardProductsRoute
   '/_authenticated/dashboard/qr': typeof AuthenticatedDashboardQrRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -461,6 +498,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/demo'
     | '/guides'
+    | '/partners'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -470,6 +508,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/businesses'
     | '/admin/growth'
+    | '/admin/partners'
     | '/admin/referrals'
     | '/admin/reports'
     | '/admin/settings'
@@ -486,12 +525,14 @@ export interface FileRouteTypes {
     | '/guides/sell-on-whatsapp'
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
+    | '/join/$code'
     | '/admin/'
     | '/demo/'
     | '/guides/'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
     | '/dashboard/more'
+    | '/dashboard/partner'
     | '/dashboard/products'
     | '/dashboard/qr'
     | '/dashboard/settings'
@@ -506,6 +547,7 @@ export interface FileRouteTypes {
     | '/$username'
     | '/auth'
     | '/contact'
+    | '/partners'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -514,6 +556,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/businesses'
     | '/admin/growth'
+    | '/admin/partners'
     | '/admin/referrals'
     | '/admin/reports'
     | '/admin/settings'
@@ -530,12 +573,14 @@ export interface FileRouteTypes {
     | '/guides/sell-on-whatsapp'
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
+    | '/join/$code'
     | '/admin'
     | '/demo'
     | '/guides'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
     | '/dashboard/more'
+    | '/dashboard/partner'
     | '/dashboard/products'
     | '/dashboard/qr'
     | '/dashboard/settings'
@@ -554,6 +599,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/demo'
     | '/guides'
+    | '/partners'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -563,6 +609,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/businesses'
     | '/admin/growth'
+    | '/admin/partners'
     | '/admin/referrals'
     | '/admin/reports'
     | '/admin/settings'
@@ -579,12 +626,14 @@ export interface FileRouteTypes {
     | '/guides/sell-on-whatsapp'
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
+    | '/join/$code'
     | '/admin/'
     | '/demo/'
     | '/guides/'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/appearance'
     | '/_authenticated/dashboard/more'
+    | '/_authenticated/dashboard/partner'
     | '/_authenticated/dashboard/products'
     | '/_authenticated/dashboard/qr'
     | '/_authenticated/dashboard/settings'
@@ -604,10 +653,12 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DemoRoute: typeof DemoRouteWithChildren
   GuidesRoute: typeof GuidesRouteWithChildren
+  PartnersRoute: typeof PartnersRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   UsernameShopRoute: typeof UsernameShopRoute
+  JoinCodeRoute: typeof JoinCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -666,6 +717,13 @@ declare module '@tanstack/react-router' {
       path: '/guides'
       fullPath: '/guides'
       preLoaderRoute: typeof GuidesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partners': {
+      id: '/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof PartnersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -736,6 +794,13 @@ declare module '@tanstack/react-router' {
       path: '/growth'
       fullPath: '/admin/growth'
       preLoaderRoute: typeof AdminGrowthRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partners': {
+      id: '/admin/partners'
+      path: '/partners'
+      fullPath: '/admin/partners'
+      preLoaderRoute: typeof AdminPartnersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/referrals': {
@@ -864,6 +929,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport
       parentRoute: typeof GuidesRoute
     }
+    '/join/$code': {
+      id: '/join/$code'
+      path: '/join/$code'
+      fullPath: '/join/$code'
+      preLoaderRoute: typeof JoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
       path: '/'
@@ -890,6 +962,13 @@ declare module '@tanstack/react-router' {
       path: '/more'
       fullPath: '/dashboard/more'
       preLoaderRoute: typeof AuthenticatedDashboardMoreRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/partner': {
+      id: '/_authenticated/dashboard/partner'
+      path: '/partner'
+      fullPath: '/dashboard/partner'
+      preLoaderRoute: typeof AuthenticatedDashboardPartnerRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/products': {
@@ -948,6 +1027,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardAppearanceRoute: typeof AuthenticatedDashboardAppearanceRoute
   AuthenticatedDashboardMoreRoute: typeof AuthenticatedDashboardMoreRoute
+  AuthenticatedDashboardPartnerRoute: typeof AuthenticatedDashboardPartnerRoute
   AuthenticatedDashboardProductsRoute: typeof AuthenticatedDashboardProductsRoute
   AuthenticatedDashboardQrRoute: typeof AuthenticatedDashboardQrRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
@@ -963,6 +1043,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardAppearanceRoute:
       AuthenticatedDashboardAppearanceRoute,
     AuthenticatedDashboardMoreRoute: AuthenticatedDashboardMoreRoute,
+    AuthenticatedDashboardPartnerRoute: AuthenticatedDashboardPartnerRoute,
     AuthenticatedDashboardProductsRoute: AuthenticatedDashboardProductsRoute,
     AuthenticatedDashboardQrRoute: AuthenticatedDashboardQrRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
@@ -994,6 +1075,7 @@ interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminBusinessesRoute: typeof AdminBusinessesRoute
   AdminGrowthRoute: typeof AdminGrowthRoute
+  AdminPartnersRoute: typeof AdminPartnersRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -1007,6 +1089,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminBusinessesRoute: AdminBusinessesRoute,
   AdminGrowthRoute: AdminGrowthRoute,
+  AdminPartnersRoute: AdminPartnersRoute,
   AdminReferralsRoute: AdminReferralsRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
@@ -1074,10 +1157,12 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DemoRoute: DemoRouteWithChildren,
   GuidesRoute: GuidesRouteWithChildren,
+  PartnersRoute: PartnersRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   UsernameShopRoute: UsernameShopRoute,
+  JoinCodeRoute: JoinCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
