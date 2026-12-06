@@ -366,6 +366,10 @@ export type Database = {
       partners: {
         Row: {
           approved_at: string | null
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
           city: string
           code: string | null
           created_at: string
@@ -373,11 +377,16 @@ export type Database = {
           name: string
           reach_estimate: string | null
           status: string
+          upi_id: string | null
           user_id: string | null
           whatsapp: string
         }
         Insert: {
           approved_at?: string | null
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
           city: string
           code?: string | null
           created_at?: string
@@ -385,11 +394,16 @@ export type Database = {
           name: string
           reach_estimate?: string | null
           status?: string
+          upi_id?: string | null
           user_id?: string | null
           whatsapp: string
         }
         Update: {
           approved_at?: string | null
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
           city?: string
           code?: string | null
           created_at?: string
@@ -397,6 +411,7 @@ export type Database = {
           name?: string
           reach_estimate?: string | null
           status?: string
+          upi_id?: string | null
           user_id?: string | null
           whatsapp?: string
         }

@@ -9,9 +9,13 @@ import {
   isMissingPartnerTableError,
   isPaidProNow,
   isValidPartnerCode,
+  maskBankAccountNumber,
   monthKey,
   monthLabel,
   monthlyEarnings,
+  normalizeBankAccountNumber,
+  normalizeIfsc,
+  normalizeUpiId,
   normalizeWhatsapp,
   paidMonthIndexAt,
   paidMonths,
@@ -20,6 +24,7 @@ import {
   readPartnerCapture,
   referralGate,
   validatePartnerApplication,
+  validatePartnerPayoutDetails,
   wholeMonthsBetween,
   type PartnerStorage,
   type PartnerSubscriptionLike,
@@ -259,11 +264,71 @@ describe("application validation", () => {
   });
 });
 
+describe("payout details validation", () => {
+  it("normalises IFSC, account numbers and UPI ids", () => {
+    expect(normalizeIfsc("hdfc0001234")).toBe("HDFC0001234");
+    expect(normalizeIfsc(" HDFC 0001234 ")).toBe("HDFC0001234");
+    expect(normalizeIfsc("HDFC1001234")).toBeNull();
+    expect(normalizeIfsc("HDF0001234")).toBeNull();
+    expect(normalizeBankAccountNumber("5010 0234 5678")).toBe("501002345678");
+    expect(normalizeBankAccountNumber("12345678")).toBeNull();
+    expect(normalizeBankAccountNumber("1234567890123456789")).toBeNull();
+    expect(normalizeBankAccountNumber("5010ABCD5678")).toBeNull();
+    expect(normalizeUpiId("Ravi.Kumar@OKHDFCBANK")).toBe("ravi.kumar@okhdfcbank");
+    expect(normalizeUpiId("not-a-upi")).toBeNull();
+    expect(normalizeUpiId("")).toBeNull();
+  });
+
+  it("masks account numbers to the last 4 digits", () => {
+    expect(maskBankAccountNumber("501002345678")).toBe("•••• 5678");
+    expect(maskBankAccountNumber("1234")).toBe("••••");
+    expect(maskBankAccountNumber("")).toBe("••••");
+  });
+
+  it("accepts complete payout details and trims fields", () => {
+    const res = validatePartnerPayoutDetails({
+      accountName: "  Ravi Kumar ",
+      accountNumber: "5010 0234 5678",
+      ifsc: "hdfc0001234",
+      bankName: " HDFC Bank ",
+      upiId: "Ravi@OKHDFCBANK",
+    });
+    expect(res).toEqual({
+      ok: true,
+      value: {
+        accountName: "Ravi Kumar",
+        accountNumber: "501002345678",
+        ifsc: "HDFC0001234",
+        bankName: "HDFC Bank",
+        upiId: "ravi@okhdfcbank",
+      },
+    });
+  });
+
+  it("keeps the stored account number when the edit form leaves it blank", () => {
+    const res = validatePartnerPayoutDetails(
+      { accountName: "Ravi Kumar", accountNumber: "", ifsc: "HDFC0001234" },
+      { hasExistingAccount: true },
+    );
+    expect(res.ok && res.value.accountNumber).toBeNull();
+    expect(validatePartnerPayoutDetails({ accountName: "Ravi Kumar", accountNumber: "", ifsc: "HDFC0001234" }).ok).toBe(false);
+  });
+
+  it("rejects bad IFSC, account number, holder name or UPI id", () => {
+    const base = { accountName: "Ravi Kumar", accountNumber: "501002345678", ifsc: "HDFC0001234" };
+    expect(validatePartnerPayoutDetails({ ...base, ifsc: "HDFC1001234" }).ok).toBe(false);
+    expect(validatePartnerPayoutDetails({ ...base, accountNumber: "123" }).ok).toBe(false);
+    expect(validatePartnerPayoutDetails({ ...base, accountName: "R" }).ok).toBe(false);
+    expect(validatePartnerPayoutDetails({ ...base, upiId: "nope" }).ok).toBe(false);
+  });
+});
+
 describe("missing-table detection", () => {
   it("detects pre-migration errors only", () => {
     expect(isMissingPartnerTableError({ code: "42P01", message: "relation does not exist" })).toBe(true);
     expect(isMissingPartnerTableError({ code: "PGRST205", message: "Could not find the table" })).toBe(true);
     expect(isMissingPartnerTableError({ message: "column profiles.partner_id does not exist" })).toBe(true);
+    expect(isMissingPartnerTableError({ message: "column partners.bank_ifsc does not exist" })).toBe(true);
     expect(isMissingPartnerTableError({ code: "23505", message: "duplicate key" })).toBe(false);
     expect(isMissingPartnerTableError(null)).toBe(false);
   });

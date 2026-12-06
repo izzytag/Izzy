@@ -13,8 +13,6 @@ import { buildPartnerLink, monthLabel } from "@/lib/partners";
 import { AdminCard, AdminError, AdminLoading, fmtDate } from "@/components/admin-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/admin/partners")({
   component: AdminPartnersPage,
@@ -29,6 +27,67 @@ function GateBadges({ c }: { c: AdminPartnerRow["customers"][number] }) {
       <Badge variant={c.published ? "default" : "secondary"}>{c.published ? "Live product" : "No live product"}</Badge>
       <Badge variant={c.approved ? "default" : "secondary"}>{c.approved ? "Approved" : "Awaiting approval"}</Badge>
     </span>
+  );
+}
+
+/** Payout details for sending the monthly payout: masked, full on demand. */
+function PayoutDetailsAdmin({ partner }: { partner: AdminPartnerRow }) {
+  const [showFull, setShowFull] = useState(false);
+  if (!partner.payoutDetailsAvailable) {
+    return (
+      <div className="mt-4 border-t pt-3">
+        <h3 className="text-sm font-bold">Payout details</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Not set up yet — payout details appear here once the database update (migration 0018) is applied.
+        </p>
+      </div>
+    );
+  }
+  const d = partner.payoutDetails;
+  if (!d) {
+    return (
+      <div className="mt-4 border-t pt-3">
+        <h3 className="text-sm font-bold">Payout details</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          No payout details added yet. Earnings accrue, but a payout cannot be sent until the partner adds bank
+          details in their dashboard.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 border-t pt-3">
+      <h3 className="text-sm font-bold">Payout details</h3>
+      <dl className="mt-2 space-y-1 text-sm">
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="text-muted-foreground">Account holder:</dt>
+          <dd className="font-medium">{d.accountName}</dd>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2">
+          <dt className="text-muted-foreground">Account number:</dt>
+          <dd className="font-medium">{showFull ? d.accountNumberFull : d.accountNumberMasked}</dd>
+          <Button variant="outline" className="min-h-[36px] px-3 text-sm" onClick={() => setShowFull((v) => !v)}>
+            {showFull ? "Hide" : "Show full"}
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-x-2">
+          <dt className="text-muted-foreground">IFSC:</dt>
+          <dd className="font-medium">{d.ifsc}</dd>
+        </div>
+        {d.bankName && (
+          <div className="flex flex-wrap gap-x-2">
+            <dt className="text-muted-foreground">Bank:</dt>
+            <dd className="font-medium">{d.bankName}</dd>
+          </div>
+        )}
+        {d.upiId && (
+          <div className="flex flex-wrap gap-x-2">
+            <dt className="text-muted-foreground">UPI id:</dt>
+            <dd className="font-medium">{d.upiId}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
   );
 }
 
@@ -63,7 +122,6 @@ function PartnerSection({ partner, currentMonth }: { partner: AdminPartnerRow; c
           <p className="text-sm text-muted-foreground">
             {partner.city} · WhatsApp {partner.whatsapp}
             {partner.code ? ` · izzytag.shop/join/${partner.code}` : ""}
-            {partner.linkedAccount ? "" : " · No Izzy account linked yet"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {partner.customers.length} referred customer{partner.customers.length === 1 ? "" : "s"} ·{" "}
@@ -84,9 +142,11 @@ function PartnerSection({ partner, currentMonth }: { partner: AdminPartnerRow; c
         )}
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Pay the partner by UPI yourself first, then record it here. This button records the payout — it does not
-        send money.
+        Pay the partner yourself first (bank transfer or UPI, using the payout details below), then record it here.
+        This button records the payout — it does not send money.
       </p>
+
+      <PayoutDetailsAdmin partner={partner} />
 
       {partner.customers.length > 0 ? (
         <ul className="mt-4 divide-y border-t">
@@ -134,13 +194,20 @@ function PartnerSection({ partner, currentMonth }: { partner: AdminPartnerRow; c
 function ApplicationCard({
   application,
 }: {
-  application: { id: string; name: string; city: string; whatsapp: string; reachEstimate: string | null; createdAt: string };
+  application: {
+    id: string;
+    name: string;
+    city: string;
+    whatsapp: string;
+    reachEstimate: string | null;
+    createdAt: string;
+    linkedAccount: boolean;
+  };
 }) {
   const qc = useQueryClient();
-  const [linkEmail, setLinkEmail] = useState("");
   const decide = useMutation({
     mutationFn: (decision: "approve" | "reject") =>
-      adminDecidePartnerApplication({ data: { partnerId: application.id, decision, linkEmail } }),
+      adminDecidePartnerApplication({ data: { partnerId: application.id, decision } }),
     onSuccess: (res, decision) => {
       toast.success(
         decision === "approve"
@@ -163,20 +230,12 @@ function ApplicationCard({
           {application.reachEstimate && (
             <p className="mt-1 text-sm text-muted-foreground">Reach: {application.reachEstimate}</p>
           )}
+          <p className="mt-1 text-sm text-muted-foreground">
+            {application.linkedAccount
+              ? "Applied from their Izzy account. Approving generates their personal link automatically."
+              : "No Izzy account linked to this application yet."}
+          </p>
         </div>
-      </div>
-      <div className="mt-4 space-y-1.5">
-        <Label htmlFor={`link-${application.id}`}>Link to their Izzy account email (optional)</Label>
-        <Input
-          id={`link-${application.id}`}
-          value={linkEmail}
-          onChange={(e) => setLinkEmail(e.target.value)}
-          placeholder="partner@example.com"
-          className="min-h-[44px]"
-        />
-        <p className="text-sm text-muted-foreground">
-          Linking lets the partner see their customers and earnings in their dashboard.
-        </p>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button className="min-h-[44px]" disabled={decide.isPending} onClick={() => decide.mutate("approve")}>

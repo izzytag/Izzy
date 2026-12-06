@@ -5,6 +5,7 @@ import {
   decidePartnerAttribution,
   isMissingPartnerTableError,
   isPaidProNow,
+  maskBankAccountNumber,
   monthKey,
   monthlyEarnings,
   paidMonths,
@@ -12,6 +13,7 @@ import {
   parsePartnerCode,
   referralGate,
   validatePartnerApplication,
+  validatePartnerPayoutDetails,
   type PartnerCapture,
   type PartnerSubscriptionLike,
 } from "./partners";
@@ -20,10 +22,12 @@ import {
  * Izzy Partner programme server functions.
  *
  * Security shape (mirrors referral.functions.ts + admin.functions.ts):
- * - Applications are the ONLY public write, and they go through
- *   this server function with validation — never a direct browser
- *   insert. The partners table has no anon/authenticated write
- *   policies (migration 0017); everything writes as service role.
+ * - Partners sign up for an Izzy account first, then apply from
+ *   the signed-in dashboard. Applications and payout details go
+ *   through these server functions with validation — never a
+ *   direct browser insert. The partners table has no
+ *   anon/authenticated write policies (migration 0017); everything
+ *   writes as service role, always scoped to the caller's account.
  * - Attribution is server-side only: the browser sends the stored
  *   /join/<code> capture, the server resolves it to an approved
  *   partner and writes profiles.partner_id. The DB guard rejects
@@ -159,7 +163,7 @@ function customerView(f: CustomerFacts, month: Date) {
 }
 
 // ------------------------------------------------------------------
-// Public: partner application
+// Signed-in: partner application (from the dashboard)
 // ------------------------------------------------------------------
 
 export type PartnerApplicationOutcome =
@@ -168,40 +172,100 @@ export type PartnerApplicationOutcome =
   | { ok: false; unavailable: true };
 
 export const applyAsPartner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: { name?: string; city?: string; whatsapp?: string; reachEstimate?: string }) => ({
     name: String(d?.name ?? "").slice(0, 120),
     city: String(d?.city ?? "").slice(0, 120),
     whatsapp: String(d?.whatsapp ?? "").slice(0, 30),
     reachEstimate: String(d?.reachEstimate ?? "").slice(0, 300),
   }))
-  .handler(async ({ data }): Promise<PartnerApplicationOutcome> => {
+  .handler(async ({ context, data }): Promise<PartnerApplicationOutcome> => {
     const validation = validatePartnerApplication(data);
     if (!validation.ok) return { ok: false, error: validation.error };
     const { name, city, whatsapp, reachEstimate } = validation.value;
 
     const admin = await loadAdmin();
-    // Dedupe: one live application per WhatsApp number. A rejected
-    // applicant may apply again.
-    const { data: existing, error: existingError } = await admin
+    // One partner row per account. A rejected applicant may apply
+    // again (their row is reset to pending below).
+    const { data: byUser, error: byUserError } = await admin
       .from("partners")
       .select("id, status")
-      .eq("whatsapp", whatsapp)
-      .in("status", ["pending", "approved"])
+      .eq("user_id", context.userId)
       .maybeSingle();
-    if (existingError) {
-      if (isMissingPartnerTableError(existingError)) return { ok: false, unavailable: true };
+    if (byUserError) {
+      if (isMissingPartnerTableError(byUserError)) return { ok: false, unavailable: true };
       throw new Error("Could not submit your application. Please try again.");
     }
-    if (existing) {
+    if (byUser && byUser.status !== "rejected") {
       return {
         ok: false,
         error:
-          existing.status === "approved"
+          byUser.status === "approved"
+            ? "You are already an approved Izzy Partner."
+            : "Your partner application is already under review. We will contact you on WhatsApp.",
+      };
+    }
+
+    // Dedupe by WhatsApp number as well. An unlinked pending
+    // application from the earlier public form (same number) is
+    // claimed by this account instead of duplicated.
+    const { data: byWhatsapp, error: byWhatsappError } = await admin
+      .from("partners")
+      .select("id, status, user_id")
+      .eq("whatsapp", whatsapp)
+      .in("status", ["pending", "approved"])
+      .maybeSingle();
+    if (byWhatsappError) {
+      if (isMissingPartnerTableError(byWhatsappError)) return { ok: false, unavailable: true };
+      throw new Error("Could not submit your application. Please try again.");
+    }
+    if (byWhatsapp && byWhatsapp.id !== byUser?.id) {
+      if (!byWhatsapp.user_id && byWhatsapp.status === "pending" && !byUser) {
+        const { error } = await admin
+          .from("partners")
+          .update({ user_id: context.userId, name, city, reach_estimate: reachEstimate })
+          .eq("id", byWhatsapp.id)
+          .is("user_id", null);
+        if (error) {
+          if (isMissingPartnerTableError(error)) return { ok: false, unavailable: true };
+          throw new Error("Could not submit your application. Please try again.");
+        }
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        error:
+          byWhatsapp.status === "approved"
             ? "This WhatsApp number is already an approved Izzy Partner."
             : "We already have an application from this WhatsApp number. We will contact you soon.",
       };
     }
+
+    if (byUser) {
+      // Re-application after rejection: reset the same row.
+      const { error } = await admin
+        .from("partners")
+        .update({
+          name,
+          city,
+          whatsapp,
+          reach_estimate: reachEstimate,
+          status: "pending",
+          code: null,
+          approved_at: null,
+          created_at: new Date().toISOString(),
+        })
+        .eq("id", byUser.id)
+        .eq("user_id", context.userId);
+      if (error) {
+        if (isMissingPartnerTableError(error)) return { ok: false, unavailable: true };
+        throw new Error("Could not submit your application. Please try again.");
+      }
+      return { ok: true };
+    }
+
     const { error } = await admin.from("partners").insert({
+      user_id: context.userId,
       name,
       city,
       whatsapp,
@@ -281,16 +345,77 @@ export const claimPartnerAttribution = createServerFn({ method: "POST" })
   });
 
 // ------------------------------------------------------------------
-// Partner dashboard (signed-in approved partner)
+// Partner dashboard (signed-in partner) + payout details
 // ------------------------------------------------------------------
+
+type PartnerPayoutRow = {
+  bank_account_name: string | null;
+  bank_account_number: string | null;
+  bank_ifsc: string | null;
+  bank_name: string | null;
+  upi_id: string | null;
+};
+
+/**
+ * Payout columns arrive with migration 0018. They are loaded in a
+ * separate query so the rest of the programme keeps working before
+ * 0018 is applied: `available: false` means "not set up yet".
+ */
+async function loadPayoutDetails(
+  admin: AdminClient,
+  partnerId: string,
+): Promise<{ available: boolean; row: PartnerPayoutRow | null }> {
+  const { data, error } = await admin
+    .from("partners")
+    .select("bank_account_name, bank_account_number, bank_ifsc, bank_name, upi_id")
+    .eq("id", partnerId)
+    .maybeSingle();
+  if (error) {
+    if (isMissingPartnerTableError(error)) return { available: false, row: null };
+    throw new Error("Could not load payout details. Please try again.");
+  }
+  return { available: true, row: (data as PartnerPayoutRow | null) ?? null };
+}
+
+export type PartnerPayoutDetailsView = {
+  accountName: string;
+  accountNumberMasked: string;
+  ifsc: string;
+  bankName: string | null;
+  upiId: string | null;
+  complete: boolean;
+};
+
+function payoutDetailsView(row: PartnerPayoutRow | null): PartnerPayoutDetailsView | null {
+  if (!row?.bank_account_name || !row.bank_account_number || !row.bank_ifsc) return null;
+  return {
+    accountName: row.bank_account_name,
+    accountNumberMasked: maskBankAccountNumber(row.bank_account_number),
+    ifsc: row.bank_ifsc,
+    bankName: row.bank_name,
+    upiId: row.upi_id,
+    complete: true,
+  };
+}
+
+export type PartnerApplicationPrefill = {
+  name: string;
+  city: string;
+  whatsapp: string;
+  reachEstimate: string;
+};
 
 export type PartnerDashboardData =
   | { available: false }
-  | { available: true; isPartner: false }
+  | { available: true; state: "none"; prefill: PartnerApplicationPrefill }
+  | { available: true; state: "rejected"; prefill: PartnerApplicationPrefill }
+  | { available: true; state: "pending"; partner: { name: string; status: string } }
   | {
       available: true;
-      isPartner: true;
+      state: "approved";
       partner: { name: string; code: string | null; status: string };
+      payoutDetailsAvailable: boolean;
+      payoutDetails: PartnerPayoutDetailsView | null;
       customers: ReturnType<typeof customerView>[];
       earningsThisMonth: number;
       totalPaidOut: number;
@@ -303,16 +428,48 @@ export const partnerDashboard = createServerFn({ method: "GET" })
     const admin = await loadAdmin();
     const { data: partner, error } = await admin
       .from("partners")
-      .select("id, name, code, status")
+      .select("id, name, city, whatsapp, reach_estimate, code, status")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (error) {
       if (isMissingPartnerTableError(error)) return { available: false };
       throw new Error("Could not load your partner page. Please try again.");
     }
-    if (!partner) return { available: true, isPartner: false };
+    if (!partner) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("display_name, whatsapp")
+        .eq("id", context.userId)
+        .maybeSingle();
+      return {
+        available: true,
+        state: "none",
+        prefill: {
+          name: profile?.display_name ?? "",
+          city: "",
+          whatsapp: profile?.whatsapp ?? "",
+          reachEstimate: "",
+        },
+      };
+    }
+    if (partner.status === "pending") {
+      return { available: true, state: "pending", partner: { name: partner.name, status: partner.status } };
+    }
+    if (partner.status !== "approved") {
+      return {
+        available: true,
+        state: "rejected",
+        prefill: {
+          name: partner.name,
+          city: partner.city,
+          whatsapp: partner.whatsapp,
+          reachEstimate: partner.reach_estimate ?? "",
+        },
+      };
+    }
 
     const now = new Date();
+    const payout = await loadPayoutDetails(admin, partner.id);
     const { data: referred } = await admin.from("profiles").select("id").eq("partner_id", partner.id);
     const facts = await loadCustomerFacts(admin, (referred ?? []).map((r) => r.id));
     const { data: payouts } = await admin
@@ -323,13 +480,73 @@ export const partnerDashboard = createServerFn({ method: "GET" })
     const payoutRows = (payouts ?? []).map((p) => ({ month: p.month, amount: p.amount, paidAt: p.paid_at }));
     return {
       available: true,
-      isPartner: true,
+      state: "approved",
       partner: { name: partner.name, code: partner.code, status: partner.status },
+      payoutDetailsAvailable: payout.available,
+      payoutDetails: payoutDetailsView(payout.row),
       customers: facts.map((f) => customerView(f, now)),
       earningsThisMonth: monthlyEarnings(facts, now),
       totalPaidOut: payoutRows.reduce((sum, p) => sum + p.amount, 0),
       payouts: payoutRows,
     };
+  });
+
+export type SavePartnerPayoutOutcome =
+  | { ok: true }
+  | { ok: false; error: string }
+  | { ok: false; unavailable: true };
+
+export const savePartnerPayoutDetails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: { accountName?: string; accountNumber?: string; ifsc?: string; bankName?: string; upiId?: string }) => ({
+      accountName: String(d?.accountName ?? "").slice(0, 150),
+      accountNumber: String(d?.accountNumber ?? "").slice(0, 40),
+      ifsc: String(d?.ifsc ?? "").slice(0, 20),
+      bankName: String(d?.bankName ?? "").slice(0, 120),
+      upiId: String(d?.upiId ?? "").slice(0, 120),
+    }),
+  )
+  .handler(async ({ context, data }): Promise<SavePartnerPayoutOutcome> => {
+    const admin = await loadAdmin();
+    const { data: partner, error } = await admin
+      .from("partners")
+      .select("id, status")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) {
+      if (isMissingPartnerTableError(error)) return { ok: false, unavailable: true };
+      throw new Error("Could not save payout details. Please try again.");
+    }
+    if (!partner || partner.status !== "approved") {
+      return { ok: false, error: "Payout details can be added after your partner application is approved." };
+    }
+
+    const existing = await loadPayoutDetails(admin, partner.id);
+    if (!existing.available) return { ok: false, unavailable: true };
+
+    const validation = validatePartnerPayoutDetails(data, {
+      hasExistingAccount: Boolean(existing.row?.bank_account_number),
+    });
+    if (!validation.ok) return { ok: false, error: validation.error };
+    const { accountName, accountNumber, ifsc, bankName, upiId } = validation.value;
+
+    const { error: updateError } = await admin
+      .from("partners")
+      .update({
+        bank_account_name: accountName,
+        bank_ifsc: ifsc,
+        bank_name: bankName,
+        upi_id: upiId,
+        ...(accountNumber ? { bank_account_number: accountNumber } : {}),
+      })
+      .eq("id", partner.id)
+      .eq("user_id", context.userId);
+    if (updateError) {
+      if (isMissingPartnerTableError(updateError)) return { ok: false, unavailable: true };
+      throw new Error("Could not save payout details. Please try again.");
+    }
+    return { ok: true };
   });
 
 // ------------------------------------------------------------------
@@ -338,6 +555,9 @@ export const partnerDashboard = createServerFn({ method: "GET" })
 
 export type AdminPartnerCustomer = ReturnType<typeof customerView> & { commissionThisMonth: number };
 
+/** Admin-only payout view: masked by default in the UI, full account on demand. */
+export type AdminPartnerPayoutDetails = PartnerPayoutDetailsView & { accountNumberFull: string };
+
 export type AdminPartnerRow = {
   id: string;
   name: string;
@@ -345,6 +565,8 @@ export type AdminPartnerRow = {
   whatsapp: string;
   code: string | null;
   linkedAccount: boolean;
+  payoutDetailsAvailable: boolean;
+  payoutDetails: AdminPartnerPayoutDetails | null;
   customers: AdminPartnerCustomer[];
   earningsThisMonth: number;
   totalPaidOut: number;
@@ -356,7 +578,15 @@ export type AdminPartnersData =
   | { available: false }
   | {
       available: true;
-      applications: { id: string; name: string; city: string; whatsapp: string; reachEstimate: string | null; createdAt: string }[];
+      applications: {
+        id: string;
+        name: string;
+        city: string;
+        whatsapp: string;
+        reachEstimate: string | null;
+        createdAt: string;
+        linkedAccount: boolean;
+      }[];
       partners: AdminPartnerRow[];
       currentMonth: string;
     };
@@ -384,10 +614,13 @@ export const adminListPartners = createServerFn({ method: "GET" })
         whatsapp: r.whatsapp,
         reachEstimate: r.reach_estimate,
         createdAt: r.created_at,
+        linkedAccount: !!r.user_id,
       }));
 
     const partners: AdminPartnerRow[] = [];
     for (const p of (rows ?? []).filter((r) => r.status === "approved")) {
+      const payout = await loadPayoutDetails(admin, p.id);
+      const payoutView = payoutDetailsView(payout.row);
       const { data: referred } = await admin.from("profiles").select("id").eq("partner_id", p.id);
       const facts = await loadCustomerFacts(admin, (referred ?? []).map((r) => r.id));
       const { data: payouts } = await admin
@@ -403,6 +636,11 @@ export const adminListPartners = createServerFn({ method: "GET" })
         whatsapp: p.whatsapp,
         code: p.code,
         linkedAccount: !!p.user_id,
+        payoutDetailsAvailable: payout.available,
+        payoutDetails:
+          payoutView && payout.row?.bank_account_number
+            ? { ...payoutView, accountNumberFull: payout.row.bank_account_number }
+            : null,
         customers: facts.map((f) => ({
           ...customerView(f, now),
           commissionThisMonth: monthlyEarnings([f], now),
@@ -416,32 +654,18 @@ export const adminListPartners = createServerFn({ method: "GET" })
     return { available: true, applications, partners, currentMonth };
   });
 
-async function resolveUserIdByEmail(admin: AdminClient, email: string): Promise<string | null> {
-  const target = email.trim().toLowerCase();
-  if (!target) return null;
-  for (let page = 1; page <= 5; page += 1) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error || !data?.users?.length) return null;
-    const found = data.users.find((u) => (u.email ?? "").toLowerCase() === target);
-    if (found) return found.id;
-    if (data.users.length < 1000) return null;
-  }
-  return null;
-}
-
 export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { partnerId?: string; decision?: string; linkEmail?: string }) => ({
+  .inputValidator((d: { partnerId?: string; decision?: string }) => ({
     partnerId: uuid(d?.partnerId),
     decision: d?.decision === "approve" ? "approve" : d?.decision === "reject" ? "reject" : "",
-    linkEmail: String(d?.linkEmail ?? "").trim().slice(0, 200),
   }))
   .handler(async ({ context, data }): Promise<{ ok: true; code: string | null }> => {
     const { email, admin } = await requireAdmin(context);
     if (!data.partnerId || !data.decision) throw new Error("Missing application or decision.");
     const { data: partner, error } = await admin
       .from("partners")
-      .select("id, name, status")
+      .select("id, name, status, user_id")
       .eq("id", data.partnerId)
       .maybeSingle();
     if (error) {
@@ -458,12 +682,9 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
       return { ok: true, code: null };
     }
 
-    const linkedUserId = data.linkEmail ? await resolveUserIdByEmail(admin, data.linkEmail) : null;
-    if (data.linkEmail && !linkedUserId) {
-      throw new Error("No Izzy account found with that email. Leave the email blank to approve without linking.");
-    }
-
-    // Generate a unique code, retrying on a uniqueness clash.
+    // The application already carries the applicant's account id
+    // (partners apply from the signed-in dashboard), so approval
+    // only generates their personal code/link.
     let code: string | null = null;
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const candidate = partnerCodeFromName(partner.name, 1000 + Math.floor(Math.random() * 9000));
@@ -473,7 +694,6 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
           status: "approved",
           code: candidate,
           approved_at: new Date().toISOString(),
-          ...(linkedUserId ? { user_id: linkedUserId } : {}),
         })
         .eq("id", partner.id)
         .eq("status", "pending");
@@ -486,7 +706,7 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
     if (!code) throw new Error("Could not generate a unique partner code. Please try again.");
     await writeAudit(admin, email, {
       action: "partner.approve",
-      targetUserId: linkedUserId,
+      targetUserId: partner.user_id,
       details: { partner_id: partner.id, code },
     });
     return { ok: true, code };

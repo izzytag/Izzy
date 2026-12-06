@@ -359,6 +359,86 @@ export function validatePartnerApplication(input: PartnerApplicationInput): Part
 }
 
 /**
+ * Partner payout details (migration 0018): bank account + optional
+ * UPI id, added by the partner from their dashboard after approval.
+ * Earnings accrue without them; a payout simply cannot be sent
+ * until they are filled. Validation is shared by the form and the
+ * server function.
+ */
+export type PartnerPayoutDetailsInput = {
+  accountName: string;
+  accountNumber: string;
+  ifsc: string;
+  bankName?: string;
+  upiId?: string;
+};
+
+export type PartnerPayoutDetailsValidation =
+  | {
+      ok: true;
+      value: {
+        accountName: string;
+        /** Null means "keep the stored account number" (edit form). */
+        accountNumber: string | null;
+        ifsc: string;
+        bankName: string | null;
+        upiId: string | null;
+      };
+    }
+  | { ok: false; error: string };
+
+/** Indian IFSC: 4 bank letters, 0, then 6 branch characters. */
+export function normalizeIfsc(raw: string): string | null {
+  const value = (raw ?? "").trim().toUpperCase().replace(/\s+/g, "");
+  return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value) ? value : null;
+}
+
+/** Bank account number: 9–18 digits, spaces/hyphens ignored. */
+export function normalizeBankAccountNumber(raw: string): string | null {
+  const value = (raw ?? "").replace(/[\s-]/g, "");
+  return /^\d{9,18}$/.test(value) ? value : null;
+}
+
+/** UPI id: local part @ provider handle. Optional field. */
+export function normalizeUpiId(raw: string): string | null {
+  const value = (raw ?? "").trim().toLowerCase();
+  return /^[a-z0-9._-]{2,}@[a-z]{2,}$/.test(value) ? value : null;
+}
+
+/** Display form of an account number: only the last 4 digits. */
+export function maskBankAccountNumber(accountNumber: string): string {
+  const digits = (accountNumber ?? "").replace(/\D/g, "");
+  if (digits.length <= 4) return "••••";
+  return `•••• ${digits.slice(-4)}`;
+}
+
+export function validatePartnerPayoutDetails(
+  input: PartnerPayoutDetailsInput,
+  options?: { hasExistingAccount?: boolean },
+): PartnerPayoutDetailsValidation {
+  const accountName = (input.accountName ?? "").trim().slice(0, 100);
+  const bankName = (input.bankName ?? "").trim().slice(0, 80) || null;
+  const rawUpi = (input.upiId ?? "").trim();
+  const upiId = rawUpi ? normalizeUpiId(rawUpi) : null;
+  if (accountName.length < 2) return { ok: false, error: "Please enter the account holder name." };
+
+  const rawAccount = (input.accountNumber ?? "").trim();
+  let accountNumber: string | null = null;
+  if (rawAccount) {
+    accountNumber = normalizeBankAccountNumber(rawAccount);
+    if (!accountNumber) return { ok: false, error: "Please enter a valid bank account number (9–18 digits)." };
+  } else if (!options?.hasExistingAccount) {
+    return { ok: false, error: "Please enter your bank account number." };
+  }
+
+  const ifsc = normalizeIfsc(input.ifsc ?? "");
+  if (!ifsc) return { ok: false, error: "Please enter a valid IFSC code (for example HDFC0001234)." };
+  if (rawUpi && !upiId) return { ok: false, error: "Please enter a valid UPI id (for example name@okhdfcbank), or leave it blank." };
+
+  return { ok: true, value: { accountName, accountNumber, ifsc, bankName, upiId } };
+}
+
+/**
  * True when a Supabase error means the partner tables/columns do
  * not exist yet (migration 0017 not applied). Callers degrade
  * gracefully: the programme reports as not yet open instead of
@@ -368,5 +448,5 @@ export function isMissingPartnerTableError(error: { code?: string; message?: str
   if (!error) return false;
   if (error.code === "42P01" || error.code === "42703" || error.code === "PGRST205" || error.code === "PGRST204") return true;
   const message = error.message ?? "";
-  return /(partners|referral_approvals|partner_payouts|partner_id|pro_since)/.test(message) && /does not exist|not find|schema cache/i.test(message);
+  return /(partners|referral_approvals|partner_payouts|partner_id|pro_since|bank_account_name|bank_account_number|bank_ifsc|bank_name)/.test(message) && /does not exist|not find|schema cache/i.test(message);
 }
