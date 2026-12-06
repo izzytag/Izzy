@@ -29,6 +29,8 @@ export const Route = createFileRoute("/")({
       title: "Create your online shop in India — sell on WhatsApp | izzy",
       description: "Create a free online shop in India for home bakers, handmade sellers or restaurant menu cards. Add photos and prices, share one link, take WhatsApp orders.",
       path: "/",
+      ogTitle: "Create your menu in 2 minutes | izzy",
+      ogDescription: "Your restaurant menu card or shop page, ready in 2 minutes. Customers see photos and prices and save their order. Free to start.",
     }),
     // Structured data: only facts — the platform's name, URL and
     // logo, plus the FAQ content rendered on this page. No ratings
