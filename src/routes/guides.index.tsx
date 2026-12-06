@@ -40,7 +40,7 @@ export const GUIDES = [
     to: "/guides/why-restaurants-should-use-a-visual-menu" as const,
     icon: Eye,
     label: "Visual menus",
-    title: "Why Every Restaurant Should Use a Visual Menu",
+    title: "Why Restaurants Use a QR Code Menu",
     summary:
       "Customers order dishes they can see. A visual menu grows orders, speeds up service, launches new dishes, and updates in seconds — here is what it does for your business.",
   },
@@ -56,7 +56,7 @@ export const GUIDES = [
     to: "/guides/how-izzy-helps-your-business-grow" as const,
     icon: TrendingUp,
     label: "Growth",
-    title: "How Izzy Helps Your Business Grow",
+    title: "How a Digital Menu Helps Your Restaurant Grow",
     summary:
       "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Five ways Izzy grows a small business — free to start.",
   },

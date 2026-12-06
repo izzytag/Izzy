@@ -111,7 +111,7 @@ describe("public route head tags", () => {
     const parsed = JSON.parse(faqScript!.children!) as {
       mainEntity: { name: string; acceptedAnswer: { text: string } }[];
     };
-    expect(parsed.mainEntity).toHaveLength(7);
+    expect(parsed.mainEntity).toHaveLength(9);
     expect(parsed.mainEntity.map((q) => q.name)).toContain("What is Izzy?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Does Izzy process payments?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Is Izzy really free?");
@@ -225,8 +225,8 @@ describe("SEO work 2026-11-24", () => {
   it("homepage title and description target the searches sellers type", () => {
     const head = getHead(IndexRoute);
 
-    expect(titleOf(head)).toBe("Create your online shop in India — sell on WhatsApp | izzy");
-    expect(metaContent(head, "name", "description") as string).toContain("restaurant menu card");
+    expect(titleOf(head)).toBe("Online Menu & Online Shop in India | izzy");
+    expect(metaContent(head, "name", "description") as string).toContain("online menu");
     expect(metaContent(head, "name", "description") as string).toContain("online shop");
     expect(metaContent(head, "name", "description") as string).toContain("WhatsApp");
   });
@@ -234,9 +234,9 @@ describe("SEO work 2026-11-24", () => {
   it("homepage share preview uses the approved shop-and-menu words while the SEO title stays", () => {
     const head = getHead(IndexRoute);
 
-    expect(titleOf(head)).toBe("Create your online shop in India — sell on WhatsApp | izzy");
+    expect(titleOf(head)).toBe("Online Menu & Online Shop in India | izzy");
     expect(metaContent(head, "name", "description")).toBe(
-      "Create your restaurant menu card in 2 minutes — dishes with photos and prices, a QR code for every table. Or open a free online shop and take WhatsApp orders.",
+      "Create your restaurant's online menu in 2 minutes — dishes with photos and prices, a QR code for every table. Or open an online shop and take WhatsApp orders.",
     );
     expect(metaContent(head, "property", "og:title")).toBe("Create your menu in 2 minutes | izzy");
     expect(metaContent(head, "name", "twitter:title")).toBe("Create your menu in 2 minutes | izzy");
@@ -260,8 +260,8 @@ describe("SEO work 2026-11-24", () => {
       { route: BioSetupRoute, headline: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
       { route: CatalogueIndiaRoute, headline: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
       { route: MenuCardAiRoute, headline: "Your Menu Card in 2 Minutes with Izzy AI", path: "/guides/menu-card-in-2-minutes-with-izzy-ai" },
-      { route: VisualMenuRoute, headline: "Why Every Restaurant Should Use a Visual Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
-      { route: GrowRoute, headline: "How Izzy Helps Your Business Grow", path: "/guides/how-izzy-helps-your-business-grow" },
+      { route: VisualMenuRoute, headline: "Why Restaurants Use a QR Code Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
+      { route: GrowRoute, headline: "How a Digital Menu Helps Your Restaurant Grow", path: "/guides/how-izzy-helps-your-business-grow" },
       { route: MenuPhotosRoute, headline: "What Happens When Customers See Photos in Your Menu", path: "/guides/what-happens-when-customers-see-photos-in-your-menu" },
     ];
     for (const g of guides) {
@@ -291,8 +291,8 @@ describe("SEO work 2026-11-24", () => {
       { route: BioSetupRoute, name: "Link in bio: how to set up a shop link for your Instagram bio", path: "/guides/instagram-bio-shop-link-setup" },
       { route: CatalogueIndiaRoute, name: "How to create a free online catalogue for your small business in India", path: "/guides/free-online-catalogue-india" },
       { route: MenuCardAiRoute, name: "Your Menu Card in 2 Minutes with Izzy AI", path: "/guides/menu-card-in-2-minutes-with-izzy-ai" },
-      { route: VisualMenuRoute, name: "Why Every Restaurant Should Use a Visual Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
-      { route: GrowRoute, name: "How Izzy Helps Your Business Grow", path: "/guides/how-izzy-helps-your-business-grow" },
+      { route: VisualMenuRoute, name: "Why Restaurants Use a QR Code Menu", path: "/guides/why-restaurants-should-use-a-visual-menu" },
+      { route: GrowRoute, name: "How a Digital Menu Helps Your Restaurant Grow", path: "/guides/how-izzy-helps-your-business-grow" },
       { route: MenuPhotosRoute, name: "What Happens When Customers See Photos in Your Menu", path: "/guides/what-happens-when-customers-see-photos-in-your-menu" },
     ];
     for (const g of guides) {

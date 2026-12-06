@@ -144,8 +144,8 @@ function MenuCardIn2Minutes() {
 
       <GuideRelated
         links={[
-          { to: "/guides/why-restaurants-should-use-a-visual-menu", label: "Why Every Restaurant Should Use a Visual Menu" },
-          { to: "/guides/how-izzy-helps-your-business-grow", label: "How Izzy Helps Your Business Grow" },
+          { to: "/guides/why-restaurants-should-use-a-visual-menu", label: "Why Restaurants Use a QR Code Menu" },
+          { to: "/guides/how-izzy-helps-your-business-grow", label: "How a Digital Menu Helps Your Restaurant Grow" },
         ]}
       />
     </GuideArticle>

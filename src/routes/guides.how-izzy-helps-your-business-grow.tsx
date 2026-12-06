@@ -7,11 +7,11 @@ const HERO_IMAGE = "https://izzytag.shop/examples/chocolate-cake.webp";
 export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow")({
   head: () => ({
     ...seoHead({
-      title: "How Izzy Helps Your Business Grow — izzy guides",
+      title: "How a Digital Menu Helps Your Restaurant Grow — izzy guides",
       description:
         "One link with your products, photos and prices, orders on WhatsApp, and Google visibility. How Izzy helps small businesses in India grow — free to start.",
       path: "/guides/how-izzy-helps-your-business-grow",
-      ogTitle: "How Izzy Helps Your Business Grow",
+      ogTitle: "How a Digital Menu Helps Your Restaurant Grow",
       ogDescription:
         "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Free to start, no commission.",
       ogImage: HERO_IMAGE,
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow"
       {
         type: "application/ld+json",
         children: articleJsonLd({
-          title: "How Izzy Helps Your Business Grow",
+          title: "How a Digital Menu Helps Your Restaurant Grow",
           description:
             "One link with your products, photos and prices, orders on WhatsApp, and Google visibility. How Izzy helps small businesses in India grow — free to start.",
           path: "/guides/how-izzy-helps-your-business-grow",
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow"
         children: breadcrumbJsonLd([
           { name: "Home", path: "/" },
           { name: "Guides", path: "/guides" },
-          { name: "How Izzy Helps Your Business Grow", path: "/guides/how-izzy-helps-your-business-grow" },
+          { name: "How a Digital Menu Helps Your Restaurant Grow", path: "/guides/how-izzy-helps-your-business-grow" },
         ]),
       },
     ],
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow"
 function HowIzzyHelpsGrow() {
   return (
     <GuideArticle
-      title="How Izzy Helps Your Business Grow"
+      title="How a Digital Menu Helps Your Restaurant Grow"
       intro="Your business deserves to be seen. Most small businesses in India — home bakers, handmade sellers, cafes, local stores — sell through Instagram posts and WhatsApp chats. It works, but it has a ceiling. Izzy gives your business one link with all your products or dishes, photos, and prices — ready to share anywhere."
     >
       <img
@@ -118,7 +118,7 @@ function HowIzzyHelpsGrow() {
       <GuideRelated
         links={[
           { to: "/guides/menu-card-in-2-minutes-with-izzy-ai", label: "Your Menu Card in 2 Minutes with Izzy AI" },
-          { to: "/guides/why-restaurants-should-use-a-visual-menu", label: "Why Every Restaurant Should Use a Visual Menu" },
+          { to: "/guides/why-restaurants-should-use-a-visual-menu", label: "Why Restaurants Use a QR Code Menu" },
         ]}
       />
     </GuideArticle>
