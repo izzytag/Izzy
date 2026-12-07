@@ -35,6 +35,7 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscriptions'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
+import { Route as DemoFranchiseRouteImport } from './routes/demo.franchise'
 import { Route as DemoGlowLabRouteImport } from './routes/demo.glow-lab'
 import { Route as DemoSpiceRouteRouteImport } from './routes/demo.spice-route'
 import { Route as DemoThreadStudioRouteImport } from './routes/demo.thread-studio'
@@ -191,6 +192,11 @@ const AdminSupportRoute = AdminSupportRouteImport.update({
 const DemoIndexRoute = DemoIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoFranchiseRoute = DemoFranchiseRouteImport.update({
+  id: '/franchise',
+  path: '/franchise',
   getParentRoute: () => DemoRoute,
 } as any)
 const DemoGlowLabRoute = DemoGlowLabRouteImport.update({
@@ -379,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/support': typeof AdminSupportRoute
+  '/demo/franchise': typeof DemoFranchiseRoute
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
@@ -430,6 +437,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/support': typeof AdminSupportRoute
+  '/demo/franchise': typeof DemoFranchiseRoute
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
@@ -487,6 +495,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/admin/support': typeof AdminSupportRoute
+  '/demo/franchise': typeof DemoFranchiseRoute
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
@@ -544,6 +553,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/admin/support'
+    | '/demo/franchise'
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/admin/support'
+    | '/demo/franchise'
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
@@ -651,6 +662,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/subscriptions'
     | '/admin/support'
+    | '/demo/franchise'
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
@@ -882,6 +894,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/demo/'
       preLoaderRoute: typeof DemoIndexRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/franchise': {
+      id: '/demo/franchise'
+      path: '/franchise'
+      fullPath: '/demo/franchise'
+      preLoaderRoute: typeof DemoFranchiseRouteImport
       parentRoute: typeof DemoRoute
     }
     '/demo/glow-lab': {
@@ -1162,6 +1181,7 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DemoRouteChildren {
+  DemoFranchiseRoute: typeof DemoFranchiseRoute
   DemoGlowLabRoute: typeof DemoGlowLabRoute
   DemoSpiceRouteRoute: typeof DemoSpiceRouteRoute
   DemoThreadStudioRoute: typeof DemoThreadStudioRoute
@@ -1169,6 +1189,7 @@ interface DemoRouteChildren {
 }
 
 const DemoRouteChildren: DemoRouteChildren = {
+  DemoFranchiseRoute: DemoFranchiseRoute,
   DemoGlowLabRoute: DemoGlowLabRoute,
   DemoSpiceRouteRoute: DemoSpiceRouteRoute,
   DemoThreadStudioRoute: DemoThreadStudioRoute,
