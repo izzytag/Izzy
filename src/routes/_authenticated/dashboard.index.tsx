@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Copy, Eye, MessageCircle, Package } from "lucide-react";
 import { accountQuery, linksQuery } from "@/lib/account";
+import { shouldLandOnFranchiseDashboard } from "@/lib/dashboard-guard";
+import { franchiseDashboard } from "@/lib/franchise.functions";
 import { getHomeNextStep } from "@/lib/dashboard-home";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Button } from "@/components/ui/button";
@@ -11,8 +13,25 @@ import { BusinessDetails } from "@/components/BusinessDetails";
 import { DashboardLoading } from "@/components/DashboardLoading";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
-  loader: async ({ context }) => {
+  loader: async ({ context, location }) => {
     const acc = await context.queryClient.ensureQueryData(accountQuery);
+    // A franchise owner lands on their franchise dashboard, not
+    // the regular shop home: the franchise page is their home —
+    // outlets, shared menu and one bill in one place. Login lands
+    // on /dashboard, and the home tab points there too, so this
+    // loader sends franchise owners on to /dashboard/franchise.
+    // Anyone without a franchise sees the normal home below.
+    // A failed franchise check (or the tables not being there
+    // yet) never blocks the home page — it just stays normal.
+    let hasFranchise = false;
+    try {
+      const fr = await franchiseDashboard();
+      hasFranchise = !!fr.available && !!fr.franchise;
+    } catch {
+      hasFranchise = false;
+    }
+    if (shouldLandOnFranchiseDashboard(location.pathname, hasFranchise))
+      throw redirect({ to: "/dashboard/franchise" });
     await context.queryClient.ensureQueryData(linksQuery(acc.user.id));
   },
   pendingComponent: DashboardLoading,

@@ -1,16 +1,39 @@
-import { createFileRoute, Link, Navigate, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute,
+  Link,
+  Navigate,
+  Outlet,
+  redirect,
+  useLocation,
+  useNavigate,
+} from "@tanstack/react-router";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  BarChart3, ChevronUp, CreditCard, Ellipsis, House, LifeBuoy, LogOut, Menu, Package, QrCode, Settings, Store,
+  BarChart3,
+  ChevronUp,
+  CreditCard,
+  Ellipsis,
+  House,
+  LifeBuoy,
+  LogOut,
+  Menu,
+  Package,
+  QrCode,
+  Settings,
+  Store,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
+import { franchiseDashboard } from "@/lib/franchise.functions";
 import { needsOnboardingRedirect } from "@/lib/dashboard-guard";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Logo } from "@/components/Logo";
 import { Badge } from "@/components/ui/badge";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
@@ -23,9 +46,11 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     // Owners who have not claimed a shop link yet go through
     // onboarding first — every shop screen needs a username.
     // Owners with one never see onboarding again. The partner
-    // page is exempt: applying to become a partner must not
-    // require shop setup (see src/lib/dashboard-guard.ts).
-    if (needsOnboardingRedirect(acc.profile.username, location.pathname)) throw redirect({ to: "/onboarding" });
+    // and franchise pages are exempt: applying to become a partner
+    // or running a franchise must not require shop setup (see
+    // src/lib/dashboard-guard.ts).
+    if (needsOnboardingRedirect(acc.profile.username, location.pathname))
+      throw redirect({ to: "/onboarding" });
     return acc;
   },
   pendingComponent: DashboardLoading,
@@ -75,10 +100,26 @@ function DashboardLayout() {
   }
   const businessName = p.display_name || p.username || "Your shop";
   // Menu Card sellers see menu words in the nav ("Menu items",
-  // "My Menu"); shop wording is exactly as before.
+  // "My Menu"); shop wording is exactly as before. Franchise
+  // owners manage the shared master menu from the products tab,
+  // so it is labelled "Master menu" for them — the store tab
+  // stays "My Menu" (the menu preview). Same cached query as
+  // the franchise home and products pages; a failed check falls
+  // back to the normal labels, never a dead nav.
   const words = typeWords(shopTypeOf(p));
+  const franchiseQuery = useQuery({
+    queryKey: ["franchise-dashboard"],
+    queryFn: () => franchiseDashboard(),
+    retry: false,
+  });
+  const isFranchiseOwner =
+    franchiseQuery.data?.available === true && !!franchiseQuery.data.franchise;
   const navMain = NAV_MAIN.map((n) =>
-    n.to === "/dashboard/products" ? { ...n, label: words.items } : n.to === "/dashboard/store" ? { ...n, label: words.myPlace } : n,
+    n.to === "/dashboard/products"
+      ? { ...n, label: isFranchiseOwner ? "Master menu" : words.items }
+      : n.to === "/dashboard/store"
+        ? { ...n, label: words.myPlace }
+        : n,
   );
 
   return (
@@ -87,21 +128,36 @@ function DashboardLayout() {
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-card lg:flex">
         <div className="flex items-center gap-2 px-5 pb-2 pt-5">
           <Logo />
-          <Badge variant={data.isPro ? "default" : "secondary"}>{data.isPro ? "Pro" : "Free"}</Badge>
+          <Badge variant={data.isPro ? "default" : "secondary"}>
+            {data.isPro ? "Pro" : "Free"}
+          </Badge>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Dashboard">
           {navMain.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }}
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.exact }}
               className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-base font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              activeProps={{ className: "bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary" }}>
+              activeProps={{
+                className:
+                  "bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary",
+              }}
+            >
               <n.icon className="h-5 w-5 shrink-0" /> {n.label}
             </Link>
           ))}
           <div className="my-3 border-t" />
           {NAV_MORE.map((n) => (
-            <Link key={n.to} to={n.to}
+            <Link
+              key={n.to}
+              to={n.to}
               className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-base font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              activeProps={{ className: "bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary" }}>
+              activeProps={{
+                className:
+                  "bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary",
+              }}
+            >
               <n.icon className="h-5 w-5 shrink-0" /> {n.label}
             </Link>
           ))}
@@ -109,20 +165,44 @@ function DashboardLayout() {
         <div className="border-t p-3">
           <DropdownMenu>
             <DropdownMenuTrigger className="flex min-h-[52px] w-full items-center gap-3 rounded-lg px-2 text-left transition hover:bg-muted">
-              {p.avatar_url
-                ? <img src={p.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-                : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">{businessName[0]?.toUpperCase()}</span>}
+              {p.avatar_url ? (
+                <img
+                  src={p.avatar_url}
+                  alt=""
+                  className="h-9 w-9 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
+                  {businessName[0]?.toUpperCase()}
+                </span>
+              )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold leading-tight">{businessName}</span>
-                {p.username && <span className="block truncate text-sm text-muted-foreground">@{p.username}</span>}
+                <span className="block truncate text-sm font-semibold leading-tight">
+                  {businessName}
+                </span>
+                {p.username && (
+                  <span className="block truncate text-sm text-muted-foreground">
+                    @{p.username}
+                  </span>
+                )}
               </span>
               <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start" className="w-56">
-              <DropdownMenuItem asChild><Link to="/dashboard/settings"><Settings className="h-4 w-4" /> Settings</Link></DropdownMenuItem>
-              <DropdownMenuItem asChild><Link to="/dashboard/support"><LifeBuoy className="h-4 w-4" /> Help / Support</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/dashboard/settings">
+                  <Settings className="h-4 w-4" /> Settings
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/dashboard/support">
+                  <LifeBuoy className="h-4 w-4" /> Help / Support
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void signOut()}><LogOut className="h-4 w-4" /> Log out</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void signOut()}>
+                <LogOut className="h-4 w-4" /> Log out
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -133,11 +213,18 @@ function DashboardLayout() {
             access — only the public storefront is unavailable — and is
             told plainly, with a path to support. */}
         {p.suspended && (
-          <div className="border-b border-destructive/40 bg-destructive/10 px-4 py-3 sm:px-5" role="alert">
+          <div
+            className="border-b border-destructive/40 bg-destructive/10 px-4 py-3 sm:px-5"
+            role="alert"
+          >
             <p className="mx-auto max-w-6xl text-base leading-relaxed">
-              <strong>Your shop is suspended.</strong> Customers see it as temporarily unavailable and can't place
-              orders right now. Your products and data are untouched. If you think this is a mistake,{" "}
-              <Link to="/dashboard/support" className="font-semibold underline underline-offset-2">contact support</Link>.
+              <strong>Your shop is suspended.</strong> Customers see it as temporarily unavailable
+              and can't place orders right now. Your products and data are untouched. If you think
+              this is a mistake,{" "}
+              <Link to="/dashboard/support" className="font-semibold underline underline-offset-2">
+                contact support
+              </Link>
+              .
             </p>
           </div>
         )}
@@ -147,18 +234,37 @@ function DashboardLayout() {
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2">
               <Logo />
-              <Badge variant={data.isPro ? "default" : "secondary"}>{data.isPro ? "Pro" : "Free"}</Badge>
+              <Badge variant={data.isPro ? "default" : "secondary"}>
+                {data.isPro ? "Pro" : "Free"}
+              </Badge>
             </div>
             <DropdownMenu>
-              <DropdownMenuTrigger aria-label="Account menu" className="flex h-11 w-11 items-center justify-center rounded-lg transition hover:bg-muted">
+              <DropdownMenuTrigger
+                aria-label="Account menu"
+                className="flex h-11 w-11 items-center justify-center rounded-lg transition hover:bg-muted"
+              >
                 <Menu className="h-6 w-6" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem asChild><Link to="/dashboard/qr"><QrCode className="h-4 w-4" /> QR Code</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link to="/dashboard/settings"><Settings className="h-4 w-4" /> Settings</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link to="/dashboard/support"><LifeBuoy className="h-4 w-4" /> Help / Support</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard/qr">
+                    <QrCode className="h-4 w-4" /> QR Code
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard/settings">
+                    <Settings className="h-4 w-4" /> Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard/support">
+                    <LifeBuoy className="h-4 w-4" /> Help / Support
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => void signOut()}><LogOut className="h-4 w-4" /> Log out</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void signOut()}>
+                  <LogOut className="h-4 w-4" /> Log out
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -170,12 +276,22 @@ function DashboardLayout() {
       </div>
 
       {/* ---------- Mobile bottom navigation ---------- */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} aria-label="Dashboard">
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        aria-label="Dashboard"
+      >
         <div className="grid grid-cols-4">
           {navMain.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }}
-              className={cn("flex min-h-[60px] touch-manipulation flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-muted-foreground transition")}
-              activeProps={{ className: "text-primary" }}>
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.exact }}
+              className={cn(
+                "flex min-h-[60px] touch-manipulation flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-muted-foreground transition",
+              )}
+              activeProps={{ className: "text-primary" }}
+            >
               <n.icon className="h-6 w-6" />
               <span className="max-w-full truncate">{n.label}</span>
             </Link>

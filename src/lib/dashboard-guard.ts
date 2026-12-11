@@ -10,13 +10,31 @@
  * and can apply straight away.
  */
 export const PARTNER_DASHBOARD_PATH = "/dashboard/partner";
+export const FRANCHISE_DASHBOARD_PATH = "/dashboard/franchise";
+
+/**
+ * A franchise owner lands on their franchise dashboard, not the
+ * regular shop home. Login lands on /dashboard, and the home tab
+ * points there too — so when the signed-in owner owns a
+ * franchise, the dashboard home sends them to /dashboard/franchise
+ * instead. Single-restaurant and shop owners are untouched: they
+ * have no franchise, so they always see their normal dashboard.
+ * Only the exact home path redirects — deep links such as
+ * /dashboard/products keep working for everyone.
+ */
+export function shouldLandOnFranchiseDashboard(pathname: string, hasFranchise: boolean): boolean {
+  if (!hasFranchise) return false;
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return path === "/dashboard";
+}
 
 /**
  * True when a signed-in owner must be sent to onboarding before
  * the dashboard screen at `pathname` may render. Owners who have
  * claimed a shop link are never redirected; owners without one
  * are redirected everywhere under /dashboard except the partner
- * page.
+ * and franchise pages — running a franchise must not require
+ * setting up a shop first, just like becoming a partner.
  */
 export function needsOnboardingRedirect(
   username: string | null | undefined,
@@ -24,5 +42,10 @@ export function needsOnboardingRedirect(
 ): boolean {
   if (username) return false;
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
-  return path !== PARTNER_DASHBOARD_PATH;
+  // The franchise home AND every page under it (e.g. one
+  // outlet's management view) are exempt — running a franchise
+  // must not require setting up a shop first.
+  const isFranchisePage =
+    path === FRANCHISE_DASHBOARD_PATH || path.startsWith(`${FRANCHISE_DASHBOARD_PATH}/`);
+  return path !== PARTNER_DASHBOARD_PATH && !isFranchisePage;
 }

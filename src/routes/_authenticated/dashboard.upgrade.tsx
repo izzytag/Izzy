@@ -1,8 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/account";
+import { franchiseDashboard } from "@/lib/franchise.functions";
+import { franchiseBillLine } from "@/lib/franchise";
 import {
   proPriceLine,
   startProSubscription,
@@ -64,6 +66,18 @@ function stateLabel(state: ReturnType<typeof planDisplayState>): string {
 function UpgradePage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
   const qc = useQueryClient();
+  // Franchise owners bill per outlet, not per shop — same cached
+  // query as the franchise home and products pages. Non-franchise
+  // owners get no franchise data and see no franchise section.
+  const franchiseQuery = useQuery({
+    queryKey: ["franchise-dashboard"],
+    queryFn: () => franchiseDashboard(),
+    retry: false,
+  });
+  const franchise =
+    franchiseQuery.data?.available && franchiseQuery.data.franchise
+      ? franchiseQuery.data.franchise
+      : null;
   const region = useRegion();
   const isRow = region === "ROW";
   const sub = acc.sub;
@@ -109,22 +123,18 @@ function UpgradePage() {
 
         {state.kind === "free" && (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            You&apos;re on the <span className="font-medium text-foreground">Free plan</span> — up to 5 products,
-            the Light and Dark themes, and 7-day analytics. Pro gives you unlimited products, all 8 themes,
-            no izzy branding and 30-day analytics.
+            {`You're on the Free plan — up to 5 products, the Light and Dark themes, and 7-day analytics. Pro gives you unlimited products, all 8 themes, no izzy branding and 30-day analytics.`}
           </p>
         )}
 
         {state.kind === "active" && (
           <div className="mt-3 space-y-3 text-base leading-relaxed text-muted-foreground">
             <p>
-              You&apos;re on <span className="font-medium text-foreground">izzy Pro</span> ({proPriceLine(region)}) —
-              unlimited products, all themes, no izzy branding, 30-day analytics.
+              {`You're on izzy Pro (${proPriceLine(region)}) — unlimited products, all themes, no izzy branding, 30-day analytics.`}
             </p>
             {state.periodEnd ? (
               <p>
-                Your subscription <span className="font-medium text-foreground">renews on {fmtDate(state.periodEnd)}</span> —
-                Razorpay charges automatically each month until you cancel.
+                {`Your subscription renews on ${fmtDate(state.periodEnd)} — Razorpay charges automatically each month until you cancel.`}
               </p>
             ) : (
               <p>Your subscription renews automatically each month until you cancel.</p>
@@ -173,27 +183,58 @@ function UpgradePage() {
 
         {state.kind === "expired" && (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Your Pro ended{state.periodEnd ? <> on <span className="font-medium text-foreground">{fmtDate(state.periodEnd)}</span></> : ""}.
-            You&apos;re on the Free plan now — your shop and products are unchanged, and you can upgrade again below.
+            {`Your Pro ended${state.periodEnd ? ` on ${fmtDate(state.periodEnd)}` : ""}. You're on the Free plan now — your shop and products are unchanged, and you can upgrade again below.`}
           </p>
         )}
 
         {state.kind === "cancelled" && (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Your Pro subscription was cancelled
-            {state.periodEnd ? <> — your last paid period ended <span className="font-medium text-foreground">{fmtDate(state.periodEnd)}</span></> : ""}.
-            You&apos;re on the Free plan now, and you can upgrade again below.
+            {`Your Pro subscription was cancelled${state.periodEnd ? ` — your last paid period ended ${fmtDate(state.periodEnd)}` : ""}. You're on the Free plan now, and you can upgrade again below.`}
           </p>
         )}
 
         {state.kind === "other" && (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Your Pro subscription status is <span className="font-medium text-foreground">{state.status}</span>
-            {state.periodEnd ? <> — current paid period ends <span className="font-medium text-foreground">{fmtDate(state.periodEnd)}</span></> : ""}.
-            If something looks wrong, contact us and we&apos;ll check.
+            {`Your Pro subscription status is ${state.status}${state.periodEnd ? ` — current paid period ends ${fmtDate(state.periodEnd)}` : ""}. If something looks wrong, contact us and we'll check.`}
           </p>
         )}
       </section>
+
+      {franchise && (
+        <section className="rounded-xl border bg-card p-5 sm:p-6">
+          <h2 className="text-xl font-bold">Franchise billing</h2>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            {`Your franchise “${franchise.name}” is billed ₹99/month per outlet, one combined Razorpay bill — ${franchiseBillLine(franchise.outlets.length)}.`}
+          </p>
+          <dl className="mt-4 space-y-3">
+            <div>
+              <dt className="text-sm text-muted-foreground">Outlets</dt>
+              <dd className="text-base font-medium">{`${franchise.outlets.length} outlet${franchise.outlets.length === 1 ? "" : "s"}`}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Combined bill</dt>
+              <dd className="text-base font-medium">
+                {franchise.billing.status === "active"
+                  ? `Active${franchise.billing.periodEnd ? ` — paid through ${fmtDate(franchise.billing.periodEnd)}` : ""}`
+                  : franchise.billing.status === "cancelled"
+                    ? "Cancelled"
+                    : "Not started"}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            Your menu works free until you start the bill — starting it puts every outlet on Pro.
+          </p>
+          <p className="mt-4 text-base">
+            <Link
+              to="/dashboard/franchise"
+              className="font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              Start or manage your combined bill →
+            </Link>
+          </p>
+        </section>
+      )}
 
       <ReferralCard username={acc.profile.username} />
 
@@ -201,7 +242,7 @@ function UpgradePage() {
         <section className="rounded-xl border bg-card p-5 sm:p-6">
           <h2 className="text-xl font-bold">What happens when Pro ends</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-muted-foreground">
-            <li>Your products and shop stay exactly as they are — <span className="font-medium text-foreground">nothing is ever deleted</span>.</li>
+            <li>{`Your products and shop stay exactly as they are — nothing is ever deleted.`}</li>
             <li>If you have more than 5 products, they all stay live — you just can&apos;t add new ones until you&apos;re under the Free limit or back on Pro.</li>
             <li>Pro themes stop applying and your shop falls back to the Light theme (Light and Dark are free), and the &quot;Made with Izzy&quot; footer returns.</li>
             <li>Analytics goes back to the last 7 days.</li>

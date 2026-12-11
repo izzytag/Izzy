@@ -48,7 +48,7 @@ function MyShopPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{words.myPlace}</h1>
-        <p className="mt-1 text-base text-muted-foreground">See your {words.place} as buyers see it, or tap Edit to change your details.</p>
+        <p className="mt-1 text-base text-muted-foreground">{`See your ${words.place} as buyers see it, or tap Edit to change your details.`}</p>
       </div>
 
       {/* Preview / Edit toggle — Preview selected by default */}

@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { updateMock, eqMock, accountState } = vi.hoisted(() => {
-  const eqMock = vi.fn(async (): Promise<{ error: { message: string; code?: string } | null }> => ({ error: null }));
+  const eqMock = vi.fn(async (): Promise<{ error: { message: string; code?: string } | null }> => ({
+    error: null,
+  }));
   const updateMock = vi.fn((_patch: Record<string, unknown>) => ({ eq: eqMock }));
   const accountState: { current: unknown } = { current: null };
   return { updateMock, eqMock, accountState };
@@ -36,8 +38,18 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    Link: ({ children, to, className }: { children?: React.ReactNode; to?: string; className?: string }) => (
-      <a href={to ?? "#"} className={className}>{children}</a>
+    Link: ({
+      children,
+      to,
+      className,
+    }: {
+      children?: React.ReactNode;
+      to?: string;
+      className?: string;
+    }) => (
+      <a href={to ?? "#"} className={className}>
+        {children}
+      </a>
     ),
     useNavigate: () => vi.fn(),
   };
@@ -102,12 +114,17 @@ describe("Type-based onboarding flow", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Create a Menu Card/ }));
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
 
+    // One-restaurant choice: today's exact menu flow continues.
+    expect(await screen.findByText("How many restaurants do you run?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /One restaurant/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
     // Business step speaks menu: wording + restaurant categories.
     expect(await screen.findByText(/top of your menu/)).toBeTruthy();
     expect(screen.getByPlaceholderText(/What do you serve\?/)).toBeTruthy();
     expect(screen.getByRole("option", { name: "Restaurant" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Fashion & Clothing" })).toBeNull();
-    expect(screen.getByText(/Step 2 of 4 — Business/)).toBeTruthy();
+    expect(screen.getByText(/Step 3 of 5 — Business/)).toBeTruthy();
 
     await fillBusiness("Spice Route");
 
@@ -115,7 +132,7 @@ describe("Type-based onboarding flow", () => {
     expect(await screen.findByText("Create your menu link")).toBeTruthy();
     expect(screen.queryByText(/Where should your customers contact you/)).toBeNull();
     expect(screen.queryByLabelText("WhatsApp number")).toBeNull();
-    expect(screen.getByText(/Step 3 of 4 — Menu link/)).toBeTruthy();
+    expect(screen.getByText(/Step 4 of 5 — Menu link/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Confirm my menu link" })).toBeTruthy();
   });
 
@@ -123,17 +140,23 @@ describe("Type-based onboarding flow", () => {
     renderOnboarding();
     fireEvent.click(await screen.findByRole("button", { name: /Create a Menu Card/ }));
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(await screen.findByRole("button", { name: /One restaurant/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await fillBusiness("Spice Route");
-    fireEvent.change(await screen.findByLabelText("Menu username"), { target: { value: "spiceroute" } });
+    fireEvent.change(await screen.findByLabelText("Menu username"), {
+      target: { value: "spiceroute" },
+    });
     expect(await screen.findByText("Available")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm my menu link" }));
 
     expect(await screen.findByText(/Add your first dish/)).toBeTruthy();
-    expect(screen.getByText(/Group dishes under Starters, Main Course, Breads & Rice, Desserts, Drinks/)).toBeTruthy();
+    expect(
+      screen.getByText(/Group dishes under Starters, Main Course, Breads & Rice, Desserts, Drinks/),
+    ).toBeTruthy();
     expect(screen.getByText("Menu link")).toBeTruthy();
     expect(screen.getByText("Table QR")).toBeTruthy();
     expect(screen.queryByText("WhatsApp for orders")).toBeNull();
-    expect(screen.getByText(/Step 4 of 4 — Done/)).toBeTruthy();
+    expect(screen.getByText(/Step 5 of 5 — Done/)).toBeTruthy();
   });
 
   it("shop selected: current onboarding unchanged, WhatsApp step included", async () => {

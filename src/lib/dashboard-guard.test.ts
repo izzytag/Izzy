@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { needsOnboardingRedirect, PARTNER_DASHBOARD_PATH } from "@/lib/dashboard-guard";
+import {
+  needsOnboardingRedirect,
+  shouldLandOnFranchiseDashboard,
+  FRANCHISE_DASHBOARD_PATH,
+  PARTNER_DASHBOARD_PATH,
+} from "@/lib/dashboard-guard";
 
 describe("dashboard onboarding guard", () => {
   it("never redirects owners who have claimed a shop link", () => {
@@ -24,5 +29,37 @@ describe("dashboard onboarding guard", () => {
 
   it("tolerates a trailing slash on the partner path", () => {
     expect(needsOnboardingRedirect(null, "/dashboard/partner/")).toBe(false);
+  });
+
+  it("lets fresh accounts reach the franchise page without onboarding", () => {
+    expect(needsOnboardingRedirect(null, FRANCHISE_DASHBOARD_PATH)).toBe(false);
+    expect(needsOnboardingRedirect(undefined, FRANCHISE_DASHBOARD_PATH)).toBe(false);
+    expect(needsOnboardingRedirect("", "/dashboard/franchise/")).toBe(false);
+  });
+
+  it("lets fresh accounts reach a franchise outlet page without onboarding", () => {
+    expect(needsOnboardingRedirect(null, "/dashboard/franchise/outlet/out-1")).toBe(false);
+    expect(needsOnboardingRedirect(undefined, "/dashboard/franchise/outlet/out-1")).toBe(false);
+    // A lookalike path is not an exemption.
+    expect(needsOnboardingRedirect(null, "/dashboard/franchise-outlet")).toBe(true);
+  });
+});
+
+describe("franchise owner home", () => {
+  it("a franchise owner landing on /dashboard goes to the franchise dashboard", () => {
+    expect(shouldLandOnFranchiseDashboard("/dashboard", true)).toBe(true);
+    expect(shouldLandOnFranchiseDashboard("/dashboard/", true)).toBe(true);
+  });
+
+  it("a franchise owner on any other dashboard page is not bounced", () => {
+    expect(shouldLandOnFranchiseDashboard("/dashboard/products", true)).toBe(false);
+    expect(shouldLandOnFranchiseDashboard("/dashboard/franchise", true)).toBe(false);
+    expect(shouldLandOnFranchiseDashboard("/dashboard/more", true)).toBe(false);
+  });
+
+  it("single-restaurant and shop owners always see their normal dashboard", () => {
+    expect(shouldLandOnFranchiseDashboard("/dashboard", false)).toBe(false);
+    expect(shouldLandOnFranchiseDashboard("/dashboard/", false)).toBe(false);
+    expect(shouldLandOnFranchiseDashboard("/dashboard/products", false)).toBe(false);
   });
 });

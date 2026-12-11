@@ -46,8 +46,26 @@ export type FetchedSubscription = RazorpaySubscription & {
 export type WebhookDeps = {
   getSubscription: (subscriptionId: string) => Promise<FetchedSubscription>;
   getExistingPeriodEnd: (userId: string) => Promise<string | null>;
-  upsertActive: (args: { userId: string; subscriptionId: string; periodEnd: string }) => Promise<void>;
+  upsertActive: (args: {
+    userId: string;
+    subscriptionId: string;
+    periodEnd: string;
+  }) => Promise<void>;
   markCancelled: (subscriptionId: string) => Promise<void>;
+  /**
+   * Franchise combined bill (migration 0019). Optional: the
+   * single-seller webhook path works without them. When a fetched
+   * subscription carries notes.franchise_id, these run instead of
+   * the single-seller writes — the franchise row is activated /
+   * cancelled and each linked outlet's mirrored Pro row follows
+   * it. The real deps wire them; unit tests inject fakes.
+   */
+  upsertFranchiseActive?: (args: {
+    franchiseId: string;
+    subscriptionId: string;
+    periodEnd: string;
+  }) => Promise<void>;
+  markFranchiseCancelled?: (subscriptionId: string) => Promise<void>;
 };
 
 /** Hex HMAC-SHA256 of the raw body. Constant-time comparison. */
@@ -86,7 +104,9 @@ export function webhookActionForEvent(event: string): WebhookAction {
   }
 }
 
-export function parseWebhookPayload(rawBody: string): { event: string; subscriptionId: string } | null {
+export function parseWebhookPayload(
+  rawBody: string,
+): { event: string; subscriptionId: string } | null {
   let payload: unknown;
   try {
     payload = JSON.parse(rawBody) as unknown;
@@ -98,15 +118,18 @@ export function parseWebhookPayload(rawBody: string): { event: string; subscript
   const event = record["event"];
   if (typeof event !== "string" || event.length === 0) return null;
   const entity = (record["payload"] as Record<string, unknown> | undefined)?.["subscription"] as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   const id = (entity?.["entity"] as Record<string, unknown> | undefined)?.["id"];
   if (typeof id !== "string" || id.length === 0) return null;
   return { event, subscriptionId: id };
 }
 
 function rejected(httpStatus: 400 | 401 | 500 | 502, reason: string): WebhookOutcome {
-  return { httpStatus, action: httpStatus === 502 || httpStatus === 500 ? "retry" : "rejected", reason };
+  return {
+    httpStatus,
+    action: httpStatus === 502 || httpStatus === 500 ? "retry" : "rejected",
+    reason,
+  };
 }
 
 export async function handleRazorpayWebhook(
@@ -154,6 +177,66 @@ export async function handleRazorpayWebhook(
     console.warn("[razorpay-webhook] ignored: subscription has no Izzy user");
     return { httpStatus: 200, action: "ignored", reason: "no_owner" };
   }
+  // Franchise combined bill: the subscription notes carry
+  // franchise_id (set at creation in franchise.functions.ts).
+  // The franchise row — not the owner's personal row — is what
+  // this payment activates, and the outlets' mirrored Pro rows
+  // follow it. Without wired franchise deps the event is ignored
+  // (never written to the wrong table).
+  const franchiseId = fetched.notes?.franchise_id;
+  const isFranchise = typeof franchiseId === "string" && franchiseId.length > 0;
+  if (isFranchise && action === "activate") {
+    if (fetched.status !== "active" && fetched.status !== "authenticated") {
+      console.warn("[razorpay-webhook] ignored: fetched status does not confirm activation");
+      return { httpStatus: 200, action: "ignored", reason: "status_not_active" };
+    }
+    if (!deps.upsertFranchiseActive) {
+      console.warn("[razorpay-webhook] ignored: franchise billing not wired");
+      return { httpStatus: 200, action: "ignored", reason: "franchise_not_wired" };
+    }
+    let periodEnd: string | null = null;
+    if (typeof fetched.current_end === "number" && Number.isFinite(fetched.current_end)) {
+      periodEnd = new Date(fetched.current_end * 1000).toISOString();
+    } else {
+      periodEnd = await deps.getExistingPeriodEnd(userId);
+    }
+    if (!periodEnd) {
+      console.warn("[razorpay-webhook] ignored: no period end available");
+      return { httpStatus: 200, action: "ignored", reason: "no_period_end" };
+    }
+    try {
+      await deps.upsertFranchiseActive({
+        franchiseId,
+        subscriptionId: parsed.subscriptionId,
+        periodEnd,
+      });
+    } catch {
+      console.warn("[razorpay-webhook] retry: could not write franchise subscription");
+      return rejected(500, "write_failed");
+    }
+    return { httpStatus: 200, action: "activated", reason: `event:${parsed.event}` };
+  }
+  if (isFranchise && action === "cancel") {
+    if (
+      fetched.status !== "cancelled" &&
+      fetched.status !== "completed" &&
+      fetched.status !== "expired"
+    ) {
+      console.warn("[razorpay-webhook] ignored: fetched status is still active");
+      return { httpStatus: 200, action: "ignored", reason: "status_still_active" };
+    }
+    if (!deps.markFranchiseCancelled) {
+      console.warn("[razorpay-webhook] ignored: franchise billing not wired");
+      return { httpStatus: 200, action: "ignored", reason: "franchise_not_wired" };
+    }
+    try {
+      await deps.markFranchiseCancelled(parsed.subscriptionId);
+    } catch {
+      console.warn("[razorpay-webhook] retry: could not write franchise subscription");
+      return rejected(500, "write_failed");
+    }
+    return { httpStatus: 200, action: "cancelled", reason: `event:${parsed.event}` };
+  }
   if (action === "activate") {
     if (fetched.status !== "active" && fetched.status !== "authenticated") {
       console.warn("[razorpay-webhook] ignored: fetched status does not confirm activation");
@@ -180,7 +263,11 @@ export async function handleRazorpayWebhook(
     return { httpStatus: 200, action: "activated", reason: `event:${parsed.event}` };
   }
   // action === "cancel"
-  if (fetched.status !== "cancelled" && fetched.status !== "completed" && fetched.status !== "expired") {
+  if (
+    fetched.status !== "cancelled" &&
+    fetched.status !== "completed" &&
+    fetched.status !== "expired"
+  ) {
     // e.g. cancel-at-cycle-end: the subscription is still paid up, so
     // Pro stays on until Razorpay actually ends it (a later event).
     console.warn("[razorpay-webhook] ignored: fetched status is still active");
@@ -196,6 +283,64 @@ export async function handleRazorpayWebhook(
 }
 
 /**
+ * Franchise combined-bill activation, shared by the webhook and
+ * the first-payment verification (franchise.functions.ts): write
+ * the franchise_subscriptions row active, then mirror Pro onto
+ * every linked outlet — never overwriting an outlet that already
+ * pays Pro individually. `admin` is the service-role client.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export async function activateFranchiseSubscription(
+  admin: SupabaseClient,
+  args: { franchiseId: string; subscriptionId: string; periodEnd: string },
+): Promise<void> {
+  const { franchiseId, subscriptionId, periodEnd } = args;
+  const { data: outlets, error: outletsError } = await admin
+    .from("franchise_outlets")
+    .select("outlet_user_id")
+    .eq("franchise_id", franchiseId);
+  if (outletsError) throw new Error("Supabase outlets read failed");
+  const outletCount = outlets?.length ?? 0;
+  const { error } = await admin.from("franchise_subscriptions").upsert(
+    {
+      franchise_id: franchiseId,
+      razorpay_subscription_id: subscriptionId,
+      status: "active",
+      outlet_count: outletCount,
+      current_period_end: periodEnd,
+    },
+    { onConflict: "franchise_id" },
+  );
+  if (error) throw new Error("Supabase franchise upsert failed");
+  for (const outlet of outlets ?? []) {
+    const outletUserId = (outlet as { outlet_user_id: string }).outlet_user_id;
+    const { data: existing } = await admin
+      .from("subscriptions")
+      .select("plan, status, razorpay_subscription_id")
+      .eq("user_id", outletUserId)
+      .maybeSingle();
+    const paysIndividually =
+      existing?.plan === "pro" &&
+      existing?.status === "active" &&
+      existing?.razorpay_subscription_id &&
+      existing.razorpay_subscription_id !== subscriptionId;
+    if (paysIndividually) continue;
+    const { error: mirrorError } = await admin.from("subscriptions").upsert(
+      {
+        user_id: outletUserId,
+        plan: "pro",
+        status: "active",
+        razorpay_subscription_id: subscriptionId,
+        current_period_end: periodEnd,
+      },
+      { onConflict: "user_id" },
+    );
+    if (mirrorError) throw new Error("Supabase outlet mirror failed");
+  }
+}
+
+/**
  * Real dependencies, wired to Razorpay + the service-role Supabase
  * client. Supabase is imported dynamically so this module stays light
  * for unit tests (which inject fake deps instead).
@@ -204,7 +349,11 @@ export function realWebhookDeps(env: { keyId: string; keySecret: string }): Webh
   return {
     getSubscription: async (subscriptionId: string) => {
       const { getRazorpaySubscription } = await import("./razorpay.server");
-      return getRazorpaySubscription({ keyId: env.keyId, keySecret: env.keySecret, subscriptionId });
+      return getRazorpaySubscription({
+        keyId: env.keyId,
+        keySecret: env.keySecret,
+        subscriptionId,
+      });
     },
     getExistingPeriodEnd: async (userId: string) => {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -236,6 +385,38 @@ export function realWebhookDeps(env: { keyId: string; keySecret: string }): Webh
         .update({ status: "cancelled" })
         .eq("razorpay_subscription_id", subscriptionId);
       if (error) throw new Error("Supabase update failed");
+    },
+    /**
+     * Franchise combined bill (migration 0019). Activating the
+     * franchise subscription also mirrors Pro onto every linked
+     * outlet — but never overwrites an outlet that already pays
+     * Pro individually (its own subscription id differs, so it is
+     * skipped and keeps paying on its own). Shared with the
+     * checkout verification in franchise.functions.ts so the
+     * webhook and the first payment agree exactly.
+     */
+    upsertFranchiseActive: async ({ franchiseId, subscriptionId, periodEnd }) => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await activateFranchiseSubscription(supabaseAdmin, {
+        franchiseId,
+        subscriptionId,
+        periodEnd,
+      });
+    },
+    markFranchiseCancelled: async (subscriptionId: string) => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("franchise_subscriptions")
+        .update({ status: "cancelled" })
+        .eq("razorpay_subscription_id", subscriptionId);
+      if (error) throw new Error("Supabase franchise update failed");
+      // Only the mirrored outlet rows carry this subscription id —
+      // an outlet paying Pro individually is untouched.
+      const { error: mirrorError } = await supabaseAdmin
+        .from("subscriptions")
+        .update({ status: "cancelled" })
+        .eq("razorpay_subscription_id", subscriptionId);
+      if (mirrorError) throw new Error("Supabase outlet mirror update failed");
     },
   };
 }

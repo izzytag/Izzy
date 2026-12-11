@@ -1,0 +1,602 @@
+/**
+ * Real franchise feature — pure logic (no browser or Supabase
+ * access except through the injected checkout argument, so
+ * everything here is unit testable). Mirrors the shape of
+ * src/lib/partners.ts.
+ *
+ * The model (settled 2026-12-06, built for real 2026-12-08):
+ * - A head-office owner creates a franchise (name + city) from
+ *   /dashboard/franchise. A franchise has outlets; each outlet is
+ *   a REAL Izzy account in menu mode. Outlets are either linked
+ *   by their existing username, or CREATED in place: the head
+ *   office types the outlet name and Izzy makes its menu page
+ *   and QR right there (a real menu-mode profile managed by the
+ *   franchise — no separate outlet login in v1; the head office
+ *   manages it). The head office never impersonates an outlet:
+ *   each outlet manager keeps their own shop/menu, orders and QR.
+ * - Shared menu: the head office keeps one master menu
+ *   (franchise_dishes). "Publish to all outlets" copies the master
+ *   dishes into each outlet's product rows (public.links), marked
+ *   with links.franchise_dish_id, applying per-outlet price
+ *   overrides. A republish refreshes only the dish content of
+ *   franchise dishes — an outlet's own dishes are never touched,
+ *   and neither is the outlet's own menu: a dish the owner
+ *   removed from an outlet stays removed, and the order the
+ *   owner arranged stays. Change once at head
+ *   office → live at every outlet.
+ * - Outlet pages keep working exactly as menu mode does today:
+ *   prices on dishes; the saved order shows items + quantities
+ *   only — no prices, no total, no WhatsApp ordering.
+ * - Combined billing: ONE Razorpay subscription for the whole
+ *   franchise, quantity = outlet count, on the existing ₹99/month
+ *   INR plan. Bill = ₹99 x outlets/month (5 outlets = ₹495).
+ *   While it is active, each linked outlet's own subscriptions
+ *   row is set to Pro with the franchise period end — outlets get
+ *   unlimited dishes only while the franchise pays. An outlet
+ *   that already pays Pro individually is never overwritten.
+ *
+ * Honest limits (stated on the dashboard, not hidden):
+ * - The combined subscription can only be created once migration
+ *   0019 is applied and the Razorpay keys + ₹99 plan exist in
+ *   Vercel; until then the bill card says so instead of faking a
+ *   checkout. A real payment has not been test-proven on preview.
+ * - Outlet Pro is a mirror of the franchise bill: if the
+ *   franchise subscription ends, the webhook marks the mirrored
+ *   outlet rows cancelled too.
+ */
+import { toast } from "sonner";
+
+import { PRO_PRICE_INR } from "./billing";
+import { RESERVED } from "./themes";
+
+/** Price of one outlet for one month (₹), same as Pro. */
+export const FRANCHISE_PRICE_PER_OUTLET_INR = PRO_PRICE_INR;
+
+/** Combined monthly bill for N outlets (₹). */
+export function franchiseMonthlyBill(outletCount: number): number {
+  return Math.max(0, Math.floor(outletCount)) * FRANCHISE_PRICE_PER_OUTLET_INR;
+}
+
+/** "5 outlets × ₹99 = ₹495/month" line for the bill card. */
+export function franchiseBillLine(outletCount: number): string {
+  const total = franchiseMonthlyBill(outletCount);
+  const outlets = outletCount === 1 ? "1 outlet" : `${outletCount} outlets`;
+  return `${outlets} × ₹${FRANCHISE_PRICE_PER_OUTLET_INR} = ₹${total.toLocaleString("en-IN")}/month`;
+}
+
+/** A franchise name: 2–80 chars, plain text. */
+export function validateFranchiseName(
+  raw: string,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const value = (raw ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if (value.length < 2) return { ok: false, error: "Please enter the franchise name." };
+  return { ok: true, value };
+}
+
+/**
+ * An Izzy username: 3–30 lowercase letters, numbers or _.
+ * This is the SAME rule the signup username claim uses
+ * (validateUsername in themes.ts) — a head office can only link
+ * a username that could actually exist. Hyphens are NOT allowed:
+ * signup strips them, so no real Izzy page ever has one.
+ */
+export function isValidOutletUsername(value: string): boolean {
+  return /^[a-z0-9_]{3,30}$/.test(value);
+}
+
+/**
+ * What the owner typed, cleaned up the forgiving way: trims
+ * leading/trailing spaces, lowercases, strips a leading @ and a
+ * pasted izzytag.shop/ link. Internal spaces and other bad
+ * characters are NOT silently removed — describeOutletUsernameProblem
+ * explains them instead, so the owner knows what to fix.
+ */
+function cleanOutletUsernameInput(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^@/, "")
+    .replace(/^(https?:\/\/)?[^/]+\//, "")
+    .replace(/\/$/, "");
+}
+
+export function parseOutletUsername(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const value = cleanOutletUsernameInput(raw);
+  return isValidOutletUsername(value) ? value : null;
+}
+
+/**
+ * Suggest a page username from an outlet name: "Shivaji Nagar" →
+ * "shivaji_nagar". Lowercase, spaces and other characters become
+ * _, repeats collapse, edges trim. Too short after cleaning
+ * ("Go" → "go") gets "_outlet" appended so the suggestion is
+ * always usable. Returns "" when nothing usable can be made
+ * from the name — the owner types one instead.
+ */
+export function suggestOutletUsername(name: string | null | undefined): string {
+  const cleaned = (name ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 30);
+  if (!cleaned) return "";
+  if (cleaned.length < 3) return `${cleaned}_outlet`.slice(0, 30);
+  return cleaned;
+}
+
+/**
+ * Why a typed username is not usable — the exact problem, in
+ * plain words, with the fix. Returns null when the username is
+ * fine (after the same forgiving clean-up as parseOutletUsername).
+ * Never a bare "enter a valid username": the owner must be told
+ * what is wrong and what to type instead.
+ */
+export function describeOutletUsernameProblem(raw: string | null | undefined): string | null {
+  const typed = (raw ?? "").trim();
+  if (!typed) {
+    return "Type the outlet's Izzy username — the name after izzytag.shop/, e.g. sunrise_bandra.";
+  }
+  const cleaned = cleanOutletUsernameInput(typed);
+  if (!cleaned) {
+    return "Type the outlet's Izzy username — the name after izzytag.shop/, e.g. sunrise_bandra.";
+  }
+  if (/\s/.test(cleaned)) {
+    const squashed = cleaned.replace(/\s+/g, "");
+    if (isValidOutletUsername(squashed)) {
+      return `Usernames can't contain spaces — try "${squashed}".`;
+    }
+    return "Usernames can't contain spaces — remove the spaces and try again.";
+  }
+  if (cleaned.length < 3) {
+    return `Usernames need at least 3 characters — "${cleaned}" is too short.`;
+  }
+  if (cleaned.length > 30) {
+    return `Usernames can be at most 30 characters — that one is ${cleaned.length}.`;
+  }
+  const bad = [...new Set(cleaned.replace(/[a-z0-9_]/g, ""))];
+  if (bad.length > 0) {
+    const fixed = cleaned.replace(/[^a-z0-9_]/g, "");
+    const badList = bad.map((c) => `"${c}"`).join(", ");
+    if (isValidOutletUsername(fixed)) {
+      return `Usernames can only use lowercase letters, numbers and _ — remove ${badList} from "${cleaned}" and try "${fixed}".`;
+    }
+    return `Usernames can only use lowercase letters, numbers and _ — remove ${badList} from "${cleaned}".`;
+  }
+  if (RESERVED.includes(cleaned)) {
+    return `"${cleaned}" is reserved by Izzy — it can't be an outlet.`;
+  }
+  return null;
+}
+
+/**
+ * A dish price as the seller types it: "₹229", "229", "Rs 229".
+ * Normalised to "₹229". Rejects anything without digits, or a
+ * zero/negative amount. Prices are stored as text everywhere in
+ * Izzy (see src/lib/option-prices.ts), so this stays text too.
+ */
+export function normalizeDishPrice(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const digits = String(raw).replace(/[^\d]/g, "");
+  if (!digits) return null;
+  const amount = Number(digits);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+/** Dish price as a number (₹), for sorting and totals. */
+export function dishPriceAmount(price: string | null | undefined): number {
+  if (!price) return 0;
+  const amount = Number(String(price).replace(/[^\d]/g, ""));
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+export type FranchiseDishInput = {
+  name: string;
+  description?: string;
+  price: string;
+  image?: string;
+  category?: string;
+};
+
+export type FranchiseDishValidation =
+  | {
+      ok: true;
+      value: {
+        name: string;
+        description: string;
+        price: string;
+        image: string | null;
+        category: string;
+      };
+    }
+  | { ok: false; error: string };
+
+export const FRANCHISE_MENU_CATEGORIES = [
+  "Starters",
+  "Main Course",
+  "Breads & Rice",
+  "Desserts",
+  "Drinks",
+] as const;
+
+export function validateFranchiseDish(input: FranchiseDishInput): FranchiseDishValidation {
+  const name = (input.name ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const description = (input.description ?? "").trim().slice(0, 200);
+  const price = normalizeDishPrice(input.price ?? "");
+  const image = (input.image ?? "").trim().slice(0, 500) || null;
+  const category = (input.category ?? "").trim();
+  if (name.length < 2) return { ok: false, error: "Please enter the dish name." };
+  if (!price) return { ok: false, error: "Please enter a price above ₹0." };
+  if (image && !/^(\/|https?:\/\/)/.test(image)) {
+    return { ok: false, error: "The photo must be a link starting with / or https://." };
+  }
+  return {
+    ok: true,
+    value: {
+      name,
+      description,
+      price,
+      image,
+      category: (FRANCHISE_MENU_CATEGORIES as readonly string[]).includes(category)
+        ? category
+        : "Main Course",
+    },
+  };
+}
+
+/** The price one outlet actually shows for a master dish: its own override, else the master price. */
+export function outletDishPrice(
+  masterPrice: string,
+  overrides: readonly { dishId: string; outletUserId: string; price: string }[],
+  dishId: string,
+  outletUserId: string,
+): string {
+  const override = overrides.find((o) => o.dishId === dishId && o.outletUserId === outletUserId);
+  return override ? override.price : masterPrice;
+}
+
+/**
+ * One dish in an outlet's own menu: its place in the outlet's
+ * order, and whether the owner hid it from that outlet.
+ */
+export type FranchiseOutletMenuItem = {
+  dishId: string;
+  position: number;
+  hidden: boolean;
+};
+
+/**
+ * An outlet's menu as the owner arranged it: every master dish,
+ * in the outlet's own order, with hidden dishes flagged. A dish
+ * the outlet already has a live row for keeps that row's
+ * position and enabled state — that is how a remove (enabled
+ * false) and a reorder (position) survive a republish of the
+ * master menu. A dish with no row yet (added to the master menu
+ * after the last publish) starts visible, in master order. The
+ * master menu itself never changes here: it stays the full list.
+ */
+export function outletMenuItems(
+  master: readonly { id: string; position: number }[],
+  rows: readonly { dishId: string; position: number; enabled: boolean }[],
+): FranchiseOutletMenuItem[] {
+  const byDish = new Map(rows.map((r) => [r.dishId, r]));
+  const masterPosition = new Map(master.map((d) => [d.id, d.position]));
+  const items = master.map((dish) => {
+    const row = byDish.get(dish.id);
+    return row
+      ? { dishId: dish.id, position: row.position, hidden: !row.enabled }
+      : { dishId: dish.id, position: dish.position, hidden: false };
+  });
+  // The outlet's own order first; master order breaks ties (two
+  // rows can share a position — e.g. a dish added after a reorder).
+  return items.sort(
+    (a, b) =>
+      a.position - b.position ||
+      (masterPosition.get(a.dishId) ?? 0) - (masterPosition.get(b.dishId) ?? 0),
+  );
+}
+
+/**
+ * One dish as it appears in a customer-facing menu preview:
+ * a master dish, an outlet's own dish, or the dish the owner is
+ * typing right now (source "draft" — shown in the preview before
+ * it is saved, so the preview updates live while typing).
+ */
+export type MenuPreviewDish = {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  image: string | null;
+  category: string;
+  position: number;
+  source: "master" | "outlet" | "draft";
+};
+
+export type MenuPreviewGroup = {
+  category: string;
+  dishes: MenuPreviewDish[];
+};
+
+/**
+ * Group preview dishes by category, in the master-menu category
+ * order first, then any other category in first-seen order.
+ * Dishes keep their input order inside each group.
+ */
+export function groupMenuDishesByCategory(dishes: readonly MenuPreviewDish[]): MenuPreviewGroup[] {
+  const byCategory = new Map<string, MenuPreviewDish[]>();
+  for (const dish of dishes) {
+    const category = (dish.category ?? "").trim() || "Main Course";
+    const list = byCategory.get(category);
+    if (list) list.push(dish);
+    else byCategory.set(category, [dish]);
+  }
+  const known = FRANCHISE_MENU_CATEGORIES as readonly string[];
+  const ordered = [
+    ...known.filter((c) => byCategory.has(c)),
+    ...[...byCategory.keys()].filter((c) => !known.includes(c)),
+  ];
+  return ordered.map((category) => ({
+    category,
+    dishes: byCategory.get(category) ?? [],
+  }));
+}
+
+/** An outlet's own dish (a real product row on that outlet's page, never a franchise row). */
+export type FranchiseOutletOwnDish = {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  image: string | null;
+  category: string;
+  position: number;
+};
+
+/**
+ * The full menu a customer sees at one outlet: the master dishes
+ * with that outlet's price overrides applied, plus the outlet's
+ * own dishes. Master dishes and outlet dishes never mix — an
+ * outlet dish is its own row, and a republish only ever rebuilds
+ * the master rows (see publishRowsForOutlet), so it can never
+ * touch another outlet's own dishes.
+ */
+export function outletMenuPreviewDishes(
+  master: readonly FranchiseMasterDish[],
+  overrides: readonly { dishId: string; outletUserId: string; price: string }[],
+  outletUserId: string,
+  outletDishes: readonly FranchiseOutletOwnDish[],
+): MenuPreviewDish[] {
+  const rows: MenuPreviewDish[] = [
+    ...master.map((dish) => ({
+      ...dish,
+      price: outletDishPrice(dish.price, overrides, dish.id, outletUserId),
+      source: "master" as const,
+    })),
+    ...outletDishes.map((dish) => ({ ...dish, source: "outlet" as const })),
+  ];
+  // Within the same slot, master dishes come first.
+  return rows.sort((a, b) => a.position - b.position || (a.source === "master" ? -1 : 1));
+}
+
+/**
+ * What a publish does for one outlet, computed from the master
+ * menu + overrides — pure, so the server function and the tests
+ * agree exactly. Every master dish becomes one enabled product
+ * row (or replaces the previous franchise row for that dish);
+ * the outlet's own dishes are untouched.
+ */
+export type FranchiseMasterDish = {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  image: string | null;
+  category: string;
+  position: number;
+};
+
+export type FranchisePublishRow = {
+  dishId: string;
+  title: string;
+  description: string;
+  price: string;
+  imageUrls: string[];
+  category: string;
+  position: number;
+};
+
+export function publishRowsForOutlet(
+  dishes: readonly FranchiseMasterDish[],
+  overrides: readonly { dishId: string; outletUserId: string; price: string }[],
+  outletUserId: string,
+): FranchisePublishRow[] {
+  return [...dishes]
+    .sort((a, b) => a.position - b.position)
+    .map((dish) => ({
+      dishId: dish.id,
+      title: dish.name,
+      description: dish.description,
+      price: outletDishPrice(dish.price, overrides, dish.id, outletUserId),
+      imageUrls: dish.image ? [dish.image] : [],
+      category: dish.category,
+      position: dish.position,
+    }));
+}
+
+/** One outlet's standing on the head-office dashboard. */
+export type FranchiseOutletStatus = "paying" | "live" | "linked";
+
+export type FranchiseOutletLike = {
+  liveDishCount: number;
+  /** True when the outlet is covered by the active franchise bill. */
+  coveredByFranchiseBill: boolean;
+};
+
+export function franchiseOutletStatus(outlet: FranchiseOutletLike): FranchiseOutletStatus {
+  if (outlet.coveredByFranchiseBill) return "paying";
+  if (outlet.liveDishCount > 0) return "live";
+  return "linked";
+}
+
+export function franchiseOutletStatusLabel(status: FranchiseOutletStatus): string {
+  if (status === "paying") return "Paying via franchise bill";
+  if (status === "live") return "Menu live — not on the franchise bill yet";
+  return "Linked — no menu published yet";
+}
+
+/** Head-office billing state, from the franchise_subscriptions row. */
+export type FranchiseBillingState = "none" | "active" | "cancelled";
+
+export function franchiseBillingState(status: string | null | undefined): FranchiseBillingState {
+  if (status === "active") return "active";
+  if (status === "cancelled") return "cancelled";
+  return "none";
+}
+
+/**
+ * True when a Supabase error means the franchise tables/columns
+ * do not exist yet (migration 0019 not applied). Callers degrade
+ * gracefully: the feature reports as not yet open instead of
+ * failing the page.
+ */
+export function isMissingFranchiseTableError(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  if (!error) return false;
+  if (
+    error.code === "42P01" ||
+    error.code === "42703" ||
+    error.code === "PGRST205" ||
+    error.code === "PGRST204"
+  )
+    return true;
+  const message = error.message ?? "";
+  return (
+    /(franchises|franchise_outlets|franchise_dishes|franchise_price_overrides|franchise_subscriptions|franchise_dish_id)/.test(
+      message,
+    ) && /does not exist|not find|schema cache/i.test(message)
+  );
+}
+
+// ------------------------------------------------------------------
+// Combined-bill checkout (client side; mirrors billing.ts)
+// ------------------------------------------------------------------
+
+type RazorpayCheckoutInstance = { open: () => void };
+type RazorpayCheckoutConstructor = new (
+  options: Record<string, unknown>,
+) => RazorpayCheckoutInstance;
+
+let checkoutScriptPromise: Promise<void> | null = null;
+
+function loadRazorpayCheckout(): Promise<void> {
+  if (typeof window === "undefined")
+    return Promise.reject(new Error("Checkout is only available in the browser."));
+  const w = window as unknown as { Razorpay?: RazorpayCheckoutConstructor };
+  if (w.Razorpay) return Promise.resolve();
+  if (checkoutScriptPromise) return checkoutScriptPromise;
+  checkoutScriptPromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      checkoutScriptPromise = null;
+      reject(new Error("Could not load Razorpay checkout. Check your connection and try again."));
+    };
+    document.body.appendChild(script);
+  });
+  return checkoutScriptPromise;
+}
+
+export type FranchiseCheckoutDeps = {
+  createFranchiseSubscription: (input: { franchiseId: string }) => Promise<
+    | {
+        configured: true;
+        subscription_id: string;
+        key_id: string;
+        outletCount: number;
+        amountInr: number;
+      }
+    | { configured: false; reason: string }
+  >;
+  verifyFranchisePayment: (input: {
+    franchiseId: string;
+    paymentId: string;
+    subscriptionId: string;
+    signature: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+};
+
+/**
+ * Combined-bill checkout. India only, via Razorpay, one
+ * subscription with quantity = outlet count. The server creates
+ * the subscription and returns only the publishable key id +
+ * subscription id; activation happens server-side only, after
+ * the HMAC check (see franchise.functions.ts). When Razorpay is
+ * not connected, the caller shows the honest "not connected"
+ * state — never a fake checkout.
+ */
+export async function startFranchiseSubscription(opts: {
+  franchiseId: string;
+  franchiseName: string;
+  email?: string | null;
+  deps: FranchiseCheckoutDeps;
+  onSuccess?: () => void;
+}): Promise<void> {
+  const { franchiseId, franchiseName, email, deps, onSuccess } = opts;
+  try {
+    await loadRazorpayCheckout();
+    const created = await deps.createFranchiseSubscription({ franchiseId });
+    if (!created.configured) {
+      toast.error(created.reason);
+      return;
+    }
+    const w = window as unknown as { Razorpay?: RazorpayCheckoutConstructor };
+    if (!w.Razorpay) {
+      toast.error("Could not load Razorpay checkout. Please try again.");
+      return;
+    }
+    const checkout = new w.Razorpay({
+      key: created.key_id,
+      subscription_id: created.subscription_id,
+      name: `Izzy — ${franchiseName} franchise`,
+      description: `Franchise Pro — ₹${created.amountInr.toLocaleString("en-IN")}/month for ${created.outletCount} outlets`,
+      prefill: email ? { email } : {},
+      handler: async (response: {
+        razorpay_payment_id?: string;
+        razorpay_subscription_id?: string;
+        razorpay_signature?: string;
+      }) => {
+        try {
+          const result = await deps.verifyFranchisePayment({
+            franchiseId,
+            paymentId: response.razorpay_payment_id ?? "",
+            subscriptionId: response.razorpay_subscription_id ?? "",
+            signature: response.razorpay_signature ?? "",
+          });
+          if (result.ok) {
+            onSuccess?.();
+            toast.success("Franchise bill is active — every outlet is on Pro.");
+          } else {
+            toast.error(result.error ?? "Could not verify this payment. Please contact support.");
+          }
+        } catch {
+          toast.error("Could not verify this payment. Please contact support.");
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          // Dismissed without paying: stay on the franchise page, no error.
+        },
+      },
+    });
+    checkout.open();
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "Could not start checkout. Please try again.");
+  }
+}

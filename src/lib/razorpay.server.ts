@@ -25,9 +25,7 @@ export function verifyRazorpaySignature(args: {
 }): boolean {
   const { paymentId, subscriptionId, signature, secret } = args;
   if (!paymentId || !subscriptionId || !signature || !secret) return false;
-  const expected = createHmac("sha256", secret)
-    .update(`${paymentId}|${subscriptionId}`)
-    .digest();
+  const expected = createHmac("sha256", secret).update(`${paymentId}|${subscriptionId}`).digest();
   let actual: Buffer;
   try {
     actual = Buffer.from(signature, "hex");
@@ -46,7 +44,12 @@ function razorpayAuth(keyId: string, keySecret: string): string {
   return `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`;
 }
 
-async function razorpayRequest<T>(path: string, keyId: string, keySecret: string, init?: RequestInit): Promise<T> {
+async function razorpayRequest<T>(
+  path: string,
+  keyId: string,
+  keySecret: string,
+  init?: RequestInit,
+): Promise<T> {
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
     ...init,
     headers: {
@@ -67,15 +70,23 @@ export async function createRazorpaySubscription(args: {
   keySecret: string;
   planId: string;
   userId: string;
+  /**
+   * Quantity of the plan in one subscription (default 1 — a single
+   * seller's Pro). The franchise combined bill passes the outlet
+   * count, so one subscription bills ₹99 x outlets/month.
+   */
+  quantity?: number;
+  /** Extra notes stored on the Razorpay subscription (e.g. franchise_id). */
+  notes?: Record<string, string>;
 }): Promise<RazorpaySubscription> {
   return razorpayRequest<RazorpaySubscription>("/subscriptions", args.keyId, args.keySecret, {
     method: "POST",
     body: JSON.stringify({
       plan_id: args.planId,
       total_count: 120,
-      quantity: 1,
+      quantity: Math.max(1, Math.floor(args.quantity ?? 1)),
       customer_notify: 1,
-      notes: { user_id: args.userId },
+      notes: { user_id: args.userId, ...(args.notes ?? {}) },
     }),
   });
 }

@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { updateMock, eqMock, accountState } = vi.hoisted(() => {
-  const eqMock = vi.fn(async (): Promise<{ error: { message: string; code?: string } | null }> => ({ error: null }));
+  const eqMock = vi.fn(async (): Promise<{ error: { message: string; code?: string } | null }> => ({
+    error: null,
+  }));
   const updateMock = vi.fn((_patch: Record<string, unknown>) => ({ eq: eqMock }));
   const accountState: { current: unknown } = { current: null };
   return { updateMock, eqMock, accountState };
@@ -32,8 +34,18 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    Link: ({ children, to, className }: { children?: React.ReactNode; to?: string; className?: string }) => (
-      <a href={to ?? "#"} className={className}>{children}</a>
+    Link: ({
+      children,
+      to,
+      className,
+    }: {
+      children?: React.ReactNode;
+      to?: string;
+      className?: string;
+    }) => (
+      <a href={to ?? "#"} className={className}>
+        {children}
+      </a>
     ),
     useNavigate: () => vi.fn(),
   };
@@ -84,7 +96,10 @@ describe("CartSheet in menu mode (saved order)", () => {
 
   it("demo menu shows the menu signup CTA, not a WhatsApp message preview", () => {
     renderSheet({ menuMode: true, demoMode: true, whatsapp: null });
-    expect(screen.getByRole("link", { name: "Create your own menu card" })).toHaveAttribute("href", "/auth");
+    expect(screen.getByRole("link", { name: "Create your own menu card" })).toHaveAttribute(
+      "href",
+      "/auth",
+    );
     expect(screen.queryByText(/opens WhatsApp/)).toBeNull();
   });
 
@@ -108,14 +123,34 @@ const MENU_DATA: PublicData = {
   upi_id: null,
   shop_type: "menu",
   links: [
-    { id: "1", title: "Butter Chicken", url: "#", kind: "product", price: "₹349", description: "Tomato-butter gravy.", image_urls: [], category: "Main Course" },
-    { id: "2", title: "Garlic Naan", url: "#", kind: "product", price: "₹79", description: "Garlic and coriander.", image_urls: [], category: "Breads & Rice" },
+    {
+      id: "1",
+      title: "Butter Chicken",
+      url: "#",
+      kind: "product",
+      price: "₹349",
+      description: "Tomato-butter gravy.",
+      image_urls: [],
+      category: "Main Course",
+    },
+    {
+      id: "2",
+      title: "Garlic Naan",
+      url: "#",
+      kind: "product",
+      price: "₹79",
+      description: "Garlic and coriander.",
+      image_urls: [],
+      category: "Breads & Rice",
+    },
   ],
 };
 
 describe("PublicProfile menu mode", () => {
   it("keeps prices on items, removes every WhatsApp path, keeps Add to cart", async () => {
-    const { container } = render(<PublicProfile data={MENU_DATA} theme="light" showBranding={false} />);
+    const { container } = render(
+      <PublicProfile data={MENU_DATA} theme="light" showBranding={false} />,
+    );
     // Prices still show on the cards.
     expect(screen.getByText("₹349")).toBeTruthy();
     expect(screen.getByText("₹79")).toBeTruthy();
@@ -133,7 +168,13 @@ describe("PublicProfile menu mode", () => {
   });
 
   it("shop mode is unchanged: WhatsApp order button in the product view", async () => {
-    render(<PublicProfile data={{ ...MENU_DATA, shop_type: "shop" }} theme="light" showBranding={false} />);
+    render(
+      <PublicProfile
+        data={{ ...MENU_DATA, shop_type: "shop" }}
+        theme="light"
+        showBranding={false}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "View Butter Chicken" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("button", { name: /Order on WhatsApp/ })).toBeTruthy();
@@ -227,6 +268,9 @@ describe("Onboarding Shop/Menu question", () => {
     fireEvent.click(screen.getByRole("button", { name: /Create a Menu Card/ }));
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
     expect(updateMock).toHaveBeenCalledWith({ shop_type: "menu" });
+    // Menu signup is asked one or more restaurants first.
+    fireEvent.click(await screen.findByRole("button", { name: /One restaurant/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("About your business")).toBeTruthy();
   });
 
@@ -240,12 +284,17 @@ describe("Onboarding Shop/Menu question", () => {
 
   it("pre-migration: choice cannot save, honest toast, onboarding continues", async () => {
     eqMock.mockResolvedValueOnce({
-      error: { message: "Could not find the 'shop_type' column of 'profiles' in the schema cache", code: "PGRST204" },
+      error: {
+        message: "Could not find the 'shop_type' column of 'profiles' in the schema cache",
+        code: "PGRST204",
+      },
     });
     renderOnboarding();
     expect(await screen.findByText("Create a Shop")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Create a Menu Card/ }));
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(await screen.findByRole("button", { name: /One restaurant/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("About your business")).toBeTruthy();
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("migration 0015"));
   });
