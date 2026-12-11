@@ -393,6 +393,34 @@ describe("Franchise onboarding question", () => {
     expect(screen.getByText(/Step 8 of 8 — Done/)).toBeTruthy();
   });
 
+  it("a failed Skip clears its error as soon as the owner types a link", async () => {
+    await chooseMenuCard();
+    fireEvent.click(screen.getByRole("button", { name: /More than one/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(await screen.findByLabelText("Franchise name"), {
+      target: { value: "Sunrise Foods" },
+    });
+    fireEvent.change(await screen.findByLabelText("City"), { target: { value: "Bhopal" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Add outlets to Sunrise Foods")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Skip for now/ }));
+    expect(await screen.findByText("Your shared menu")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Continue without dishes/ }));
+    expect(await screen.findByText("Each outlet's menu")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to menu link" }));
+    expect(await screen.findByText("Create your menu link")).toBeTruthy();
+    // The suggested link is taken at the last moment — the Skip
+    // fails with a red error. Typing a link of their own must
+    // clear that stale error at once.
+    eqMock.mockResolvedValueOnce({ error: { message: "duplicate key", code: "23505" } });
+    fireEvent.click(screen.getByRole("button", { name: /Skip — use @sunrisefoods/ }));
+    expect(await screen.findByText("That link was just taken — type your own above.")).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText("Menu username"), {
+      target: { value: "sunrisefoods1" },
+    });
+    expect(screen.queryByText("That link was just taken — type your own above.")).toBeNull();
+  });
+
   it("franchise tables missing: honest message and a one-restaurant fallback", async () => {
     franchiseFns.createFranchise.mockResolvedValue({ ok: false, unavailable: true });
     await chooseMenuCard();
@@ -629,6 +657,47 @@ describe("Franchise onboarding question", () => {
       await screen.findByText(`@shivaji_nagar is already taken — try @shivaji_nagar1.`),
     ).toBeTruthy();
     expect(screen.queryByText("Shivaji Nagar")).toBeNull();
+  });
+
+  it("a taken page name error clears as soon as the page name changes", async () => {
+    await reachOutletsStep();
+    franchiseFns.createFranchiseOutlet.mockResolvedValueOnce({
+      ok: false as const,
+      error: `@shivaji_nagar is already taken — try @shivaji_nagar1.`,
+    });
+    fireEvent.change(await screen.findByLabelText("Outlet name"), {
+      target: { value: "Shivaji Nagar" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create this outlet" }));
+    expect(
+      await screen.findByText(`@shivaji_nagar is already taken — try @shivaji_nagar1.`),
+    ).toBeTruthy();
+    // The old error must not sit under the form while the owner
+    // fixes the handle — the new handle is re-checked on the
+    // next submit, not before.
+    fireEvent.change(await screen.findByLabelText("Page name"), {
+      target: { value: "shivaji_nagar1" },
+    });
+    expect(screen.queryByText(`@shivaji_nagar is already taken — try @shivaji_nagar1.`)).toBeNull();
+  });
+
+  it("a taken page name error clears as soon as the outlet name changes", async () => {
+    await reachOutletsStep();
+    franchiseFns.createFranchiseOutlet.mockResolvedValueOnce({
+      ok: false as const,
+      error: `@shivaji_nagar is already taken — try @shivaji_nagar1.`,
+    });
+    fireEvent.change(await screen.findByLabelText("Outlet name"), {
+      target: { value: "Shivaji Nagar" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create this outlet" }));
+    expect(
+      await screen.findByText(`@shivaji_nagar is already taken — try @shivaji_nagar1.`),
+    ).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText("Outlet name"), {
+      target: { value: "Shivaji Nagar West" },
+    });
+    expect(screen.queryByText(`@shivaji_nagar is already taken — try @shivaji_nagar1.`)).toBeNull();
   });
 
   it("each outlet's menu starts with every master dish, in master order", async () => {

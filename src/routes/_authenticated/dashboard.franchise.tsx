@@ -374,6 +374,9 @@ function OutletSection({
 
   function onNameChange(value: string) {
     setName(value);
+    // A stale error (e.g. "already taken") must not sit under the
+    // form while the owner is fixing the field that caused it.
+    setFormError("");
     if (mode === "create" && !usernameTouched) {
       setUsername(suggestOutletUsername(value));
     }
@@ -567,6 +570,7 @@ function OutletSection({
                   onChange={(e) => {
                     setUsernameTouched(true);
                     setUsername(e.target.value);
+                    setFormError("");
                   }}
                   placeholder="shivaji_nagar"
                   autoComplete="off"
@@ -587,7 +591,10 @@ function OutletSection({
                   ref={usernameRef}
                   data-testid="outlet-username"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setFormError("");
+                  }}
                   placeholder="sunrise_bandra"
                   autoComplete="off"
                 />
@@ -613,7 +620,10 @@ function OutletSection({
             <Input
               id="outlet-area"
               value={area}
-              onChange={(e) => setArea(e.target.value)}
+              onChange={(e) => {
+                setArea(e.target.value);
+                setFormError("");
+              }}
               placeholder="Shivaji Nagar"
               autoComplete="off"
             />
@@ -623,7 +633,10 @@ function OutletSection({
             <Input
               id="outlet-landmark"
               value={landmark}
-              onChange={(e) => setLandmark(e.target.value)}
+              onChange={(e) => {
+                setLandmark(e.target.value);
+                setFormError("");
+              }}
               placeholder="Near the main market"
               autoComplete="off"
             />

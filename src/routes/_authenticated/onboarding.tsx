@@ -888,6 +888,9 @@ export function OnboardingPage() {
   /** Typing the outlet name suggests its page name, until the owner edits it by hand. */
   function onOutletNameChange(value: string) {
     setOutName(value);
+    // A stale error (e.g. "already taken") must not sit under the
+    // form while the owner is fixing the name that caused it.
+    setOutError(null);
     if (!outUsernameTouched) {
       setOutUsername(suggestOutletUsername(value));
     }
@@ -1727,6 +1730,10 @@ export function OnboardingPage() {
                     onChange={(e) => {
                       setOutUsernameTouched(true);
                       setOutUsername(e.target.value);
+                      // Clear a stale "already taken" error as soon
+                      // as the page name changes — it is re-checked
+                      // on the next submit.
+                      setOutError(null);
                     }}
                     placeholder="e.g. shivaji_nagar"
                     maxLength={30}
@@ -2209,7 +2216,13 @@ export function OnboardingPage() {
                 <Input
                   autoFocus
                   value={raw}
-                  onChange={(e) => setRaw(e.target.value)}
+                  onChange={(e) => {
+                    setRaw(e.target.value);
+                    // A stale "taken" error from a failed Skip must
+                    // not sit under the field while the owner types
+                    // a new link of their own.
+                    setSkipLinkError(null);
+                  }}
                   className="h-[52px] min-w-0 flex-1 border-0 pl-1 text-base shadow-none focus-visible:ring-0"
                   placeholder="yourbusiness"
                   maxLength={30}

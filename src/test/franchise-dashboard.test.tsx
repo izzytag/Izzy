@@ -315,6 +315,29 @@ describe("Franchise dashboard — create an outlet in place (2026-12-10)", () =>
     expect(screen.queryByText(/Shivaji Nagar · @/)).not.toBeInTheDocument();
   });
 
+  it("a taken page name error clears as soon as the page name changes", async () => {
+    franchiseFns.createFranchiseOutlet.mockResolvedValueOnce({
+      ok: false as const,
+      error: `@shivaji_nagar is already taken — try @shivaji_nagar1.`,
+    });
+    renderPage();
+    await waitFor(() => expect(screen.getByTestId("outlet-username")).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Outlet name"), {
+      target: { value: "Shivaji Nagar" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create outlet" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("already taken — try @shivaji_nagar1"),
+    );
+    // The old error must not sit under the form while the owner
+    // fixes the handle — the new handle is re-checked on the
+    // next submit, not before.
+    fireEvent.change(screen.getByTestId("outlet-username"), {
+      target: { value: "shivaji_nagar1" },
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("switching to link mode keeps the old link flow working", async () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId("outlet-username")).toBeInTheDocument());
