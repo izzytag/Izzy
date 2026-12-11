@@ -142,8 +142,10 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     expect(
       screen.getByRole("button", { name: /publish menu to all outlets/i }),
     ).toBeInTheDocument();
-    // No regular catalogue UI for a franchise owner.
-    expect(screen.queryByRole("button", { name: "Add Dish" })).not.toBeInTheDocument();
+    // No regular catalogue UI for a franchise owner — the
+    // "Add Dish" button here opens the master-menu pop-up, not
+    // the head-office catalogue, and there is no bulk upload.
+    expect(screen.queryByRole("heading", { name: "Menu items" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /upload photos in bulk/i }),
     ).not.toBeInTheDocument();
@@ -154,9 +156,12 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Master menu" })).toBeInTheDocument(),
     );
-    fireEvent.change(screen.getByLabelText("Dish name"), { target: { value: "Paneer Tikka" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    fireEvent.change(await screen.findByLabelText("Dish name"), {
+      target: { value: "Paneer Tikka" },
+    });
     fireEvent.change(screen.getByLabelText("Price"), { target: { value: "₹249" } });
-    fireEvent.click(screen.getByRole("button", { name: /add dish to master menu/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Save dish" }));
     await waitFor(() => expect(franchiseFns.saveFranchiseDish).toHaveBeenCalled());
     expect(franchiseFns.saveFranchiseDish).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -175,7 +180,7 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     fireEvent.click(screen.getByRole("button", { name: "Edit Veg Biryani" }));
     expect(screen.getByLabelText("Dish name")).toHaveValue("Veg Biryani");
     fireEvent.change(screen.getByLabelText("Price"), { target: { value: "₹259" } });
-    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Save dish" }));
     await waitFor(() => expect(franchiseFns.saveFranchiseDish).toHaveBeenCalled());
     expect(franchiseFns.saveFranchiseDish).toHaveBeenCalledWith({
       data: expect.objectContaining({ franchiseId: "fr-1", dishId: "dish-1", price: "₹259" }),
@@ -214,27 +219,57 @@ describe("Menu items tab — live preview of the master menu (2026-12-08)", () =
     expect(within(preview).getByText("Main Course")).toBeInTheDocument();
   });
 
-  it("typing a new dish shows it in the preview before saving", async () => {
+  it("the dish form is the same Add Dish form a single restaurant uses", async () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId("franchise-menu-preview")).toBeInTheDocument());
-    fireEvent.change(screen.getByLabelText("Dish name"), { target: { value: "Paneer Tikka" } });
-    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "₹249" } });
-    const preview = screen.getByTestId("franchise-menu-preview");
-    expect(within(preview).getByText("Paneer Tikka")).toBeInTheDocument();
-    expect(within(preview).getByText("₹249")).toBeInTheDocument();
-    expect(within(preview).getByText("Draft — not saved yet")).toBeInTheDocument();
-    // Nothing saved yet — the preview is live, the server is not called.
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    // Photos are uploaded, not pasted as a link; name, price,
+    // category chips (optional, with a custom category), and
+    // description — exactly the single-restaurant form.
+    expect(await screen.findByText("Dish photos")).toBeInTheDocument();
+    expect(screen.getByLabelText("Dish name")).toHaveAttribute("placeholder", "Dish name");
+    expect(screen.getByLabelText("Price")).toHaveAttribute("placeholder", "Price, e.g. ₹499");
+    expect(screen.getByRole("button", { name: "No category" })).toBeInTheDocument();
+    for (const section of ["Starters", "Main Course", "Breads & Rice", "Desserts", "Drinks"]) {
+      expect(screen.getByRole("button", { name: section })).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText("Description")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save dish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(screen.getByText("Nothing is saved until you tap Save dish.")).toBeInTheDocument();
+    // No photo-link field and no category dropdown any more.
+    expect(screen.queryByLabelText(/Photo link/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    // Nothing saved yet — the pop-up saves nothing until Save.
     expect(franchiseFns.saveFranchiseDish).not.toHaveBeenCalled();
   });
 
-  it("editing a dish updates its price in the preview live", async () => {
+  it("picking a category offers one option, saved with the dish", async () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId("franchise-menu-preview")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Edit Veg Biryani" }));
-    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "₹259" } });
-    const preview = screen.getByTestId("franchise-menu-preview");
-    expect(within(preview).getByText("₹259")).toBeInTheDocument();
-    expect(franchiseFns.saveFranchiseDish).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    fireEvent.change(await screen.findByLabelText("Dish name"), {
+      target: { value: "Paneer Tikka" },
+    });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "₹249" } });
+    fireEvent.click(screen.getByRole("button", { name: "Main Course" }));
+    expect(screen.getByLabelText("Option name")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Option name"), { target: { value: "Size" } });
+    fireEvent.change(screen.getByLabelText("Add your own choice"), {
+      target: { value: "Half" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add your own" }));
+    expect(screen.getByText("Half")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save dish" }));
+    await waitFor(() => expect(franchiseFns.saveFranchiseDish).toHaveBeenCalled());
+    expect(franchiseFns.saveFranchiseDish).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        franchiseId: "fr-1",
+        name: "Paneer Tikka",
+        optionLabel: "Size",
+        options: ["Half"],
+      }),
+    });
   });
 });
 

@@ -28,7 +28,6 @@ import {
   type ShopType,
 } from "@/lib/shop-type";
 import {
-  FRANCHISE_MENU_CATEGORIES,
   describeOutletUsernameProblem,
   franchiseBillLine,
   normalizeDishPrice,
@@ -50,6 +49,8 @@ import {
   updateFranchise,
 } from "@/lib/franchise.functions";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
+import { franchiseDishToLinkRow } from "@/components/FranchiseMasterMenu";
+import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -314,24 +315,25 @@ export function OnboardingPage() {
   const [addedOutlets, setAddedOutlets] = useState<
     { username: string; name: string; created?: boolean; outletUserId?: string }[]
   >([]);
-  const [dishName, setDishName] = useState("");
-  const [dishPrice, setDishPrice] = useState("");
-  const [dishCategory, setDishCategory] = useState<string>("Main Course");
-  const [dishDescription, setDishDescription] = useState("");
-  const [dishImage, setDishImage] = useState("");
-  /** The dish being edited in place (null = adding a new one). */
-  const [editingDishId, setEditingDishId] = useState<string | null>(null);
-  const [dishError, setDishError] = useState<string | null>(null);
-  const [addedDishes, setAddedDishes] = useState<
-    {
-      id: string;
-      name: string;
-      price: string;
-      category: string;
-      description: string;
-      image: string;
-    }[]
-  >([]);
+  /** One master-menu dish, as the "Add Dish" pop-up saves it. */
+  type AddedDish = {
+    id: string;
+    name: string;
+    price: string;
+    category: string;
+    description: string;
+    image: string;
+    imageUrls: string[];
+    optionLabel: string | null;
+    options: string[];
+    optionPrices: string[];
+  };
+  /** The dish being added or edited in the "Add Dish" pop-up
+   * (null = pop-up closed). The pop-up is the SAME form a
+   * single-restaurant owner uses — photos, name, price,
+   * category + one option, description. */
+  const [dishPopup, setDishPopup] = useState<AddedDish | "new" | null>(null);
+  const [addedDishes, setAddedDishes] = useState<AddedDish[]>([]);
 
   /**
    * Per-outlet menus (step 13): each outlet's menu as the owner
@@ -380,6 +382,10 @@ export function OnboardingPage() {
         category?: string;
         description?: string;
         image?: string | null;
+        imageUrls?: string[];
+        optionLabel?: string | null;
+        options?: string[];
+        optionPrices?: string[];
       }[];
     }): number => {
       // A saved franchise is a menu flow by definition — set the
@@ -403,9 +409,13 @@ export function OnboardingPage() {
           id: d.id,
           name: d.name,
           price: d.price,
-          category: d.category ?? "Main Course",
+          category: d.category ?? "",
           description: d.description ?? "",
           image: d.image ?? "",
+          imageUrls: d.imageUrls ?? (d.image ? [d.image] : []),
+          optionLabel: d.optionLabel ?? null,
+          options: d.options ?? [],
+          optionPrices: d.optionPrices ?? [],
         })),
       );
       setCountChoice("multi");
@@ -505,37 +515,20 @@ export function OnboardingPage() {
   }, [step, franchiseId]);
 
   // Live preview for the shared-menu step: the dishes already
-  // saved, plus the dish being typed right now as a draft row —
-  // the preview updates with every keystroke, exactly as
-  // customers will see it. Mirrors FranchiseMasterMenu.
-  const menuPreviewDishes: MenuPreviewDish[] = (() => {
-    const saved: MenuPreviewDish[] = addedDishes.map((d, i) => ({
-      id: d.id || `dish-${i}`,
-      name: d.name,
-      description: d.description,
-      price: d.price,
-      image: d.image || null,
-      category: d.category || "Main Course",
-      position: i,
-      source: "master" as const,
-    }));
-    const typedName = dishName.trim();
-    const typedPrice = normalizeDishPrice(dishPrice) ?? dishPrice.trim();
-    if (!typedName && !typedPrice) return saved;
-    return [
-      ...saved,
-      {
-        id: "__draft",
-        name: typedName || "New dish",
-        description: dishDescription.trim(),
-        price: typedPrice || "—",
-        image: dishImage.trim() || null,
-        category: dishCategory,
-        position: saved.length,
-        source: "draft" as const,
-      },
-    ];
-  })();
+  // saved, exactly as customers will see them. Mirrors
+  // FranchiseMasterMenu. (The "Add Dish" pop-up has no draft
+  // row — the dish appears here the moment it is saved, as in
+  // the single-restaurant flow.)
+  const menuPreviewDishes: MenuPreviewDish[] = addedDishes.map((d, i) => ({
+    id: d.id || `dish-${i}`,
+    name: d.name,
+    description: d.description,
+    price: d.price,
+    image: d.imageUrls[0] ?? d.image ?? null,
+    category: d.category || "Main Course",
+    position: i,
+    source: "master" as const,
+  }));
 
   // Business information (step 0)
   // Fresh owners start with an empty name: the profile's
@@ -900,101 +893,76 @@ export function OnboardingPage() {
     }
   }
 
-  /** Clear the dish form completely after a save — name,
-   * price, description and photo alike. A price left behind
-   * from the last dish is a duplicate-price trap. */
-  function resetDishForm() {
-    setDishName("");
-    setDishPrice("");
-    setDishDescription("");
-    setDishImage("");
-    setDishCategory("Main Course");
-    setEditingDishId(null);
-  }
-
-  async function addDish(e: React.FormEvent) {
-    e.preventDefault();
-    if (dishName.trim().length < 2) {
-      setDishError("Give the dish a name.");
-      return;
-    }
-    const price = normalizeDishPrice(dishPrice);
-    if (!price) {
-      setDishError("Enter a price above ₹0, e.g. 229.");
-      return;
-    }
+  /**
+   * Save a dish from the "Add Dish" pop-up — the same form a
+   * single-restaurant owner uses. The pop-up already enforces
+   * a name and sanitises the option; the server normalises the
+   * price (₹229) and stores the photos + option. A price left
+   * behind is impossible: the pop-up opens fresh every time.
+   */
+  async function savePopupDish(data: ProductFormData, dishId?: string | null) {
     if (!franchiseId) {
-      setDishError("The franchise could not be loaded. Please go back and try again.");
+      toast.error("The franchise could not be loaded. Please go back and try again.");
       return;
     }
-    setDishError(null);
-    setBusy(true);
     let result: Awaited<ReturnType<typeof saveFranchiseDish>>;
     try {
       result = await saveFranchiseDish({
         data: {
           franchiseId,
-          ...(editingDishId ? { dishId: editingDishId } : {}),
-          name: dishName.trim(),
-          description: dishDescription.trim(),
-          price,
-          image: dishImage.trim(),
-          category: dishCategory,
+          ...(dishId ? { dishId } : {}),
+          name: data.title,
+          description: data.description ?? "",
+          price: data.price ?? "",
+          image: data.image_urls[0] ?? "",
+          imageUrls: data.image_urls,
+          category: data.category ?? "",
+          optionLabel: data.option_label,
+          options: data.options,
+          optionPrices: data.option_prices,
         },
       });
     } catch {
-      setBusy(false);
-      setDishError("Could not add the dish. Check your connection and try again.");
+      toast.error("Could not add the dish. Check your connection and try again.");
       return;
     }
-    setBusy(false);
     if (!result.ok) {
       if ("unavailable" in result && result.unavailable) {
         toast.error("Franchise is not set up yet — the database update has not been applied.");
         return;
       }
-      setDishError("error" in result ? result.error : "Could not add the dish. Please try again.");
+      toast.error("error" in result ? result.error : "Could not add the dish. Please try again.");
       return;
     }
-    const saved = {
-      id: editingDishId ?? result.dishId ?? `local-${Date.now()}`,
-      name: dishName.trim(),
-      price,
-      category: dishCategory,
-      description: dishDescription.trim(),
-      image: dishImage.trim(),
+    const saved: AddedDish = {
+      id: dishId ?? result.dishId ?? `local-${Date.now()}`,
+      name: data.title.trim(),
+      price: normalizeDishPrice(data.price) ?? data.price?.trim() ?? "",
+      category: data.category ?? "",
+      description: data.description ?? "",
+      image: data.image_urls[0] ?? "",
+      imageUrls: data.image_urls,
+      optionLabel: data.option_label ?? null,
+      options: data.options,
+      optionPrices: data.option_prices,
     };
-    if (editingDishId) {
-      setAddedDishes((prev) => prev.map((d) => (d.id === editingDishId ? saved : d)));
+    if (dishId) {
+      setAddedDishes((prev) => prev.map((d) => (d.id === dishId ? saved : d)));
       toast.success("Dish updated.");
     } else {
       setAddedDishes((prev) => [...prev, saved]);
     }
-    resetDishForm();
-  }
-
-  /** Load a saved dish back into the form to edit it. */
-  function startEditDish(dish: {
-    id: string;
-    name: string;
-    price: string;
-    category: string;
-    description: string;
-    image: string;
-  }) {
-    setDishName(dish.name);
-    setDishPrice(dish.price);
-    setDishCategory(dish.category);
-    setDishDescription(dish.description);
-    setDishImage(dish.image);
-    setEditingDishId(dish.id);
-    setDishError(null);
+    if (result.degraded) {
+      toast.success(
+        "Dish saved — but its options and extra photos need the menu database update first. Edit the dish again after the update to add them.",
+      );
+    }
   }
 
   async function removeDish(dishId: string) {
     if (!franchiseId) return;
     setAddedDishes((prev) => prev.filter((d) => d.id !== dishId));
-    if (editingDishId === dishId) resetDishForm();
+    setDishPopup((cur) => (cur && cur !== "new" && cur.id === dishId ? null : cur));
     try {
       const result = await deleteFranchiseDish({ data: { franchiseId, dishId } });
       if (!result.ok && "error" in result) toast.error(result.error);
@@ -1867,111 +1835,16 @@ export function OnboardingPage() {
                   for the whole franchise.
                 </p>
               )}
-              <form onSubmit={addDish} className="mt-6 space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="ob-dish-name" className="text-base font-medium">
-                    Dish name
-                  </Label>
-                  <Input
-                    id="ob-dish-name"
-                    value={dishName}
-                    onChange={(e) => setDishName(e.target.value)}
-                    placeholder="e.g. Veg Biryani"
-                    maxLength={80}
-                    className="min-h-[52px] text-base"
-                    autoComplete="off"
-                  />
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <div className="flex-1 space-y-1.5">
-                    <Label htmlFor="ob-dish-price" className="text-base font-medium">
-                      Price (₹)
-                    </Label>
-                    <Input
-                      id="ob-dish-price"
-                      value={dishPrice}
-                      onChange={(e) => setDishPrice(e.target.value)}
-                      placeholder="Enter price"
-                      inputMode="numeric"
-                      className="min-h-[52px] text-base"
-                      autoComplete="off"
-                    />
-                  </div>
-                  <div className="w-full shrink-0 space-y-1.5 sm:w-40">
-                    <Label htmlFor="ob-dish-category" className="text-base font-medium">
-                      Category
-                    </Label>
-                    <div className="relative">
-                      <select
-                        id="ob-dish-category"
-                        value={dishCategory}
-                        onChange={(e) => setDishCategory(e.target.value)}
-                        className={selectClass}
-                      >
-                        {FRANCHISE_MENU_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        ▾
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="ob-dish-description" className="text-base font-medium">
-                    Description{" "}
-                    <span className="font-normal text-muted-foreground">(optional)</span>
-                  </Label>
-                  <Textarea
-                    id="ob-dish-description"
-                    value={dishDescription}
-                    onChange={(e) => setDishDescription(e.target.value)}
-                    placeholder="e.g. Seasonal vegetables layered with basmati, served with raita."
-                    maxLength={160}
-                    rows={2}
-                    className="text-base"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="ob-dish-image" className="text-base font-medium">
-                    Photo link <span className="font-normal text-muted-foreground">(optional)</span>
-                  </Label>
-                  <Input
-                    id="ob-dish-image"
-                    value={dishImage}
-                    onChange={(e) => setDishImage(e.target.value)}
-                    placeholder="e.g. https://…/veg-biryani.jpg"
-                    maxLength={500}
-                    className="min-h-[52px] text-base"
-                    autoComplete="off"
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Paste a link to a photo of the dish. You can add or change photos later in Menu
-                    items.
-                  </p>
-                </div>
-                {dishError && <p className="text-sm font-medium text-destructive">{dishError}</p>}
-                <Button
-                  type="submit"
-                  disabled={busy}
-                  variant="outline"
-                  className="min-h-[52px] w-full text-lg"
-                >
-                  {busy ? "Saving…" : editingDishId ? "Save changes" : "Add this dish"}
-                </Button>
-                {editingDishId && (
-                  <button
-                    type="button"
-                    onClick={resetDishForm}
-                    className="min-h-[44px] w-full text-base font-medium text-muted-foreground"
-                  >
-                    Cancel editing
-                  </button>
-                )}
-              </form>
+              {/* Dishes are added with the SAME "Add Dish" pop-up a
+                  single-restaurant owner uses — photos, name, price,
+                  category + one option, description. */}
+              <Button
+                onClick={() => setDishPopup("new")}
+                variant="outline"
+                className="mt-6 min-h-[52px] w-full text-lg"
+              >
+                Add Dish
+              </Button>
               {addedDishes.length > 0 && (
                 <ul className="mt-6 space-y-2">
                   {addedDishes.map((d) => (
@@ -1981,7 +1854,8 @@ export function OnboardingPage() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-base font-semibold">
-                          {d.name} · {d.price}
+                          {d.name}
+                          {d.price ? ` · ${d.price}` : ""}
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">
                           {d.category}
@@ -1990,7 +1864,7 @@ export function OnboardingPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => startEditDish(d)}
+                        onClick={() => setDishPopup(d)}
                         className="shrink-0 rounded-full px-3 py-2 text-sm font-semibold text-primary"
                       >
                         Edit
@@ -2006,6 +1880,18 @@ export function OnboardingPage() {
                   ))}
                 </ul>
               )}
+              <ProductFormPopup
+                menuMode
+                open={dishPopup !== null}
+                onOpenChange={(o) => {
+                  if (!o) setDishPopup(null);
+                }}
+                userId={acc.user.id}
+                link={dishPopup && dishPopup !== "new" ? franchiseDishToLinkRow(dishPopup) : null}
+                onSaveNew={(data) => void savePopupDish(data)}
+                onSaveEdit={(id, data) => void savePopupDish(data, id)}
+                onDelete={(id) => void removeDish(id)}
+              />
               {/* The continue action sits above the preview so it is
                   visible without scrolling past it. */}
               <Button

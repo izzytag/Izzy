@@ -165,7 +165,7 @@ describe("dish prices", () => {
 });
 
 describe("validateFranchiseDish", () => {
-  it("accepts a complete dish", () => {
+  it("accepts a complete dish — the same shape the Add Dish form sends", () => {
     expect(
       validateFranchiseDish({
         name: "Veg Biryani",
@@ -180,27 +180,67 @@ describe("validateFranchiseDish", () => {
         description: "With raita.",
         price: "₹229",
         image: null,
+        imageUrls: [],
         category: "Breads & Rice",
+        optionLabel: null,
+        options: [],
+        optionPrices: [],
       },
     });
   });
 
-  it("defaults an unknown category to Main Course", () => {
+  it("keeps a seller-typed category instead of forcing Main Course", () => {
     const result = validateFranchiseDish({
       name: "Veg Biryani",
       price: "229",
       category: "Noodles",
     });
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.category).toBe("Main Course");
+    if (result.ok) expect(result.value.category).toBe("Noodles");
   });
 
-  it("rejects a missing name, a zero price and a bad image link", () => {
+  it("accepts a dish with no price, like the single-restaurant form", () => {
+    const result = validateFranchiseDish({ name: "Veg Biryani", price: "" });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.price).toBe("");
+  });
+
+  it("rejects a missing name and a bad image link", () => {
     expect(validateFranchiseDish({ name: " ", price: "229" }).ok).toBe(false);
-    expect(validateFranchiseDish({ name: "Veg Biryani", price: "0" }).ok).toBe(false);
     expect(
       validateFranchiseDish({ name: "Veg Biryani", price: "229", image: "example.com/x.jpg" }).ok,
     ).toBe(false);
+  });
+
+  it("keeps one option with a price per choice, dropping nameless choices", () => {
+    const result = validateFranchiseDish({
+      name: "Veg Biryani",
+      price: "229",
+      optionLabel: "Size",
+      options: ["Half", " ", "Full", "Half"],
+      optionPrices: ["129", "", "229"],
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.optionLabel).toBe("Size");
+      expect(result.value.options).toEqual(["Half", "Full"]);
+      expect(result.value.optionPrices).toEqual(["129", "229"]);
+    }
+  });
+
+  it("drops the option entirely when no choice has a name", () => {
+    const result = validateFranchiseDish({
+      name: "Veg Biryani",
+      price: "229",
+      optionLabel: "Size",
+      options: [" ", ""],
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.optionLabel).toBe(null);
+      expect(result.value.options).toEqual([]);
+      expect(result.value.optionPrices).toEqual([]);
+    }
   });
 });
 
@@ -212,7 +252,11 @@ describe("price overrides and publish rows", () => {
       description: "",
       price: "₹229",
       image: "/examples/spice-veg-biryani.webp",
+      imageUrls: ["/examples/spice-veg-biryani.webp"],
       category: "Breads & Rice",
+      optionLabel: "Size",
+      options: ["Half", "Full"],
+      optionPrices: ["129", "229"],
       position: 1,
     },
     {
@@ -221,7 +265,11 @@ describe("price overrides and publish rows", () => {
       description: "",
       price: "₹59",
       image: null,
+      imageUrls: [],
       category: "Breads & Rice",
+      optionLabel: null,
+      options: [],
+      optionPrices: [],
       position: 0,
     },
   ];
@@ -240,6 +288,10 @@ describe("price overrides and publish rows", () => {
     expect(rows[1].price).toBe("₹238");
     expect(rows[1].imageUrls).toEqual(["/examples/spice-veg-biryani.webp"]);
     expect(rows[0].imageUrls).toEqual([]);
+    expect(rows[1].optionLabel).toBe("Size");
+    expect(rows[1].options).toEqual(["Half", "Full"]);
+    expect(rows[1].optionPrices).toEqual(["129", "229"]);
+    expect(rows[0].optionLabel).toBe(null);
     expect(publishRowsForOutlet(dishes, overrides, "u-other")[1].price).toBe("₹229");
   });
 });

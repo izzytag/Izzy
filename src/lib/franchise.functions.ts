@@ -3,9 +3,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   describeOutletUsernameProblem,
   franchiseMonthlyBill,
+  isMissingFranchiseDishColumnError,
   isMissingFranchiseTableError,
   isValidOutletUsername,
   normalizeDishPrice,
+  normalizeFranchiseDishRow,
   outletMenuItems,
   parseOutletUsername,
   publishRowsForOutlet,
@@ -145,9 +147,69 @@ export type FranchiseDishView = {
   description: string;
   price: string;
   image: string | null;
+  /** All photos (migration 0020); [image] before it is applied. */
+  imageUrls: string[];
   category: string;
+  /** One option, as the "Add Dish" form saves it (migration 0020). */
+  optionLabel: string | null;
+  options: string[];
+  optionPrices: string[];
   position: number;
 };
+
+/**
+ * Read the master dishes with the migration-0020 columns when
+ * they exist, and without them when the update has not been
+ * applied yet — the old columns are the fallback, so the menu
+ * keeps working either way. Returns the rows normalised to
+ * the full dish shape, or the raw error when even the old
+ * columns cannot be read (e.g. the franchise tables are
+ * missing entirely).
+ */
+async function selectFranchiseDishes(
+  admin: AdminClient,
+  franchiseId: string,
+): Promise<
+  | { data: FranchiseMasterDish[]; error: null }
+  | { data: null; error: { code?: string; message?: string } }
+> {
+  const full = await admin
+    .from("franchise_dishes")
+    .select(
+      "id, name, description, price, image, image_urls, category, option_label, options, option_prices, position",
+    )
+    .eq("franchise_id", franchiseId)
+    .order("position", { ascending: true });
+  if (!full.error) {
+    const rows = ((full.data ?? []) as Record<string, unknown>[]).map((r) => ({
+      ...(r as unknown as FranchiseMasterDish),
+      ...normalizeFranchiseDishRow({
+        image: (r as { image?: string | null }).image ?? null,
+        image_urls: (r as { image_urls?: string[] | null }).image_urls ?? null,
+        option_label: (r as { option_label?: string | null }).option_label ?? null,
+        options: (r as { options?: string[] | null }).options ?? null,
+        option_prices: (r as { option_prices?: string[] | null }).option_prices ?? null,
+      }),
+    }));
+    return { data: rows, error: null };
+  }
+  if (!isMissingFranchiseDishColumnError(full.error)) {
+    return { data: null, error: full.error };
+  }
+  const legacy = await admin
+    .from("franchise_dishes")
+    .select("id, name, description, price, image, category, position")
+    .eq("franchise_id", franchiseId)
+    .order("position", { ascending: true });
+  if (legacy.error) return { data: null, error: legacy.error };
+  const rows = ((legacy.data ?? []) as Record<string, unknown>[]).map((r) => ({
+    ...(r as unknown as FranchiseMasterDish),
+    ...normalizeFranchiseDishRow({
+      image: (r as { image?: string | null }).image ?? null,
+    }),
+  }));
+  return { data: rows, error: null };
+}
 
 export type FranchiseDashboardData =
   | { available: false }
@@ -216,11 +278,7 @@ export const franchiseDashboard = createServerFn({ method: "GET" })
         .select("outlet_user_id, outlet_username, name, area, landmark")
         .eq("franchise_id", franchise.id)
         .order("created_at", { ascending: true }),
-      admin
-        .from("franchise_dishes")
-        .select("id, name, description, price, image, category, position")
-        .eq("franchise_id", franchise.id)
-        .order("position", { ascending: true }),
+      selectFranchiseDishes(admin, franchise.id),
       admin
         .from("franchise_price_overrides")
         .select("dish_id, outlet_user_id, price")
@@ -843,7 +901,9 @@ export const removeFranchiseOutlet = createServerFn({ method: "POST" })
   });
 
 export type SaveFranchiseDishOutcome =
-  { ok: true; dishId?: string } | { ok: false; error: string } | { ok: false; unavailable: true };
+  | { ok: true; dishId?: string; degraded?: boolean }
+  | { ok: false; error: string }
+  | { ok: false; unavailable: true };
 
 export const saveFranchiseDish = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -855,7 +915,11 @@ export const saveFranchiseDish = createServerFn({ method: "POST" })
       description: string;
       price: string;
       image: string;
+      imageUrls?: string[];
       category: string;
+      optionLabel?: string | null;
+      options?: string[];
+      optionPrices?: string[];
     }) => ({
       franchiseId: String(d.franchiseId ?? ""),
       dishId: d.dishId ? String(d.dishId) : null,
@@ -863,7 +927,11 @@ export const saveFranchiseDish = createServerFn({ method: "POST" })
       description: String(d.description ?? ""),
       price: String(d.price ?? ""),
       image: String(d.image ?? ""),
+      imageUrls: Array.isArray(d.imageUrls) ? d.imageUrls.map((u) => String(u ?? "")) : [],
       category: String(d.category ?? ""),
+      optionLabel: d.optionLabel ? String(d.optionLabel) : null,
+      options: Array.isArray(d.options) ? d.options.map((o) => String(o ?? "")) : [],
+      optionPrices: Array.isArray(d.optionPrices) ? d.optionPrices.map((p) => String(p ?? "")) : [],
     }),
   )
   .handler(async ({ context, data }): Promise<SaveFranchiseDishOutcome> => {
@@ -872,52 +940,73 @@ export const saveFranchiseDish = createServerFn({ method: "POST" })
       description: data.description,
       price: data.price,
       image: data.image,
+      imageUrls: data.imageUrls,
       category: data.category,
+      optionLabel: data.optionLabel,
+      options: data.options,
+      optionPrices: data.optionPrices,
     });
     if (!dish.ok) return { ok: false, error: dish.error };
     try {
       const admin = await loadAdmin();
       const franchise = await requireOwnedFranchise(admin, context.userId, data.franchiseId);
-      if (data.dishId) {
-        const { error } = await admin
+      // The full row, as the "Add Dish" form saves it — and the
+      // legacy row, without the migration-0020 columns, for when
+      // the database update has not been applied yet. The new
+      // fields are dropped in that case (the first photo stays as
+      // `image`), and the caller is told with `degraded` so the
+      // owner hears about it instead of silently losing options.
+      const full = {
+        name: dish.value.name,
+        description: dish.value.description,
+        price: dish.value.price,
+        image: dish.value.image,
+        image_urls: dish.value.imageUrls,
+        category: dish.value.category,
+        option_label: dish.value.optionLabel,
+        options: dish.value.options,
+        option_prices: dish.value.optionPrices,
+        updated_at: new Date().toISOString(),
+      };
+      const legacy = {
+        name: dish.value.name,
+        description: dish.value.description,
+        price: dish.value.price,
+        image: dish.value.image,
+        category: dish.value.category,
+        updated_at: new Date().toISOString(),
+      };
+      const write = async (
+        patch: typeof full | typeof legacy,
+      ): Promise<{ error: { code?: string; message?: string } | null; id?: string }> => {
+        if (data.dishId) {
+          const { error } = await admin
+            .from("franchise_dishes")
+            .update(patch)
+            .eq("id", data.dishId)
+            .eq("franchise_id", franchise.id);
+          return { error, id: data.dishId ?? undefined };
+        }
+        const { data: existing } = await admin
           .from("franchise_dishes")
-          .update({
-            name: dish.value.name,
-            description: dish.value.description,
-            price: dish.value.price,
-            image: dish.value.image,
-            category: dish.value.category,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", data.dishId)
-          .eq("franchise_id", franchise.id);
-        if (error) return mutationError(error);
-        return { ok: true };
-      }
-      const { data: existing } = await admin
-        .from("franchise_dishes")
-        .select("position")
-        .eq("franchise_id", franchise.id)
-        .order("position", { ascending: false })
-        .limit(1);
-      const position = ((existing as { position?: number }[] | null)?.[0]?.position ?? -1) + 1;
-      const { data: inserted, error } = await admin
-        .from("franchise_dishes")
-        .insert({
-          franchise_id: franchise.id,
-          name: dish.value.name,
-          description: dish.value.description,
-          price: dish.value.price,
-          image: dish.value.image,
-          category: dish.value.category,
-          position,
-        })
-        .select("id")
-        .single();
-      if (error) return mutationError(error) as SaveFranchiseDishOutcome;
-      // Return the new id so the caller (onboarding) can offer
-      // edit/remove on the dish it just added without a reload.
-      return { ok: true, dishId: (inserted as { id?: string } | null)?.id };
+          .select("position")
+          .eq("franchise_id", franchise.id)
+          .order("position", { ascending: false })
+          .limit(1);
+        const position = ((existing as { position?: number }[] | null)?.[0]?.position ?? -1) + 1;
+        const { data: inserted, error } = await admin
+          .from("franchise_dishes")
+          .insert({ franchise_id: franchise.id, ...patch, position })
+          .select("id")
+          .single();
+        return { error, id: (inserted as { id?: string } | null)?.id };
+      };
+      const first = await write(full);
+      if (!first.error) return { ok: true, dishId: first.id };
+      if (!isMissingFranchiseDishColumnError(first.error)) return mutationError(first.error);
+      const retry = await write(legacy);
+      if (retry.error) return mutationError(retry.error) as SaveFranchiseDishOutcome;
+      return { ok: true, dishId: retry.id, degraded: true };
     } catch (e) {
       return mutationError(e) as SaveFranchiseDishOutcome;
     }
@@ -1068,11 +1157,7 @@ export const franchiseOutletDetail = createServerFn({ method: "GET" })
     if (!outlet) return { available: true, outlet: null };
 
     const [dishesRes, overridesRes, ownRes, subRes] = await Promise.all([
-      admin
-        .from("franchise_dishes")
-        .select("id, name, description, price, image, category, position")
-        .eq("franchise_id", franchise.id)
-        .order("position", { ascending: true }),
+      selectFranchiseDishes(admin, franchise.id),
       admin
         .from("franchise_price_overrides")
         .select("dish_id, outlet_user_id, price")
@@ -1353,11 +1438,7 @@ export async function publishMasterMenuToOutlet(
   franchiseId: string,
   outletUserId: string,
 ): Promise<{ ok: true; dishes: number } | { ok: false; error: string }> {
-  const { data: dishes, error: dishesError } = await admin
-    .from("franchise_dishes")
-    .select("id, name, description, price, image, category, position")
-    .eq("franchise_id", franchiseId)
-    .order("position", { ascending: true });
+  const { data: dishes, error: dishesError } = await selectFranchiseDishes(admin, franchiseId);
   if (dishesError) {
     return {
       ok: false,
@@ -1416,6 +1497,9 @@ export async function publishMasterMenuToOutlet(
           price: row.price,
           image_urls: row.imageUrls,
           category: row.category,
+          option_label: row.optionLabel,
+          options: row.options,
+          option_prices: row.optionPrices,
         })
         .eq("id", existingRow.id);
       if (updateError) {
@@ -1438,6 +1522,9 @@ export async function publishMasterMenuToOutlet(
       description: row.description,
       image_urls: row.imageUrls,
       category: row.category,
+      option_label: row.optionLabel,
+      options: row.options,
+      option_prices: row.optionPrices,
       franchise_dish_id: row.dishId,
     });
     if (insertError) {
@@ -1615,11 +1702,7 @@ export async function setFranchiseOutletMenuCore(
     seen.add(dishId);
     ordered.push({ dishId, hidden: Boolean(item?.hidden) });
   }
-  const { data: dishes, error: dishesError } = await admin
-    .from("franchise_dishes")
-    .select("id, name, description, price, image, category, position")
-    .eq("franchise_id", franchiseId)
-    .order("position", { ascending: true });
+  const { data: dishes, error: dishesError } = await selectFranchiseDishes(admin, franchiseId);
   if (dishesError) return mutationError(dishesError);
   const master = (dishes ?? []) as FranchiseMasterDish[];
   const masterById = new Map(master.map((d) => [d.id, d]));
@@ -1672,6 +1755,9 @@ export async function setFranchiseOutletMenuCore(
       description: pub.description,
       image_urls: pub.imageUrls,
       category: pub.category,
+      option_label: pub.optionLabel,
+      options: pub.options,
+      option_prices: pub.optionPrices,
       franchise_dish_id: pub.dishId,
     });
     if (error) return mutationError(error);

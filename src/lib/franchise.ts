@@ -47,6 +47,8 @@
 import { toast } from "sonner";
 
 import { PRO_PRICE_INR } from "./billing";
+import { alignOptionPrices } from "./option-prices";
+import { sanitizeOptionLabel, sanitizeOptions } from "./product-categories";
 import { RESERVED } from "./themes";
 
 /** Price of one outlet for one month (₹), same as Pro. */
@@ -193,12 +195,24 @@ export function dishPriceAmount(price: string | null | undefined): number {
   return Number.isFinite(amount) ? amount : 0;
 }
 
+/**
+ * A master-menu dish as the "Add Dish" form sends it — the SAME
+ * shape the single-restaurant form produces (see
+ * buildProductData in ProductFormPopup): photos as a list,
+ * one optional option (name + choices + a price per choice).
+ * `image` is the old single photo link, kept so the outlet's
+ * own-dish form (which still pastes a link) keeps working.
+ */
 export type FranchiseDishInput = {
   name: string;
   description?: string;
   price: string;
   image?: string;
+  imageUrls?: string[];
   category?: string;
+  optionLabel?: string | null;
+  options?: string[];
+  optionPrices?: string[];
 };
 
 export type FranchiseDishValidation =
@@ -209,7 +223,11 @@ export type FranchiseDishValidation =
         description: string;
         price: string;
         image: string | null;
+        imageUrls: string[];
         category: string;
+        optionLabel: string | null;
+        options: string[];
+        optionPrices: string[];
       };
     }
   | { ok: false; error: string };
@@ -222,28 +240,110 @@ export const FRANCHISE_MENU_CATEGORIES = [
   "Drinks",
 ] as const;
 
+/**
+ * Validate a master-menu dish with the SAME rules as the
+ * single-restaurant "Add Dish" form (buildProductData): the
+ * name is the only required field — the price is optional (the
+ * form hints "dishes without a price get fewer orders" instead
+ * of blocking), the description runs to 4000 chars, the
+ * category is optional and may be a seller-typed one, and the
+ * option is sanitised exactly like the single form's: choices
+ * without a name are dropped, a price per choice falls back to
+ * the base price. The outlet's own-dish form still sends a
+ * single photo link and a required price in its own UI; the
+ * server accepts both shapes.
+ */
 export function validateFranchiseDish(input: FranchiseDishInput): FranchiseDishValidation {
   const name = (input.name ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
-  const description = (input.description ?? "").trim().slice(0, 200);
-  const price = normalizeDishPrice(input.price ?? "");
+  const description = (input.description ?? "").trim().slice(0, 4000);
+  const price = normalizeDishPrice(input.price ?? "") ?? "";
   const image = (input.image ?? "").trim().slice(0, 500) || null;
-  const category = (input.category ?? "").trim();
-  if (name.length < 2) return { ok: false, error: "Please enter the dish name." };
-  if (!price) return { ok: false, error: "Please enter a price above ₹0." };
+  const imageUrls = (input.imageUrls ?? (image ? [image] : []))
+    .map((u) =>
+      String(u ?? "")
+        .trim()
+        .slice(0, 500),
+    )
+    .filter((u) => /^(\/|https?:\/\/)/.test(u))
+    .slice(0, 4);
+  const category = (input.category ?? "").trim().slice(0, 60);
+  if (name.length < 1) return { ok: false, error: "Please enter the dish name." };
   if (image && !/^(\/|https?:\/\/)/.test(image)) {
     return { ok: false, error: "The photo must be a link starting with / or https://." };
   }
+  const cleanOptions = sanitizeOptions(input.options);
+  const cleanLabel = cleanOptions.length > 0 ? sanitizeOptionLabel(input.optionLabel) : null;
   return {
     ok: true,
     value: {
       name,
       description,
       price,
-      image,
-      category: (FRANCHISE_MENU_CATEGORIES as readonly string[]).includes(category)
-        ? category
-        : "Main Course",
+      image: imageUrls[0] ?? image,
+      imageUrls,
+      category,
+      optionLabel: cleanLabel,
+      options: cleanLabel ? cleanOptions : [],
+      optionPrices: cleanLabel
+        ? alignOptionPrices(cleanOptions, input.options, input.optionPrices, price || null)
+        : [],
     },
+  };
+}
+
+/**
+ * True when a Supabase error means a column the code expects
+ * is not in the database yet — migration 0020 not applied.
+ * The save/read paths retry without the new columns instead
+ * of failing the owner (same pattern as
+ * isMissingOptionColumnError for links rows).
+ */
+export function isMissingFranchiseDishColumnError(
+  error: { message?: string; code?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code === "PGRST204" || error.code === "42703") return true;
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    (message.includes("image_urls") ||
+      message.includes("option_label") ||
+      message.includes("option_prices") ||
+      (message.includes("options") && message.includes("column"))) &&
+    (message.includes("could not find") ||
+      message.includes("does not exist") ||
+      message.includes("schema cache"))
+  );
+}
+
+/**
+ * A franchise_dishes row read without migration 0020 (or with
+ * the new columns null) as the full dish shape: photos fall
+ * back to the single image, options default to none.
+ */
+export function normalizeFranchiseDishRow(row: {
+  image?: string | null;
+  imageUrls?: string[] | null;
+  image_urls?: string[] | null;
+  optionLabel?: string | null;
+  option_label?: string | null;
+  options?: string[] | null;
+  optionPrices?: string[] | null;
+  option_prices?: string[] | null;
+}): {
+  imageUrls: string[];
+  optionLabel: string | null;
+  options: string[];
+  optionPrices: string[];
+} {
+  const image = row.image ?? null;
+  const imageUrls = row.imageUrls ?? row.image_urls ?? (image ? [image] : []);
+  const options = row.options ?? [];
+  const optionLabel = options.length > 0 ? (row.optionLabel ?? row.option_label ?? null) : null;
+  return {
+    imageUrls,
+    optionLabel,
+    options: optionLabel ? options : [],
+    optionPrices: optionLabel ? (row.optionPrices ?? row.option_prices ?? []) : [],
   };
 }
 
@@ -395,7 +495,13 @@ export type FranchiseMasterDish = {
   description: string;
   price: string;
   image: string | null;
+  /** All photos (migration 0020); falls back to [image]. */
+  imageUrls: string[];
   category: string;
+  /** One option, as the "Add Dish" form saves it (migration 0020). */
+  optionLabel: string | null;
+  options: string[];
+  optionPrices: string[];
   position: number;
 };
 
@@ -406,6 +512,9 @@ export type FranchisePublishRow = {
   price: string;
   imageUrls: string[];
   category: string;
+  optionLabel: string | null;
+  options: string[];
+  optionPrices: string[];
   position: number;
 };
 
@@ -421,8 +530,16 @@ export function publishRowsForOutlet(
       title: dish.name,
       description: dish.description,
       price: outletDishPrice(dish.price, overrides, dish.id, outletUserId),
-      imageUrls: dish.image ? [dish.image] : [],
+      imageUrls:
+        dish.imageUrls && dish.imageUrls.length > 0
+          ? dish.imageUrls
+          : dish.image
+            ? [dish.image]
+            : [],
       category: dish.category,
+      optionLabel: dish.optionLabel ?? null,
+      options: dish.options ?? [],
+      optionPrices: dish.optionPrices ?? [],
       position: dish.position,
     }));
 }

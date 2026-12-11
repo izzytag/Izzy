@@ -278,6 +278,7 @@ export function ProductsPage() {
     return (
       <FranchiseMasterMenu
         franchise={franchise}
+        userId={acc.user.id}
         onChanged={() => void qc.invalidateQueries({ queryKey: ["franchise-dashboard"] })}
       />
     );

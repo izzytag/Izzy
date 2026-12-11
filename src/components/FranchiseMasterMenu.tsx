@@ -11,17 +11,12 @@ import {
   type FranchiseDishView,
   type FranchiseOutletView,
 } from "@/lib/franchise.functions";
-import {
-  FRANCHISE_MENU_CATEGORIES,
-  normalizeDishPrice,
-  validateFranchiseDish,
-  type MenuPreviewDish,
-} from "@/lib/franchise";
+import { type MenuPreviewDish } from "@/lib/franchise";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
+import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
+import type { LinkRow } from "@/components/DashboardLinkItem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 /** The franchise object the dashboard server function returns. */
 export type FranchiseMasterMenuData = Extract<
@@ -30,23 +25,63 @@ export type FranchiseMasterMenuData = Extract<
 >["franchise"];
 
 /**
+ * A master-menu dish as the "Add Dish" pop-up reads it. The
+ * pop-up only reads these fields (see fromLink), so the rest
+ * of the links row is filled with safe defaults.
+ */
+export function franchiseDishToLinkRow(dish: {
+  id: string;
+  name: string;
+  price: string;
+  description: string;
+  image: string | null;
+  imageUrls?: string[];
+  category: string;
+  optionLabel?: string | null;
+  options?: string[];
+  optionPrices?: string[];
+}): LinkRow {
+  const imageUrls =
+    dish.imageUrls && dish.imageUrls.length > 0 ? dish.imageUrls : dish.image ? [dish.image] : [];
+  return {
+    id: dish.id,
+    title: dish.name,
+    price: dish.price || null,
+    description: dish.description || null,
+    image_urls: imageUrls,
+    category: dish.category || null,
+    option_label: dish.optionLabel ?? null,
+    options: dish.options ?? [],
+    option_prices: dish.optionPrices ?? [],
+  } as unknown as LinkRow;
+}
+
+/**
  * Master menu manager — the one place a franchise owner builds
  * the shared menu. Lives on the "Menu items" tab
  * (/dashboard/products) for franchise owners, NOT on the
  * franchise home page: home is header + bill + outlets only.
- * Add/edit/remove master dishes, per-outlet price overrides,
- * and "Publish menu to all outlets" — publishing still runs the
- * same server logic as before (master dishes copied to every
- * linked outlet, overrides applied, each outlet's own dishes
- * untouched). With no outlets yet it publishes to the
- * franchise's own menu link page. Single-restaurant and shop users never see this:
+ *
+ * Dish creation is the SAME "Add Dish" pop-up a
+ * single-restaurant owner uses (ProductFormPopup, menu mode):
+ * dish photos (upload), dish name, price, category chips with
+ * one option (name + choices + a price per choice), and
+ * description — nothing more, nothing less. Add/edit/remove
+ * master dishes, per-outlet price overrides, and "Publish menu
+ * to all outlets" — publishing still runs the same server logic
+ * as before (master dishes copied to every linked outlet,
+ * overrides applied, each outlet's own dishes untouched). With
+ * no outlets yet it publishes to the franchise's own menu link
+ * page. Single-restaurant and shop users never see this:
  * their Menu items tab is unchanged.
  */
 export function FranchiseMasterMenu({
   franchise,
+  userId,
   onChanged,
 }: {
   franchise: FranchiseMasterMenuData;
+  userId: string;
   onChanged: () => void;
 }) {
   const publish = useMutation({
@@ -76,6 +111,7 @@ export function FranchiseMasterMenu({
         dishes={franchise.dishes}
         outlets={franchise.outlets}
         overrides={franchise.overrides}
+        userId={userId}
         onChanged={onChanged}
       />
 
@@ -83,8 +119,8 @@ export function FranchiseMasterMenu({
         <h2 className="font-bold">Publish to all outlets</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Publishing puts the current master menu on your franchise menu link as well as every
-          outlet page — with each outlet&apos;s own prices where you set them. An outlet&apos;s
-          own dishes are never touched.
+          outlet page — with each outlet&apos;s own prices where you set them. An outlet&apos;s own
+          dishes are never touched.
         </p>
         <Button
           onClick={() => publish.mutate()}
@@ -104,6 +140,7 @@ function MenuSection({
   dishes,
   outlets,
   overrides,
+  userId,
   onChanged,
 }: {
   franchiseId: string;
@@ -111,88 +148,51 @@ function MenuSection({
   dishes: FranchiseMasterMenuData["dishes"];
   outlets: FranchiseOutletView[];
   overrides: FranchiseMasterMenuData["overrides"];
+  userId: string;
   onChanged: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
-  const [category, setCategory] = useState<string>("Main Course");
-  const [description, setDescription] = useState("");
-  const [image, setImage] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
+  /** The dish being added or edited in the pop-up (null = closed). */
+  const [popupDish, setPopupDish] = useState<FranchiseDishView | "new" | null>(null);
 
-  // Live preview: the saved dishes, plus the dish being typed
-  // right now — while editing, the typed values replace that
-  // dish in place, so the preview updates with every keystroke
-  // and again the moment a dish is saved or removed.
-  const previewDishes: MenuPreviewDish[] = (() => {
-    const saved: MenuPreviewDish[] = dishes.map((d) => ({ ...d, source: "master" as const }));
-    const typedName = name.trim();
-    const typedPrice = normalizeDishPrice(price) ?? price.trim();
-    if (!typedName && !typedPrice) return saved;
-    const draft: MenuPreviewDish = {
-      id: editingId ?? "__draft",
-      name: typedName || "New dish",
-      description: description.trim(),
-      price: typedPrice || "—",
-      image: image.trim() || null,
-      category,
-      position: saved.length,
-      source: "draft",
-    };
-    if (editingId) {
-      return saved.map((d) =>
-        d.id === editingId
-          ? {
-              ...d,
-              name: draft.name,
-              description: draft.description,
-              price: draft.price,
-              image: draft.image,
-              category: draft.category,
-              source: "draft" as const,
-            }
-          : d,
-      );
-    }
-    return [...saved, draft];
-  })();
-
-  function resetForm() {
-    setName("");
-    setPrice("");
-    setDescription("");
-    setImage("");
-    setCategory("Main Course");
-    setEditingId(null);
-  }
-
-  function startEdit(dish: FranchiseDishView) {
-    setName(dish.name);
-    setPrice(dish.price);
-    setDescription(dish.description);
-    setImage(dish.image ?? "");
-    setCategory(dish.category);
-    setEditingId(dish.id);
-  }
+  // Live preview: the saved dishes, as customers see them.
+  const previewDishes: MenuPreviewDish[] = dishes.map((d) => ({
+    ...d,
+    source: "master" as const,
+  }));
 
   const save = useMutation({
-    mutationFn: (input: {
-      dishId?: string;
-      name: string;
-      description: string;
-      price: string;
-      image: string;
-      category: string;
-    }) => saveFranchiseDish({ data: { franchiseId, ...input } }),
-    onSuccess: (result) => {
+    mutationFn: (input: { dishId?: string; data: ProductFormData }) =>
+      saveFranchiseDish({
+        data: {
+          franchiseId,
+          ...(input.dishId ? { dishId: input.dishId } : {}),
+          name: input.data.title,
+          description: input.data.description ?? "",
+          price: input.data.price ?? "",
+          image: input.data.image_urls[0] ?? "",
+          imageUrls: input.data.image_urls,
+          category: input.data.category ?? "",
+          optionLabel: input.data.option_label,
+          options: input.data.options,
+          optionPrices: input.data.option_prices,
+        },
+      }),
+    onSuccess: (result, input) => {
       if (result.ok) {
-        toast.success(
-          editingId
-            ? "Dish updated in the master menu. Publish to send the change to all outlets."
-            : "Dish added to the master menu. Publish to send it to all outlets.",
-        );
-        resetForm();
+        if (result.degraded) {
+          toast.success(
+            "Dish saved — but its options and extra photos need the menu database update first. Edit the dish again after the update to add them.",
+          );
+        } else {
+          toast.success(
+            input.dishId
+              ? "Dish updated in the master menu. Publish to send the change to all outlets."
+              : "Dish added to the master menu. Publish to send it to all outlets.",
+          );
+        }
         onChanged();
+      } else if ("unavailable" in result && result.unavailable) {
+        toast.error("Franchise is not set up yet — the database update has not been applied.");
       } else if ("error" in result) {
         toast.error(result.error);
       }
@@ -231,7 +231,8 @@ function MenuSection({
                 <div className="flex min-h-[44px] items-center gap-3">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">
-                      {dish.name} · {dish.price}
+                      {dish.name}
+                      {dish.price ? ` · ${dish.price}` : ""}
                     </span>
                     <span className="block truncate text-sm text-muted-foreground">
                       {dish.category}
@@ -242,7 +243,7 @@ function MenuSection({
                     variant="ghost"
                     size="icon"
                     aria-label={`Edit ${dish.name}`}
-                    onClick={() => startEdit(dish)}
+                    onClick={() => setPopupDish(dish)}
                     className="min-h-[44px] min-w-[44px] shrink-0"
                   >
                     <Pencil className="h-4 w-4" />
@@ -285,103 +286,23 @@ function MenuSection({
             ))}
           </ul>
         )}
-        <form
-          className="mt-4 space-y-3 border-t pt-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const validation = validateFranchiseDish({ name, description, price, image, category });
-            if (!validation.ok) return void toast.error(validation.error);
-            save.mutate({
-              ...(editingId ? { dishId: editingId } : {}),
-              name: validation.value.name,
-              description: validation.value.description,
-              price: validation.value.price,
-              image: validation.value.image ?? "",
-              category: validation.value.category,
-            });
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="dish-name">Dish name</Label>
-              <Input
-                id="dish-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Veg Biryani"
-                autoComplete="off"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="dish-price">Price</Label>
-              <Input
-                id="dish-price"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="Enter price"
-                autoComplete="off"
-                inputMode="numeric"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="dish-category">Category</Label>
-              <select
-                id="dish-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              >
-                {FRANCHISE_MENU_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="dish-image">Photo link (optional)</Label>
-              <Input
-                id="dish-image"
-                value={image}
-                onChange={(e) => setImage(e.target.value)}
-                placeholder="e.g. /examples/spice-veg-biryani.webp"
-                autoComplete="off"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="dish-description">Description (optional)</Label>
-            <Textarea
-              id="dish-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Seasonal vegetables layered with basmati, served with raita."
-              rows={2}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              disabled={save.isPending}
-              className="min-h-[44px] w-full sm:w-auto"
-            >
-              <Plus className="h-4 w-4" />
-              {save.isPending ? "Saving…" : editingId ? "Save changes" : "Add dish to master menu"}
-            </Button>
-            {editingId ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={resetForm}
-                className="min-h-[44px] w-full sm:w-auto"
-              >
-                Cancel
-              </Button>
-            ) : null}
-          </div>
-        </form>
+        <Button onClick={() => setPopupDish("new")} className="mt-4 min-h-[44px] w-full sm:w-auto">
+          <Plus className="h-4 w-4" /> Add Dish
+        </Button>
       </section>
       <FranchiseMenuPreview franchiseName={franchiseName} dishes={previewDishes} />
+      <ProductFormPopup
+        menuMode
+        open={popupDish !== null}
+        onOpenChange={(o) => {
+          if (!o) setPopupDish(null);
+        }}
+        userId={userId}
+        link={popupDish && popupDish !== "new" ? franchiseDishToLinkRow(popupDish) : null}
+        onSaveNew={(data) => save.mutate({ data })}
+        onSaveEdit={(id, data) => save.mutate({ dishId: id, data })}
+        onDelete={(id) => remove.mutate(id)}
+      />
     </>
   );
 }

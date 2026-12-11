@@ -209,6 +209,20 @@ describe("Franchise onboarding question", () => {
     expect(screen.getByText("Sunrise Foods is ready — now add your outlets.")).toBeTruthy();
   }
 
+  /** Add one dish through the "Add Dish" pop-up — the same
+   * form a single-restaurant owner uses (photos, name, price,
+   * category + option, description), opened from the shared
+   * menu step. */
+  async function addDishViaPopup(name: string, price: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    fireEvent.change(await screen.findByLabelText("Dish name"), {
+      target: { value: name },
+    });
+    fireEvent.change(await screen.findByLabelText("Price"), { target: { value: price } });
+    fireEvent.click(screen.getByRole("button", { name: "Save dish" }));
+    expect(await screen.findByText(name)).toBeTruthy();
+  }
+
   /** Reach the per-outlet menu step with one outlet and two dishes. */
   async function reachOutletMenusStep() {
     await reachOutletsStep();
@@ -220,19 +234,9 @@ describe("Franchise onboarding question", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue to the menu" }));
     expect(await screen.findByText("Your shared menu")).toBeTruthy();
     franchiseFns.saveFranchiseDish.mockResolvedValueOnce({ ok: true, dishId: "dish-1" });
-    fireEvent.change(await screen.findByLabelText("Dish name"), {
-      target: { value: "Veg Biryani" },
-    });
-    fireEvent.change(await screen.findByLabelText(/Price/), { target: { value: "229" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add this dish" }));
-    expect(await screen.findByText("Veg Biryani")).toBeTruthy();
+    await addDishViaPopup("Veg Biryani", "229");
     franchiseFns.saveFranchiseDish.mockResolvedValueOnce({ ok: true, dishId: "dish-2" });
-    fireEvent.change(await screen.findByLabelText("Dish name"), {
-      target: { value: "Paneer Tikka" },
-    });
-    fireEvent.change(await screen.findByLabelText(/Price/), { target: { value: "199" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add this dish" }));
-    expect(await screen.findByText("Paneer Tikka")).toBeTruthy();
+    await addDishViaPopup("Paneer Tikka", "199");
     fireEvent.click(screen.getByRole("button", { name: "Publish menu & continue" }));
     expect(await screen.findByText("Each outlet's menu")).toBeTruthy();
     expect(await screen.findByTestId("outlet-menu-shivaji_nagar")).toBeTruthy();
@@ -329,21 +333,21 @@ describe("Franchise onboarding question", () => {
     expect(stickyActions.textContent).toMatch(/Create this outlet/);
     fireEvent.click(screen.getByRole("button", { name: "Continue to the menu" }));
 
-    // Step: shared menu — add one dish, publish, then each outlet's menu.
+    // Step: shared menu — add one dish through the "Add Dish"
+    // pop-up (the same form a single-restaurant owner uses),
+    // publish, then each outlet's menu.
     expect(await screen.findByText("Your shared menu")).toBeTruthy();
     expect(screen.getByText(/Step 5 of 8 — Menu/)).toBeTruthy();
-    fireEvent.change(await screen.findByLabelText("Dish name"), {
-      target: { value: "Veg Biryani" },
-    });
-    fireEvent.change(await screen.findByLabelText(/Price/), { target: { value: "229" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add this dish" }));
-    expect(await screen.findByText("Veg Biryani")).toBeTruthy();
-    // The price field starts empty, shows no 229, and clears
-    // with the name after every save — a price left behind
-    // from the last dish is a duplicate-price trap.
-    const priceInput = screen.getByLabelText(/Price/) as HTMLInputElement;
+    await addDishViaPopup("Veg Biryani", "229");
+    // The pop-up opens fresh every time — no name or price
+    // left behind from the last dish (the duplicate-price trap
+    // the old inline form had).
+    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    expect(screen.getByLabelText("Dish name")).toHaveValue("");
+    const priceInput = screen.getByLabelText("Price") as HTMLInputElement;
     expect(priceInput.value).toBe("");
-    expect(priceInput.placeholder).toBe("Enter price");
+    expect(priceInput.placeholder).toBe("Price, e.g. ₹499");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     // The menu step shows a live preview of the menu as
     // customers will see it — the saved dish is in it, under
     // the franchise name, before anything is published.
