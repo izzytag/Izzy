@@ -51,6 +51,7 @@ import {
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { franchiseDishToLinkRow } from "@/components/FranchiseMasterMenu";
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
+import { FranchiseBulkMenuPopup } from "@/components/FranchiseBulkMenu";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -333,6 +334,8 @@ export function OnboardingPage() {
    * single-restaurant owner uses — photos, name, price,
    * category + one option, description. */
   const [dishPopup, setDishPopup] = useState<AddedDish | "new" | null>(null);
+  /** Bulk upload + AI pop-up — same as a single restaurant's. */
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [addedDishes, setAddedDishes] = useState<AddedDish[]>([]);
 
   /**
@@ -1852,6 +1855,18 @@ export function OnboardingPage() {
               >
                 Add Dish
               </Button>
+              <Button
+                onClick={() => setBulkOpen(true)}
+                variant="outline"
+                aria-haspopup="dialog"
+                className="mt-3 min-h-[52px] w-full text-lg"
+              >
+                Upload photos in bulk
+              </Button>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Upload up to 20 dish photos at once and let AI draft the dishes — check each one,
+                add prices, then publish to every outlet.
+              </p>
               {addedDishes.length > 0 && (
                 <ul className="mt-6 space-y-2">
                   {addedDishes.map((d) => (
@@ -1899,6 +1914,21 @@ export function OnboardingPage() {
                 onSaveEdit={(id, data) => void savePopupDish(data, id)}
                 onDelete={(id) => void removeDish(id)}
               />
+              {franchiseId && (
+                <FranchiseBulkMenuPopup
+                  open={bulkOpen}
+                  onOpenChange={setBulkOpen}
+                  franchiseId={franchiseId}
+                  userId={acc.user.id}
+                  existingTitles={addedDishes.map((d) => d.name)}
+                  onDishesAdded={(dishes) =>
+                    setAddedDishes((prev) => [
+                      ...prev,
+                      ...dishes.filter((d) => !prev.some((existing) => existing.id === d.id)),
+                    ])
+                  }
+                />
+              )}
               {/* The continue action sits above the preview so it is
                   visible without scrolling past it. */}
               <Button

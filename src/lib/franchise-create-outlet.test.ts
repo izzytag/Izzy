@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  addFranchiseDishesBulkCore,
   createFranchiseOutletCore,
   describeCreateOutletError,
   generateOutletPassword,
@@ -597,5 +598,42 @@ describe("describeCreateOutletError", () => {
     expect(
       describeCreateOutletError(new Error("Password cannot be longer than 72 characters")),
     ).toContain("rejected its password");
+  });
+});
+
+describe("addFranchiseDishesBulkCore", () => {
+  const bulkDish = (name: string) => ({
+    name,
+    description: "AI drafted description.",
+    price: "249",
+    imageUrls: ["https://example.com/dish.jpg"],
+    category: "Starters",
+  });
+
+  it("adds the batch after the current master menu, in batch order", async () => {
+    const { admin, tables } = makeFakeAdmin();
+    const result = await addFranchiseDishesBulkCore(admin as never, "fr-1", [
+      bulkDish("Paneer Tikka"),
+      bulkDish("Chicken 65"),
+    ]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.dishIds).toHaveLength(2);
+    const added = tables.franchise_dishes.filter((d) => result.dishIds.includes(d.id as string));
+    expect(added.map((d) => d.name)).toEqual(["Paneer Tikka", "Chicken 65"]);
+    // Seeded master dish sits at position 0; the batch follows it.
+    expect(added.map((d) => d.position)).toEqual([1, 2]);
+    expect(added[0].price).toBe("₹249");
+    expect(added[0].image_urls).toEqual(["https://example.com/dish.jpg"]);
+  });
+
+  it("adds nothing when one dish in the batch is invalid", async () => {
+    const { admin, tables } = makeFakeAdmin();
+    const result = await addFranchiseDishesBulkCore(admin as never, "fr-1", [
+      bulkDish("Paneer Tikka"),
+      bulkDish("  "),
+    ]);
+    expect(result.ok).toBe(false);
+    expect(tables.franchise_dishes).toHaveLength(1);
   });
 });

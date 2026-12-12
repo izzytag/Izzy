@@ -291,6 +291,43 @@ export function validateFranchiseDish(input: FranchiseDishInput): FranchiseDishV
   };
 }
 
+/** Most dishes one bulk-upload publish can add — the same
+ *  20-photo batch the single-restaurant bulk catalogue accepts,
+ *  so a batch can never draft more dishes than photos. */
+export const MAX_BULK_FRANCHISE_DISHES = 20;
+
+/**
+ * Validate a bulk-upload batch of master-menu dishes: every dish
+ * goes through the same validateFranchiseDish rules as the
+ * dish-by-dish form, and the batch is all-or-nothing — one bad
+ * dish rejects the batch with that dish's error, so a publish
+ * never lands half a menu. The bulk pop-up already requires a
+ * photo, a name and a price per dish before Publish; the server
+ * re-checks the name here regardless.
+ */
+export function validateBulkFranchiseDishes(
+  inputs: FranchiseDishInput[],
+):
+  | { ok: true; values: Extract<FranchiseDishValidation, { ok: true }>["value"][] }
+  | { ok: false; error: string } {
+  if (!Array.isArray(inputs) || inputs.length === 0) {
+    return { ok: false, error: "Add at least one dish before publishing." };
+  }
+  if (inputs.length > MAX_BULK_FRANCHISE_DISHES) {
+    return {
+      ok: false,
+      error: `Publish up to ${MAX_BULK_FRANCHISE_DISHES} dishes at a time.`,
+    };
+  }
+  const values: Extract<FranchiseDishValidation, { ok: true }>["value"][] = [];
+  for (const input of inputs) {
+    const dish = validateFranchiseDish(input);
+    if (!dish.ok) return dish;
+    values.push(dish.value);
+  }
+  return { ok: true, values };
+}
+
 /**
  * True when a Supabase error means a column the code expects
  * is not in the database yet — migration 0020 not applied.

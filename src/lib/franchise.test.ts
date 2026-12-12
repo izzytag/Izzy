@@ -17,6 +17,7 @@ import {
   parseOutletUsername,
   publishRowsForOutlet,
   suggestOutletUsername,
+  validateBulkFranchiseDishes,
   validateFranchiseDish,
   validateFranchiseName,
   type FranchiseMasterDish,
@@ -485,5 +486,36 @@ describe("outletMenuItems", () => {
       { dishId: "d2", position: 1, hidden: false },
       { dishId: "d3", position: 2, hidden: false },
     ]);
+  });
+});
+
+describe("validateBulkFranchiseDishes", () => {
+  const dish = (name: string) => ({
+    name,
+    description: "AI drafted description.",
+    price: "249",
+    imageUrls: ["https://example.com/dish.jpg"],
+    category: "Starters",
+  });
+
+  it("validates every dish with the dish-by-dish rules", () => {
+    const result = validateBulkFranchiseDishes([dish("Paneer Tikka"), dish("Chicken 65")]);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.values.map((d) => d.name)).toEqual(["Paneer Tikka", "Chicken 65"]);
+      expect(result.values[0].price).toBe("₹249");
+      expect(result.values[0].imageUrls).toEqual(["https://example.com/dish.jpg"]);
+    }
+  });
+
+  it("rejects the whole batch when one dish is invalid", () => {
+    const result = validateBulkFranchiseDishes([dish("Paneer Tikka"), dish("  ")]);
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects an empty batch and a batch over the 20-photo limit", () => {
+    expect(validateBulkFranchiseDishes([]).ok).toBe(false);
+    const tooMany = Array.from({ length: 21 }, (_, i) => dish(`Dish ${i + 1}`));
+    expect(validateBulkFranchiseDishes(tooMany).ok).toBe(false);
   });
 });

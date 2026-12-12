@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Images, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   deleteFranchiseDish,
   publishFranchiseMenu,
@@ -14,6 +14,7 @@ import {
 import { type MenuPreviewDish } from "@/lib/franchise";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
+import { FranchiseBulkMenuPopup } from "@/components/FranchiseBulkMenu";
 import type { LinkRow } from "@/components/DashboardLinkItem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,6 +154,8 @@ function MenuSection({
 }) {
   /** The dish being added or edited in the pop-up (null = closed). */
   const [popupDish, setPopupDish] = useState<FranchiseDishView | "new" | null>(null);
+  /** Bulk upload + AI pop-up — same as a single restaurant's. */
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   // Live preview: the saved dishes, as customers see them.
   const previewDishes: MenuPreviewDish[] = dishes.map((d) => ({
@@ -286,9 +289,23 @@ function MenuSection({
             ))}
           </ul>
         )}
-        <Button onClick={() => setPopupDish("new")} className="mt-4 min-h-[44px] w-full sm:w-auto">
-          <Plus className="h-4 w-4" /> Add Dish
-        </Button>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <Button onClick={() => setPopupDish("new")} className="min-h-[44px] w-full sm:w-auto">
+            <Plus className="h-4 w-4" /> Add Dish
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setBulkOpen(true)}
+            aria-haspopup="dialog"
+            className="min-h-[44px] w-full sm:w-auto"
+          >
+            <Images className="h-4 w-4" /> Upload photos in bulk
+          </Button>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Upload up to 20 dish photos at once and let AI draft the dishes — check each one, add
+          prices, then publish to every outlet.
+        </p>
       </section>
       <FranchiseMenuPreview franchiseName={franchiseName} dishes={previewDishes} />
       <ProductFormPopup
@@ -302,6 +319,14 @@ function MenuSection({
         onSaveNew={(data) => save.mutate({ data })}
         onSaveEdit={(id, data) => save.mutate({ dishId: id, data })}
         onDelete={(id) => remove.mutate(id)}
+      />
+      <FranchiseBulkMenuPopup
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        franchiseId={franchiseId}
+        userId={userId}
+        existingTitles={dishes.map((d) => d.name)}
+        onDishesAdded={() => onChanged()}
       />
     </>
   );

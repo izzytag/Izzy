@@ -11,6 +11,7 @@ import {
   outletMenuItems,
   parseOutletUsername,
   publishRowsForOutlet,
+  validateBulkFranchiseDishes,
   validateFranchiseDish,
   validateFranchiseName,
   type FranchiseMasterDish,
@@ -1009,6 +1010,136 @@ export const saveFranchiseDish = createServerFn({ method: "POST" })
       return { ok: true, dishId: retry.id, degraded: true };
     } catch (e) {
       return mutationError(e) as SaveFranchiseDishOutcome;
+    }
+  });
+
+export type AddFranchiseDishesBulkOutcome =
+  | { ok: true; dishIds: string[]; degraded?: boolean }
+  | { ok: false; error: string }
+  | { ok: false; unavailable: true };
+
+/**
+ * Add a reviewed bulk-upload batch to the master menu, separated
+ * from the server-fn handler so it can be unit-tested with a
+ * fake admin client. This is the franchise twin of the
+ * single-restaurant bulk catalogue's publish: the owner uploads
+ * up to 20 photos, AI (or manual grouping) drafts the dishes,
+ * the owner reviews each one and adds prices, and only the
+ * Publish tap sends the batch here. Dishes land in
+ * franchise_dishes after the current master menu, in batch
+ * order; the caller then runs publishFranchiseMenu, whose sync
+ * puts them on the head-office page and every outlet while
+ * preserving each outlet's removed/reordered state. Validation
+ * is all-or-nothing (validateBulkFranchiseDishes), and the
+ * migration-0020 columns degrade to the legacy row exactly like
+ * saveFranchiseDish.
+ */
+export async function addFranchiseDishesBulkCore(
+  admin: AdminClient,
+  franchiseId: string,
+  inputs: {
+    name: string;
+    description: string;
+    price: string;
+    imageUrls: string[];
+    category: string;
+  }[],
+): Promise<AddFranchiseDishesBulkOutcome> {
+  const batch = validateBulkFranchiseDishes(
+    inputs.map((d) => ({
+      name: d.name,
+      description: d.description,
+      price: d.price,
+      image: d.imageUrls[0] ?? "",
+      imageUrls: d.imageUrls,
+      category: d.category,
+    })),
+  );
+  if (!batch.ok) return { ok: false, error: batch.error };
+  const { data: existing, error: existingError } = await admin
+    .from("franchise_dishes")
+    .select("position")
+    .eq("franchise_id", franchiseId);
+  if (existingError) return mutationError(existingError) as AddFranchiseDishesBulkOutcome;
+  const start =
+    ((existing as { position?: number }[] | null) ?? []).reduce(
+      (max, row) => Math.max(max, row.position ?? -1),
+      -1,
+    ) + 1;
+  const now = new Date().toISOString();
+  // Ids are generated here so the caller gets them in batch
+  // order without a follow-up read.
+  const dishIds = batch.values.map(() => crypto.randomUUID());
+  const full = batch.values.map((dish, i) => ({
+    id: dishIds[i],
+    franchise_id: franchiseId,
+    name: dish.name,
+    description: dish.description,
+    price: dish.price,
+    image: dish.image,
+    image_urls: dish.imageUrls,
+    category: dish.category,
+    option_label: dish.optionLabel,
+    options: dish.options,
+    option_prices: dish.optionPrices,
+    position: start + i,
+    updated_at: now,
+  }));
+  const legacy = batch.values.map((dish, i) => ({
+    id: dishIds[i],
+    franchise_id: franchiseId,
+    name: dish.name,
+    description: dish.description,
+    price: dish.price,
+    image: dish.image,
+    category: dish.category,
+    position: start + i,
+    updated_at: now,
+  }));
+  const insert = async (rows: typeof full | typeof legacy) => {
+    const { error } = await admin.from("franchise_dishes").insert(rows);
+    return { error };
+  };
+  const first = await insert(full);
+  if (!first.error) return { ok: true, dishIds };
+  if (!isMissingFranchiseDishColumnError(first.error)) {
+    return mutationError(first.error) as AddFranchiseDishesBulkOutcome;
+  }
+  const retry = await insert(legacy);
+  if (retry.error) return mutationError(retry.error) as AddFranchiseDishesBulkOutcome;
+  return { ok: true, dishIds, degraded: true };
+}
+
+export const addFranchiseDishesBulk = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: {
+      franchiseId: string;
+      dishes: {
+        name: string;
+        description: string;
+        price: string;
+        imageUrls: string[];
+        category: string;
+      }[];
+    }) => ({
+      franchiseId: String(d.franchiseId ?? ""),
+      dishes: (Array.isArray(d.dishes) ? d.dishes : []).map((dish) => ({
+        name: String(dish?.name ?? ""),
+        description: String(dish?.description ?? ""),
+        price: String(dish?.price ?? ""),
+        imageUrls: Array.isArray(dish?.imageUrls) ? dish.imageUrls.map((u) => String(u ?? "")) : [],
+        category: String(dish?.category ?? ""),
+      })),
+    }),
+  )
+  .handler(async ({ context, data }): Promise<AddFranchiseDishesBulkOutcome> => {
+    try {
+      const admin = await loadAdmin();
+      const franchise = await requireOwnedFranchise(admin, context.userId, data.franchiseId);
+      return await addFranchiseDishesBulkCore(admin, franchise.id, data.dishes);
+    } catch (e) {
+      return mutationError(e) as AddFranchiseDishesBulkOutcome;
     }
   });
 

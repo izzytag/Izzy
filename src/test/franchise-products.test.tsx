@@ -144,11 +144,10 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     ).toBeInTheDocument();
     // No regular catalogue UI for a franchise owner — the
     // "Add Dish" button here opens the master-menu pop-up, not
-    // the head-office catalogue, and there is no bulk upload.
+    // the head-office catalogue. Bulk upload + AI IS offered,
+    // pointed at the master menu like a single restaurant's.
     expect(screen.queryByRole("heading", { name: "Menu items" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /upload photos in bulk/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /upload photos in bulk/i })).toBeInTheDocument();
   });
 
   it("can add a dish to the master menu", async () => {
