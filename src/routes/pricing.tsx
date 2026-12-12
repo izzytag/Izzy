@@ -72,7 +72,7 @@ const BILLING_FAQ = [
   },
   {
     q: "Does Pro cost the same for a Menu Card?",
-    a: "Yes. One Pro plan covers both page types. Switch between Shop and Menu Card anytime — your plan, link and items carry over.",
+    a: "Yes. One Pro plan covers both page types — the price is the same whether your page is a Shop or a Menu Card. You choose your type when you sign up; to use the other type, create a new account.",
   },
 ];
 
