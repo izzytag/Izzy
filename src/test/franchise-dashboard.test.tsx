@@ -151,7 +151,7 @@ describe("Franchise dashboard — add outlet (2026-12-08 fix)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /link outlet/i }));
     await waitFor(() =>
-      expect(screen.getByText(/Bandra West · @sunrise_bandra/)).toBeInTheDocument(),
+      expect(screen.getByText(/izzytag\.shop\/sunrise_bandra/)).toBeInTheDocument(),
     );
     expect(franchiseFns.addFranchiseOutlet).toHaveBeenCalled();
   });
@@ -170,7 +170,7 @@ describe("Franchise dashboard — add outlet (2026-12-08 fix)", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("can't contain spaces"),
     );
-    expect(screen.queryByText(/Bandra West · @/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/izzytag\.shop\/sunrise/)).not.toBeInTheDocument();
   });
 });
 
@@ -185,11 +185,20 @@ describe("Franchise home — built around outlets, Add outlet first (2026-12-08 
     renderPage();
     await waitFor(() => expect(screen.getByTestId("add-outlet")).toBeInTheDocument());
     const button = screen.getByTestId("add-outlet");
-    expect(button).toHaveTextContent("Add outlet");
+    expect(button).toHaveTextContent("Create a new outlet");
     // It is the first button on the page — ahead of the bill card.
     const buttons = screen.getAllByRole("button");
     expect(buttons[0]).toBe(button);
-    expect(button.className).toMatch(/min-h-\[52px\]/);
+    expect(button.className).toMatch(/min-h-\[56px\]/);
+  });
+
+  it("home shows the franchise profile, master menu card and outlets", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByText("Master menu")).toBeInTheDocument());
+    expect(screen.getByText(/upload dishes here/)).toBeInTheDocument();
+    const upload = screen.getByRole("link", { name: /upload dishes/i });
+    expect(upload).toHaveAttribute("href", "/dashboard/products");
+    expect(screen.getByText("Your outlets")).toBeInTheDocument();
   });
 
   it("tapping Add outlet reveals and focuses the outlet form (create mode, name first)", async () => {
@@ -215,9 +224,9 @@ describe("Franchise home — built around outlets, Add outlet first (2026-12-08 
     ];
     renderPage();
     await waitFor(() =>
-      expect(screen.getByText(/Bandra West · @sunrise_bandra/)).toBeInTheDocument(),
+      expect(screen.getByText(/izzytag\.shop\/sunrise_bandra/)).toBeInTheDocument(),
     );
-    const link = screen.getByRole("link", { name: /Bandra West · @sunrise_bandra/ });
+    const link = screen.getByRole("link", { name: /Bandra West/ });
     expect(link).toHaveAttribute("href", "/dashboard/franchise/outlet/$outletUserId");
   });
 });
@@ -234,7 +243,7 @@ describe("Franchise dashboard home — master menu moved to Menu items (2026-12-
     await waitFor(() => expect(screen.getByText("Combined bill")).toBeInTheDocument());
     // Header, bill card and outlets stay.
     expect(screen.getByRole("heading", { name: "Hey" })).toBeInTheDocument();
-    expect(screen.getByText("Outlets")).toBeInTheDocument();
+    expect(screen.getByText("Your outlets")).toBeInTheDocument();
     expect(screen.getByTestId("add-outlet-first")).toBeInTheDocument();
     // No dish editing on home any more.
     expect(
@@ -282,7 +291,7 @@ describe("Franchise dashboard — create an outlet in place (2026-12-10)", () =>
     });
     fireEvent.click(screen.getByRole("button", { name: "Create outlet" }));
     await waitFor(() =>
-      expect(screen.getByText(/Shivaji Nagar · @shivaji_nagar/)).toBeInTheDocument(),
+      expect(screen.getByText(/izzytag\.shop\/shivaji_nagar ·/)).toBeInTheDocument(),
     );
     expect(franchiseFns.createFranchiseOutlet).toHaveBeenCalledWith({
       data: {
@@ -312,7 +321,7 @@ describe("Franchise dashboard — create an outlet in place (2026-12-10)", () =>
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("already taken — try @shivaji_nagar1"),
     );
-    expect(screen.queryByText(/Shivaji Nagar · @/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/izzytag\.shop\/shivaji_nagar ·/)).not.toBeInTheDocument();
   });
 
   it("a taken page name error clears as soon as the page name changes", async () => {
@@ -351,7 +360,7 @@ describe("Franchise dashboard — create an outlet in place (2026-12-10)", () =>
     });
     fireEvent.click(screen.getByRole("button", { name: /link outlet/i }));
     await waitFor(() =>
-      expect(screen.getByText(/Bandra West · @sunrise_bandra/)).toBeInTheDocument(),
+      expect(screen.getByText(/izzytag\.shop\/sunrise_bandra/)).toBeInTheDocument(),
     );
     expect(franchiseFns.createFranchiseOutlet).not.toHaveBeenCalled();
   });

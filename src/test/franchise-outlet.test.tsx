@@ -12,6 +12,8 @@ const { detailState, franchiseFns } = vi.hoisted(() => {
     setFranchisePriceOverride: vi.fn(async () => ({ ok: true as const })),
     publishFranchiseMenu: vi.fn(async () => ({ ok: true as const, outlets: 1, dishes: 1 })),
     saveFranchiseOutletDish: vi.fn(async () => ({ ok: true as const })),
+    franchiseOutletMenuState: vi.fn(async () => ({ available: true as const, items: null })),
+    setFranchiseOutletMenu: vi.fn(async () => ({ ok: true as const })),
     deleteFranchiseOutletDish: vi.fn(async () => ({ ok: true as const })),
   };
   return { detailState, franchiseFns };
@@ -170,6 +172,24 @@ describe("Franchise outlet view (2026-12-08 redesign)", () => {
         price: "₹259",
       },
     });
+  });
+
+  it("picks dishes from the master menu — remove saves the outlet menu", async () => {
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Dishes at this outlet" })).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/serves 1 of 1 dishes/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(franchiseFns.setFranchiseOutletMenu).toHaveBeenCalled());
+    expect(franchiseFns.setFranchiseOutletMenu).toHaveBeenCalledWith({
+      data: {
+        franchiseId: "fr-1",
+        outletUserId: "out-1",
+        items: [{ dishId: "dish-1", hidden: true }],
+      },
+    });
+    await waitFor(() => expect(screen.getByText(/not served here/)).toBeInTheDocument());
   });
 
   it("shows a plain message when the outlet is not part of the franchise", async () => {

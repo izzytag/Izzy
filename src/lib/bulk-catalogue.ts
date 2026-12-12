@@ -1,5 +1,7 @@
 import { CATALOGUE_PHOTO_LIMIT } from "@/lib/catalogue";
 import { FREE_LINK_LIMIT } from "@/lib/themes";
+import { sanitizeOptionLabel, sanitizeOptions } from "@/lib/product-categories";
+import { alignOptionPrices } from "@/lib/option-prices";
 
 /**
  * Bulk photo catalogue (manual grouping + optional AI draft).
@@ -31,6 +33,12 @@ export type BulkGroup = {
   price: string;
   description: string;
   category: string;
+  /** One option with choices + per-choice prices — the same
+   *  fields the single Add Dish / Add Product pop-up edits, so
+   *  an AI draft is never a lesser version of a dish. */
+  optionLabel: string;
+  options: string[];
+  optionPrices: string[];
   /**
    * The AI suggestion this group started from, kept so Publish can log
    * suggestion-vs-final for the learning loop (ai_catalogue_feedback).
@@ -56,7 +64,7 @@ export function capBatch<T>(
 }
 
 export function newGroup(photoIds: string[]): BulkGroup {
-  return { id: crypto.randomUUID(), photoIds, title: "", price: "", description: "", category: "" };
+  return { id: crypto.randomUUID(), photoIds, title: "", price: "", description: "", category: "", optionLabel: "", options: [], optionPrices: [] };
 }
 
 /** SHA-256 of file bytes, as a hex string. */
@@ -98,12 +106,12 @@ export function ungroupedPhotos(photos: BulkPhoto[], groups: BulkGroup[]): BulkP
   return photos.filter((p) => !grouped.has(p.id));
 }
 
-/** A group is ready to publish when it has a photo, a name and a price.
- *  Price is always the seller's own — AI never suggests one. */
+/** A group is ready to publish when it has a photo and a name.
+ *  Price is optional, exactly as in the single Add Dish pop-up —
+ *  and always the seller's own; AI never suggests one. */
 export function validateGroup(group: BulkGroup): string | null {
   if (group.photoIds.length === 0) return "Each product needs at least one photo.";
   if (!group.title.trim()) return "Add a name for every product before publishing.";
-  if (!group.price.trim()) return "Add a price for every product before publishing.";
   return null;
 }
 
@@ -209,14 +217,22 @@ export function buildProductInsert(args: {
   position: number;
 }) {
   const { group } = args;
+  const price = group.price.trim().slice(0, 30) || null;
+  const cleanOptions = sanitizeOptions(group.options ?? []);
+  const cleanLabel = cleanOptions.length > 0 ? sanitizeOptionLabel(group.optionLabel) : null;
   return {
     user_id: args.userId,
     kind: "product",
     title: group.title.trim().slice(0, 80),
     url: "",
-    price: group.price.trim().slice(0, 30) || null,
+    price,
     description: group.description.trim().slice(0, 4000) || null,
     category: group.category.trim().slice(0, 60) || null,
+    option_label: cleanLabel,
+    options: cleanLabel ? cleanOptions : [],
+    option_prices: cleanLabel
+      ? alignOptionPrices(cleanOptions, group.options ?? [], group.optionPrices ?? [], price)
+      : [],
     image_urls: args.imageUrls.slice(0, MAX_PHOTOS_PER_GROUP),
     position: args.position,
     enabled: true,

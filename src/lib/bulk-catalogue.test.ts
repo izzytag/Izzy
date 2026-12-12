@@ -100,16 +100,14 @@ describe("grouping", () => {
     expect(ungroupedPhotos(photos, groups).map((p) => p.id)).toEqual(["p2", "p3"]);
   });
 
-  it("a group needs a photo, a name and a price", () => {
+  it("a group needs a photo and a name — price is optional, like Add Dish", () => {
     expect(validateGroup({ ...newGroup(["p1"]), title: "" })).toBe(
       "Add a name for every product before publishing.",
     );
     expect(validateGroup({ ...newGroup([]), title: "Cake" })).toBe(
       "Each product needs at least one photo.",
     );
-    expect(validateGroup({ ...newGroup(["p1"]), title: "Cake", price: "" })).toBe(
-      "Add a price for every product before publishing.",
-    );
+    expect(validateGroup({ ...newGroup(["p1"]), title: "Cake", price: "" })).toBeNull();
     expect(validateGroup(group(["p1"]))).toBeNull();
   });
 
@@ -168,10 +166,32 @@ describe("buildProductInsert", () => {
       price: "9".repeat(30),
       description: "Fresh cake",
       category: "Bakery",
+      option_label: null,
+      options: [],
+      option_prices: [],
       image_urls: ["u1", "u2"],
       position: 7,
       enabled: true,
     });
+  });
+
+  it("carries the option and per-choice prices, like the Add Dish pop-up", () => {
+    const row = buildProductInsert({
+      userId: "user-1",
+      group: {
+        ...newGroup(["p1"]),
+        title: "Paneer Tikka",
+        price: "₹249",
+        optionLabel: "Size",
+        options: ["Regular", "Large"],
+        optionPrices: ["₹249", "₹349"],
+      },
+      imageUrls: ["u1"],
+      position: 0,
+    });
+    expect(row.option_label).toBe("Size");
+    expect(row.options).toEqual(["Regular", "Large"]);
+    expect(row.option_prices).toEqual(["₹249", "₹349"]);
   });
 
   it("turns blank price, description and category into null", () => {

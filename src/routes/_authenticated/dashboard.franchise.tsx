@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Building2, CreditCard, Plus, Store, Trash2 } from "lucide-react";
+import { ChevronRight, CreditCard, Plus, Store, Trash2, UtensilsCrossed } from "lucide-react";
 import { accountQuery } from "@/lib/account";
 import {
   addFranchiseOutlet,
@@ -233,32 +233,54 @@ function FranchiseHome({
 
   return (
     <div className="space-y-6">
+      {/* Franchise profile: the brand itself at the top of its
+          home screen, then the one main action. */}
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <Building2 className="h-6 w-6" />{" "}
-          {franchise.name}
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{franchise.name}</h1>
         <p className="mt-1 text-base text-muted-foreground">
-          {franchise.city ? `${franchise.city} · ` : ""}
-          {franchise.outlets.length} outlet{franchise.outlets.length === 1 ? "" : "s"} ·{" "}
-          {franchise.dishes.length} dish
-          {franchise.dishes.length === 1 ? "" : "es"} in the master menu
+          {franchise.outlets.length} outlet{franchise.outlets.length === 1 ? "" : "s"}
+          {franchise.city ? ` · ${franchise.city}` : ""}
         </p>
       </div>
 
-      {/* The home page is built around outlets: the main action is
-          Add outlet, right at the top. It jumps to the add-outlet
-          form and focuses the username field, so the owner can add
-          as many outlets as they want from home. */}
       <Button
         type="button"
         onClick={scrollToOutletForm}
         data-testid="add-outlet"
-        className="min-h-[52px] w-full text-base font-semibold sm:w-auto"
+        className="min-h-[56px] w-full rounded-full text-base font-semibold"
       >
         <Plus className="h-5 w-5" />{" "}
-        Add outlet
+        Create a new outlet
       </Button>
+
+      {/* Dishes are uploaded in one place — the master menu.
+          Each outlet then picks which of them it serves. */}
+      <section className="flex items-center gap-3 rounded-2xl border bg-card p-5">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 font-bold">
+            <UtensilsCrossed className="h-5 w-5" /> Master menu
+          </span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            {franchise.dishes.length} dish{franchise.dishes.length === 1 ? "" : "es"} · upload
+            dishes here
+          </span>
+        </span>
+        <Link
+          to="/dashboard/products"
+          className="flex min-h-[44px] shrink-0 items-center rounded-full bg-[#D2E823] px-4 text-sm font-semibold text-[#1E2330]"
+        >
+          Upload dishes
+        </Link>
+      </section>
+
+      <OutletSection
+        franchiseId={franchise.id}
+        outlets={franchise.outlets}
+        onChanged={onChanged}
+        sectionRef={outletSectionRef}
+        usernameRef={outletUsernameRef}
+        focusRef={outletFocusRef}
+      />
 
       <section className="rounded-xl border bg-card p-5">
         <h2 className="flex items-center gap-2 font-bold">
@@ -326,14 +348,6 @@ function FranchiseHome({
         </p>
       </section>
 
-      <OutletSection
-        franchiseId={franchise.id}
-        outlets={franchise.outlets}
-        onChanged={onChanged}
-        sectionRef={outletSectionRef}
-        usernameRef={outletUsernameRef}
-        focusRef={outletFocusRef}
-      />
     </div>
   );
 }
@@ -470,10 +484,10 @@ function OutletSection({
   }
 
   return (
-    <section ref={sectionRef} id="outlets" className="rounded-xl border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-bold">
+    <section id="outlets" className="space-y-3">
+      <h2 className="flex items-center gap-2 text-xl font-bold">
         <Store className="h-5 w-5" />{" "}
-        Outlets
+        Your outlets
       </h2>
       {outlets.length === 0 ? (
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -481,31 +495,45 @@ function OutletSection({
           outlet that already has an Izzy menu page.
         </p>
       ) : (
-        <ul className="mt-3 divide-y">
+        <ul className="space-y-3">
           {outlets.map((outlet) => {
             const status = franchiseOutletStatus(outlet);
             return (
-              <li key={outlet.outletUserId} className="flex min-h-[56px] items-center gap-3 py-3">
-                <span className="min-w-0 flex-1">
-                  {/* Tapping an outlet opens its own management
-                      view — its dishes, prices, page link and QR.
-                      The public page stays one tap away from there
-                      ("View as customer"). */}
-                  <Link
-                    to="/dashboard/franchise/outlet/$outletUserId"
-                    params={{ outletUserId: outlet.outletUserId }}
-                    className="block truncate font-semibold underline-offset-2 hover:underline"
+              <li
+                key={outlet.outletUserId}
+                className="flex items-center gap-1 rounded-2xl border bg-card pr-1"
+              >
+                {/* Each outlet is its own profile card. Tapping it
+                    opens that outlet, where the owner picks which
+                    master-menu dishes it serves. */}
+                <Link
+                  to="/dashboard/franchise/outlet/$outletUserId"
+                  params={{ outletUserId: outlet.outletUserId }}
+                  className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 rounded-2xl p-4"
+                >
+                  <span
+                    aria-hidden
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D2E823] text-lg font-bold text-[#1E2330]"
                   >
-                    {outlet.name} · @{outlet.outletUsername}
-                  </Link>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {outlet.area}
-                    {outlet.landmark ? ` · ${outlet.landmark}` : ""} · {outlet.liveDishCount}{" "}
-                    franchise dish
-                    {outlet.liveDishCount === 1 ? "" : "es"} live ·{" "}
-                    {franchiseOutletStatusLabel(status)}
+                    {outlet.name.trim()[0]?.toUpperCase() ?? "O"}
                   </span>
-                </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-semibold">{outlet.name}</span>
+                      {status === "live" ? (
+                        <Badge className="shrink-0 bg-[#3E7C1F] text-white hover:bg-[#3E7C1F]">
+                          Live
+                        </Badge>
+                      ) : null}
+                    </span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      izzytag.shop/{outlet.outletUsername} · {outlet.liveDishCount} dish
+                      {outlet.liveDishCount === 1 ? "" : "es"}
+                      {status === "live" ? "" : ` · ${franchiseOutletStatusLabel(status)}`}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+                </Link>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -521,7 +549,8 @@ function OutletSection({
           })}
         </ul>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Add outlet">
+      <div ref={sectionRef} className="scroll-mt-4 rounded-2xl border bg-card p-5">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Add outlet">
         <Button
           type="button"
           variant={mode === "create" ? "default" : "outline"}
@@ -658,6 +687,7 @@ function OutletSection({
               : "Link outlet"}
         </Button>
       </form>
+      </div>
     </section>
   );
 }

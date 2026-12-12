@@ -65,6 +65,9 @@ export function FranchiseBulkMenuPopup({
             price: item.price,
             imageUrls: item.imageUrls,
             category: item.category,
+            optionLabel: item.optionLabel,
+            options: item.options,
+            optionPrices: item.optionPrices,
           })),
         },
       });
@@ -93,9 +96,9 @@ export function FranchiseBulkMenuPopup({
       description: item.description,
       image: item.imageUrls[0] ?? "",
       imageUrls: item.imageUrls,
-      optionLabel: null,
-      options: [],
-      optionPrices: [],
+      optionLabel: item.options.length > 0 ? item.optionLabel || null : null,
+      options: item.options,
+      optionPrices: item.optionPrices,
     }));
     onDishesAdded(dishes);
     if (added.degraded) {

@@ -110,7 +110,7 @@ describe("BulkProductSlides navigation", () => {
     expect(screen.getByText("Product 2 of 2")).toBeInTheDocument();
   });
 
-  it("AI draft card: category selector shows the AI category and saves a change", () => {
+  it("AI draft card: category chips show the AI category, option editor present, change saves", () => {
     const updateGroup = vi.fn();
     const group = {
       ...newGroup(["p1"]),
@@ -119,24 +119,31 @@ describe("BulkProductSlides navigation", () => {
       ai: { title: "Butter Chicken", description: "", category: "Main Course" },
     };
     render(<SlidesHarness groups={[group]} categories={MENU_CATEGORIES} updateGroup={updateGroup} />);
-    const select = screen.getByLabelText("Category") as HTMLSelectElement;
-    expect(select.value).toBe("Main Course");
-    expect(screen.getByRole("option", { name: "Starters" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Desserts" })).toBeInTheDocument();
+    // Same category chips as the Add Dish pop-up; the AI category
+    // starts selected, and the option editor is available.
+    expect(screen.getByRole("button", { name: "Main Course" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Starters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Desserts" })).toBeInTheDocument();
     // Shop categories are not offered to a menu shop.
-    expect(screen.queryByRole("option", { name: "Clothes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clothes" })).toBeNull();
+    expect(screen.getByLabelText("Option name")).toBeInTheDocument();
 
-    fireEvent.change(select, { target: { value: "Starters" } });
+    fireEvent.click(screen.getByRole("button", { name: "Starters" }));
     expect(updateGroup).toHaveBeenCalledWith(group.id, { category: "Starters" });
   });
 
-  it("shop draft card: category selector offers product categories + own-category text", () => {
+  it("shop draft card: category chips offer product categories + own-category text", () => {
     const group = { ...newGroup(["p1"]), title: "Cake", category: "Food & bakery" };
     render(<SlidesHarness groups={[group]} />);
-    const select = screen.getByLabelText("Category") as HTMLSelectElement;
-    expect(select.value).toBe("Food & bakery");
-    expect(screen.getByRole("option", { name: "Clothes" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Or type your own category")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Food & bakery" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Clothes" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Add your own category")).toBeInTheDocument();
   });
 });
 

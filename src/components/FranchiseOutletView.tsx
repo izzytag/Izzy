@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Eye, Pencil, Plus, QrCode, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Eye, Pencil, Plus, QrCode, Trash2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   deleteFranchiseOutletDish,
+  franchiseOutletMenuState,
   saveFranchiseOutletDish,
+  setFranchiseOutletMenu,
   type FranchiseOutletDetailData,
   type FranchiseOutletDishView,
 } from "@/lib/franchise.functions";
@@ -128,6 +130,8 @@ export function FranchiseOutletView({
         heading={`Menu at ${outlet.name} — as customers see it`}
       />
 
+      <MasterDishesPicker outlet={outlet} onChanged={onChanged} />
+
       <OutletDishesSection outlet={outlet} onChanged={onChanged} />
 
       {outlet.dishes.length > 0 ? (
@@ -160,6 +164,180 @@ export function FranchiseOutletView({
         </section>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Pick this outlet's dishes from the master menu. Dishes are
+ * uploaded once in the master menu; here the owner adds the
+ * ones this outlet serves, removes the ones it does not, and
+ * puts them in order with up/down. An outlet does not have to
+ * take every dish. Every change saves straight away through
+ * the same server function onboarding uses, so a later master
+ * republish keeps this outlet's picks and order.
+ */
+function MasterDishesPicker({
+  outlet,
+  onChanged,
+}: {
+  outlet: FranchiseOutletDetail;
+  onChanged: () => void;
+}) {
+  const dishById = new Map(outlet.dishes.map((d) => [d.id, d]));
+  const { data: state, isPending } = useQuery({
+    queryKey: ["franchise-outlet-menu-state", outlet.franchiseId, outlet.outletUserId],
+    queryFn: () =>
+      franchiseOutletMenuState({
+        data: { franchiseId: outlet.franchiseId, outletUserId: outlet.outletUserId },
+      }),
+  });
+  const [items, setItems] = useState<{ dishId: string; hidden: boolean }[] | null>(null);
+
+  useEffect(() => {
+    if (items !== null || isPending) return;
+    const loaded =
+      state?.available && state.items
+        ? state.items.filter((it) => dishById.has(it.dishId))
+        : outlet.dishes.map((d) => ({ dishId: d.id, hidden: false }));
+    // Master dishes added after this outlet was set up join at
+    // the end, shown — the owner can remove them here.
+    const known = new Set(loaded.map((it) => it.dishId));
+    setItems([
+      ...loaded,
+      ...outlet.dishes
+        .filter((d) => !known.has(d.id))
+        .map((d) => ({ dishId: d.id, hidden: false })),
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, isPending]);
+
+  const save = useMutation({
+    mutationFn: (next: { dishId: string; hidden: boolean }[]) =>
+      setFranchiseOutletMenu({
+        data: { franchiseId: outlet.franchiseId, outletUserId: outlet.outletUserId, items: next },
+      }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        onChanged();
+      } else if ("error" in result) {
+        toast.error(result.error);
+      }
+    },
+    onError: () => toast.error("Could not save this outlet's dishes. Please try again."),
+  });
+
+  function apply(next: { dishId: string; hidden: boolean }[]) {
+    setItems(next);
+    save.mutate(next);
+  }
+
+  if (outlet.dishes.length === 0) {
+    return (
+      <section className="rounded-2xl border bg-card p-5">
+        <h2 className="font-bold">Dishes at this outlet</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          No dishes in the master menu yet. Upload dishes in the master menu first, then add them
+          to this outlet here.
+        </p>
+      </section>
+    );
+  }
+
+  const rows = items ?? outlet.dishes.map((d) => ({ dishId: d.id, hidden: false }));
+  const serving = rows.filter((it) => !it.hidden).length;
+
+  return (
+    <section className="rounded-2xl border bg-card p-5">
+      <h2 className="font-bold">Dishes at this outlet</h2>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+        Pick from the master menu — {outlet.name} serves {serving} of {rows.length} dishes. Add
+        only what this outlet serves, in the order customers should see. Name, description,
+        category, price and options come from the master menu — nothing to re-enter here. Changes
+        save straight away.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {rows.map((item, index) => {
+          const dish = dishById.get(item.dishId);
+          if (!dish) return null;
+          return (
+            <li
+              key={item.dishId}
+              className={`flex items-center gap-2 rounded-xl border p-2 pl-3 ${
+                item.hidden ? "opacity-60" : ""
+              }`}
+            >
+              {dish.image ? (
+                <img
+                  src={dish.image}
+                  alt=""
+                  className="h-11 w-11 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D2E823] font-bold text-[#1E2330]"
+                >
+                  {dish.name.trim()[0]?.toUpperCase() ?? "D"}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{dish.name}</span>
+                <span className="block truncate text-sm text-muted-foreground">
+                  {dish.category}
+                  {dish.price ? ` · ${dish.price}` : ""}
+                  {item.hidden ? " · not served here" : ""}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Move ${dish.name} up`}
+                disabled={index === 0 || save.isPending}
+                onClick={() => {
+                  const next = [...rows];
+                  [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                  apply(next);
+                }}
+                className="min-h-[44px] min-w-[44px] shrink-0"
+              >
+                <ArrowUp className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Move ${dish.name} down`}
+                disabled={index === rows.length - 1 || save.isPending}
+                onClick={() => {
+                  const next = [...rows];
+                  [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                  apply(next);
+                }}
+                className="min-h-[44px] min-w-[44px] shrink-0"
+              >
+                <ArrowDown className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant={item.hidden ? "default" : "outline"}
+                disabled={save.isPending}
+                onClick={() =>
+                  apply(
+                    rows.map((it) =>
+                      it.dishId === item.dishId ? { ...it, hidden: !it.hidden } : it,
+                    ),
+                  )
+                }
+                className="min-h-[44px] shrink-0 rounded-full px-4"
+              >
+                {item.hidden ? "Add" : "Remove"}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

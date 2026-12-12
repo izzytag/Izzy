@@ -49,7 +49,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { CatalogueDetails } from "@/components/CatalogueEditor";
 
 /** One reviewed group handed to a custom publish target. */
 export type BulkPublishItem = {
@@ -58,6 +58,11 @@ export type BulkPublishItem = {
   description: string;
   category: string;
   imageUrls: string[];
+  /** One option with choices + per-choice prices, as edited in
+   *  the draft — same fields as the single Add Dish pop-up. */
+  optionLabel: string;
+  options: string[];
+  optionPrices: string[];
 };
 
 export type BulkCatalogueProps = {
@@ -452,7 +457,7 @@ export function useBulkCatalogue({
     if (readyNow.length === 0) {
       const firstProblem = groups.map(validateGroup).find(Boolean);
       return void toast.error(
-        firstProblem ?? "Add a photo, a name and a price for each product first.",
+        firstProblem ?? "Add a photo and a name for each product first.",
       );
     }
     const { toPublish, heldBack } = onPublishGroups
@@ -474,6 +479,9 @@ export function useBulkCatalogue({
           description: group.description.trim(),
           category: group.category.trim(),
           imageUrls: groupPhotoUrls(group, photos),
+          optionLabel: group.optionLabel,
+          options: group.options,
+          optionPrices: group.optionPrices,
         }));
         const result = await onPublishGroups(items);
         if (result.error) toast.error(result.error);
@@ -519,7 +527,7 @@ export function useBulkCatalogue({
     const parts: string[] = [];
     if (notReady > 0)
       parts.push(
-        `${notReady} ${notReady === 1 ? `${itemNoun} still needs` : `${itemNoun}s still need`} a name and price and ${notReady === 1 ? "stays" : "stay"} as drafts.`,
+        `${notReady} ${notReady === 1 ? `${itemNoun} still needs` : `${itemNoun}s still need`} a name and ${notReady === 1 ? "stays" : "stay"} as drafts.`,
       );
     if (heldBack.length > 0)
       parts.push(
@@ -677,60 +685,39 @@ function BulkProductCard({
           maxLength={80}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor={`bulk-price-${group.id}`}>Price</Label>
-          <Input
-            id={`bulk-price-${group.id}`}
-            value={group.price}
-            onChange={(e) => updateGroup(group.id, { price: e.target.value })}
-            placeholder="Price, e.g. ₹499"
-            maxLength={30}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={`bulk-category-${group.id}`}>Category</Label>
-          <select
-            id={`bulk-category-${group.id}`}
-            value={group.category}
-            onChange={(e) => updateGroup(group.id, { category: e.target.value })}
-            className="flex h-12 w-full rounded-lg border border-input bg-card px-4 py-2 text-base transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm"
-          >
-            <option value="">No category</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-            {group.category && !categories.includes(group.category) && (
-              <option value={group.category}>{group.category}</option>
-            )}
-          </select>
-          <Input
-            aria-label="Or type your own category"
-            value={categories.includes(group.category) ? "" : group.category}
-            onChange={(e) => updateGroup(group.id, { category: e.target.value.slice(0, 60) })}
-            placeholder={
-              categories === MENU_CATEGORIES
-                ? "Or type your own, e.g. Soups"
-                : "Or type your own, e.g. Jeans"
-            }
-            maxLength={60}
-            className="min-h-[44px]"
-          />
-        </div>
-      </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`bulk-desc-${group.id}`}>Description</Label>
-        <Textarea
-          id={`bulk-desc-${group.id}`}
-          value={group.description}
-          onChange={(e) => updateGroup(group.id, { description: e.target.value })}
-          placeholder="Full details: sizes, materials, delivery, or what this includes"
-          maxLength={4000}
-          rows={3}
+        <Label htmlFor={`bulk-price-${group.id}`}>Price</Label>
+        <Input
+          id={`bulk-price-${group.id}`}
+          value={group.price}
+          onChange={(e) => updateGroup(group.id, { price: e.target.value })}
+          placeholder="Price, e.g. ₹499"
+          maxLength={30}
         />
+        {!group.price.trim() && (
+          <p className="text-sm text-muted-foreground">
+            Price is optional — {itemNoun}s without a price get fewer orders.
+          </p>
+        )}
       </div>
+      {/* The exact same details editor as the single Add Dish /
+          Add Product pop-up: category chips + custom category,
+          one option with choices and per-choice prices, and the
+          long description. An AI draft edits like any dish. */}
+      <CatalogueDetails
+        categories={categories}
+        category={group.category}
+        onCategory={(v) => updateGroup(group.id, { category: v })}
+        optionLabel={group.optionLabel}
+        onOptionLabel={(v) => updateGroup(group.id, { optionLabel: v })}
+        options={group.options}
+        onOptions={(v) => updateGroup(group.id, { options: v })}
+        optionPrices={group.optionPrices}
+        onOptionPrices={(v) => updateGroup(group.id, { optionPrices: v })}
+        basePrice={group.price}
+        description={group.description}
+        onDescription={(v) => updateGroup(group.id, { description: v })}
+      />
       {error && <p className="text-sm text-muted-foreground">{error}</p>}
       <Button
         size="sm"

@@ -20,6 +20,7 @@ import {
   QrCode,
   Settings,
   Store,
+  UtensilsCrossed,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
@@ -114,13 +115,23 @@ function DashboardLayout() {
   });
   const isFranchiseOwner =
     franchiseQuery.data?.available === true && !!franchiseQuery.data.franchise;
-  const navMain = NAV_MAIN.map((n) =>
-    n.to === "/dashboard/products"
-      ? { ...n, label: isFranchiseOwner ? "Master menu" : words.items }
-      : n.to === "/dashboard/store"
-        ? { ...n, label: words.myPlace }
-        : n,
-  );
+  // Franchise owners get their own four tabs: the franchise
+  // home (profile, outlets, create outlet), the master menu
+  // where dishes are uploaded, QR, and Plan.
+  const navMain = isFranchiseOwner
+    ? [
+        { to: "/dashboard/franchise", label: "Home", icon: House, exact: false },
+        { to: "/dashboard/products", label: "Menu items", icon: UtensilsCrossed, exact: false },
+        { to: "/dashboard/qr", label: "QR", icon: QrCode, exact: false },
+        { to: "/dashboard/upgrade", label: "Plan", icon: CreditCard, exact: false },
+      ]
+    : NAV_MAIN.map((n) =>
+        n.to === "/dashboard/products"
+          ? { ...n, label: words.items }
+          : n.to === "/dashboard/store"
+            ? { ...n, label: words.myPlace }
+            : n,
+      );
 
   return (
     <div className="min-h-dvh touch-manipulation bg-background lg:flex">
