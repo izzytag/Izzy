@@ -82,7 +82,7 @@ export const GUIDES = [
     label: "Growth",
     title: "How a Digital Menu Helps Your Restaurant Grow",
     summary:
-      "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Five ways Izzy grows a small business — free to start.",
+      "One link for your menu card or shop — saved orders at the counter for restaurants, WhatsApp orders for shops, setup in minutes with Izzy AI. Five ways Izzy grows a small business — free to start.",
   },
   {
     to: "/guides/how-to-sell-online-in-india" as const,
