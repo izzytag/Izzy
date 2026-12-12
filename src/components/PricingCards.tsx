@@ -13,7 +13,7 @@ export function PricingCards({ freeCta, proCta, region, headingLevel = "h3" }: {
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="rounded-xl border bg-card p-6 sm:p-8">
         <Heading className="text-xl font-bold">Free</Heading>
-        <p className="mt-2 font-display text-4xl font-bold">$0</p>
+        <p className="mt-2 font-display text-4xl font-bold">{region === "IN" ? "₹0" : "$0"}</p>
         <p className="text-base text-muted-foreground">forever</p>
         <ul className="my-6 space-y-3 text-base">{FREE.map((f) => <li key={f} className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary" />{f}</li>)}</ul>
         {freeCta}

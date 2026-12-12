@@ -39,6 +39,10 @@ import { Route as DemoFranchiseRouteImport } from './routes/demo.franchise'
 import { Route as DemoGlowLabRouteImport } from './routes/demo.glow-lab'
 import { Route as DemoSpiceRouteRouteImport } from './routes/demo.spice-route'
 import { Route as DemoThreadStudioRouteImport } from './routes/demo.thread-studio'
+import { Route as DesignIndexRouteImport } from './routes/design.index'
+import { Route as DesignCustomerRouteImport } from './routes/design.customer'
+import { Route as DesignDashboardRouteImport } from './routes/design.dashboard'
+import { Route as DesignOnboardingRouteImport } from './routes/design.onboarding'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
 import { Route as GuidesCreateRestaurantMenuOnlineRouteImport } from './routes/guides.create-restaurant-menu-online'
 import { Route as GuidesDigitalMenuForCafesRouteImport } from './routes/guides.digital-menu-for-cafes'
@@ -213,6 +217,26 @@ const DemoThreadStudioRoute = DemoThreadStudioRouteImport.update({
   id: '/thread-studio',
   path: '/thread-studio',
   getParentRoute: () => DemoRoute,
+} as any)
+const DesignIndexRoute = DesignIndexRouteImport.update({
+  id: '/design/',
+  path: '/design/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignCustomerRoute = DesignCustomerRouteImport.update({
+  id: '/design/customer',
+  path: '/design/customer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignDashboardRoute = DesignDashboardRouteImport.update({
+  id: '/design/dashboard',
+  path: '/design/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignOnboardingRoute = DesignOnboardingRouteImport.update({
+  id: '/design/onboarding',
+  path: '/design/onboarding',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesIndexRoute = GuidesIndexRouteImport.update({
   id: '/',
@@ -389,6 +413,9 @@ export interface FileRoutesByFullPath {
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
+  '/design/customer': typeof DesignCustomerRoute
+  '/design/dashboard': typeof DesignDashboardRoute
+  '/design/onboarding': typeof DesignOnboardingRoute
   '/guides/create-restaurant-menu-online': typeof GuidesCreateRestaurantMenuOnlineRoute
   '/guides/digital-menu-for-cafes': typeof GuidesDigitalMenuForCafesRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
@@ -403,6 +430,7 @@ export interface FileRoutesByFullPath {
   '/join/$code': typeof JoinCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/design/': typeof DesignIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
@@ -441,6 +469,9 @@ export interface FileRoutesByTo {
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
+  '/design/customer': typeof DesignCustomerRoute
+  '/design/dashboard': typeof DesignDashboardRoute
+  '/design/onboarding': typeof DesignOnboardingRoute
   '/guides/create-restaurant-menu-online': typeof GuidesCreateRestaurantMenuOnlineRoute
   '/guides/digital-menu-for-cafes': typeof GuidesDigitalMenuForCafesRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
@@ -455,6 +486,7 @@ export interface FileRoutesByTo {
   '/join/$code': typeof JoinCodeRoute
   '/admin': typeof AdminIndexRoute
   '/demo': typeof DemoIndexRoute
+  '/design': typeof DesignIndexRoute
   '/guides': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
@@ -499,6 +531,9 @@ export interface FileRoutesById {
   '/demo/glow-lab': typeof DemoGlowLabRoute
   '/demo/spice-route': typeof DemoSpiceRouteRoute
   '/demo/thread-studio': typeof DemoThreadStudioRoute
+  '/design/customer': typeof DesignCustomerRoute
+  '/design/dashboard': typeof DesignDashboardRoute
+  '/design/onboarding': typeof DesignOnboardingRoute
   '/guides/create-restaurant-menu-online': typeof GuidesCreateRestaurantMenuOnlineRoute
   '/guides/digital-menu-for-cafes': typeof GuidesDigitalMenuForCafesRoute
   '/guides/free-online-catalogue-india': typeof GuidesFreeOnlineCatalogueIndiaRoute
@@ -513,6 +548,7 @@ export interface FileRoutesById {
   '/join/$code': typeof JoinCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/design/': typeof DesignIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
@@ -557,6 +593,9 @@ export interface FileRouteTypes {
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
+    | '/design/customer'
+    | '/design/dashboard'
+    | '/design/onboarding'
     | '/guides/create-restaurant-menu-online'
     | '/guides/digital-menu-for-cafes'
     | '/guides/free-online-catalogue-india'
@@ -571,6 +610,7 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/admin/'
     | '/demo/'
+    | '/design/'
     | '/guides/'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
@@ -609,6 +649,9 @@ export interface FileRouteTypes {
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
+    | '/design/customer'
+    | '/design/dashboard'
+    | '/design/onboarding'
     | '/guides/create-restaurant-menu-online'
     | '/guides/digital-menu-for-cafes'
     | '/guides/free-online-catalogue-india'
@@ -623,6 +666,7 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/admin'
     | '/demo'
+    | '/design'
     | '/guides'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
@@ -666,6 +710,9 @@ export interface FileRouteTypes {
     | '/demo/glow-lab'
     | '/demo/spice-route'
     | '/demo/thread-studio'
+    | '/design/customer'
+    | '/design/dashboard'
+    | '/design/onboarding'
     | '/guides/create-restaurant-menu-online'
     | '/guides/digital-menu-for-cafes'
     | '/guides/free-online-catalogue-india'
@@ -680,6 +727,7 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/admin/'
     | '/demo/'
+    | '/design/'
     | '/guides/'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/appearance'
@@ -709,7 +757,11 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   UsernameShopRoute: typeof UsernameShopRoute
+  DesignCustomerRoute: typeof DesignCustomerRoute
+  DesignDashboardRoute: typeof DesignDashboardRoute
+  DesignOnboardingRoute: typeof DesignOnboardingRoute
   JoinCodeRoute: typeof JoinCodeRoute
+  DesignIndexRoute: typeof DesignIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -923,6 +975,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/demo/thread-studio'
       preLoaderRoute: typeof DemoThreadStudioRouteImport
       parentRoute: typeof DemoRoute
+    }
+    '/design/': {
+      id: '/design/'
+      path: '/design'
+      fullPath: '/design/'
+      preLoaderRoute: typeof DesignIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/customer': {
+      id: '/design/customer'
+      path: '/design/customer'
+      fullPath: '/design/customer'
+      preLoaderRoute: typeof DesignCustomerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/dashboard': {
+      id: '/design/dashboard'
+      path: '/design/dashboard'
+      fullPath: '/design/dashboard'
+      preLoaderRoute: typeof DesignDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design/onboarding': {
+      id: '/design/onboarding'
+      path: '/design/onboarding'
+      fullPath: '/design/onboarding'
+      preLoaderRoute: typeof DesignOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/guides/': {
       id: '/guides/'
@@ -1249,7 +1329,11 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   UsernameShopRoute: UsernameShopRoute,
+  DesignCustomerRoute: DesignCustomerRoute,
+  DesignDashboardRoute: DesignDashboardRoute,
+  DesignOnboardingRoute: DesignOnboardingRoute,
   JoinCodeRoute: JoinCodeRoute,
+  DesignIndexRoute: DesignIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

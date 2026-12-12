@@ -131,7 +131,7 @@ function PartnersPage() {
             ))}
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Every referral is reviewed before commission starts: the customer must be on a paid Pro plan with a live
+            Partner is a referral programme, not a franchise: there is no joining fee, no downline and no inventory. Every referral is reviewed before commission starts: the customer must be on a paid Pro plan with a live
             shop or menu. This keeps the programme fair for genuine partners.
           </p>
         </section>
@@ -145,7 +145,10 @@ function PartnersPage() {
               Partners apply from inside their Izzy dashboard, so your personal link, customers, earnings and payouts
               stay in one place. Create your free account first — it takes a minute.
             </p>
-            <PartnerCta className="mt-6 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-8 text-base font-semibold text-primary-foreground sm:w-auto" />
+            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <PartnerCta className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-primary px-8 text-base font-semibold text-primary-foreground" />
+              <Link to="/design/dashboard" className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-border bg-white px-8 text-base font-semibold">Preview partner dashboard</Link>
+            </div>
             <p className="mt-4 text-sm text-muted-foreground">
               Already signed in?{" "}
               <Link to="/dashboard/partner" className="font-semibold text-primary underline underline-offset-2">

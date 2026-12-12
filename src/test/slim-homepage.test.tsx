@@ -69,11 +69,12 @@ describe("slimmed homepage", () => {
     expect(screen.queryByText("You take it from there")).toBeNull();
   });
 
-  it("renders the Two ways to use Izzy section with Shop and Menu Card", async () => {
+  it("renders the Three ways to use Izzy section with Menu, Multiple and Shop", async () => {
     await renderPage("/", Landing);
 
-    expect(screen.getByText("Two ways to use Izzy")).toBeInTheDocument();
-    expect(screen.getByText("Choose the page that fits your business.")).toBeInTheDocument();
+    expect(screen.getByText("Three ways to use Izzy")).toBeInTheDocument();
+    expect(screen.getByText("One restaurant, many outlets, or a shop. Choose the page that fits your business.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Multiple Restaurants" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Shop" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Menu Card" })).toBeInTheDocument();
   });

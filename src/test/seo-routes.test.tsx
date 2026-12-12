@@ -117,7 +117,7 @@ describe("public route head tags", () => {
     const parsed = JSON.parse(faqScript!.children!) as {
       mainEntity: { name: string; acceptedAnswer: { text: string } }[];
     };
-    expect(parsed.mainEntity).toHaveLength(9);
+    expect(parsed.mainEntity).toHaveLength(10);
     expect(parsed.mainEntity.map((q) => q.name)).toContain("What is Izzy?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Does Izzy process payments?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Is Izzy really free?");
@@ -138,7 +138,7 @@ describe("public route head tags", () => {
       mainEntity: { name: string }[];
     };
     expect(parsed["@type"]).toBe("FAQPage");
-    expect(parsed.mainEntity).toHaveLength(7);
+    expect(parsed.mainEntity).toHaveLength(8);
     expect(parsed.mainEntity.map((q) => q.name)).toContain("How does billing work?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("How do I cancel?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Does Pro cost the same for a Menu Card?");

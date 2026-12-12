@@ -72,7 +72,11 @@ const BILLING_FAQ = [
   },
   {
     q: "Does Pro cost the same for a Menu Card?",
-    a: "Yes. One Pro plan covers both page types. Switch between Shop and Menu Card anytime — your plan, link and items carry over.",
+    a: "Yes. One Pro plan covers a single restaurant or a shop. Choose Menu or Shop when you sign up; to use the other type, create a new account.",
+  },
+  {
+    q: "How does franchise pricing work?",
+    a: "Multiple restaurants pay ₹99/month per outlet on one combined bill — five outlets are ₹495/month. The master menu, outlet pages and per-outlet QR codes are included. Add an outlet anytime from the franchise home page; it joins the next combined bill.",
   },
 ];
 
@@ -89,8 +93,19 @@ export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {
       <main className="mx-auto max-w-3xl px-5 py-10">
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
-        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online menu or online store — up to 5 items, no card needed. One plan covers both: your page is a Menu Card or a Shop, the price is the same.</p>
+        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online menu or online store — up to 5 items, no card needed. Single restaurants and shops use the plans below; multiple restaurants pay ₹99/month per outlet on one combined bill.</p>
         <div className="mt-10"><PricingCards region={region} headingLevel="h2" freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
+        <section className="mt-14 rounded-3xl bg-[#1E2330] p-6 text-white sm:p-8" aria-labelledby="franchise-pricing-heading">
+          <p className="text-sm font-black uppercase tracking-wide text-[#D2E823]">Multiple restaurants</p>
+          <h2 id="franchise-pricing-heading" className="mt-2 text-3xl font-extrabold">One master menu. ₹99 per outlet.</h2>
+          <p className="mt-3 leading-relaxed text-white/75">Build the menu once, link dishes to each outlet, and give every outlet its own page and QR code. Five outlets are ₹495/month on one combined bill — no separate payment per outlet.</p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {[["2 outlets","₹198/month"],["5 outlets","₹495/month"],["10 outlets","₹990/month"]].map(([a,b]) => (
+              <div key={a} className="rounded-3xl bg-white/10 p-4"><p className="text-sm font-bold text-white/65">{a}</p><p className="mt-1 text-xl font-extrabold">{b}</p></div>
+            ))}
+          </div>
+          <Link to="/design/onboarding" className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-full bg-[#D2E823] px-7 font-bold text-[#1E2330]">See franchise onboarding</Link>
+        </section>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>
           <Accordion type="single" collapsible className="mt-6">

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  ClipboardList, LayoutGrid, Link2, MessageCircle,
+  Building2, ClipboardList, LayoutGrid, Link2, MessageCircle,
   PackagePlus, Palette, Store, UtensilsCrossed,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -120,7 +120,7 @@ function PhoneMockup({ data, theme, height }: { data: PublicData; theme: ThemeId
 
 const STEPS = [
   { n: "01", icon: Store, t: "Create your page", d: "Sign up free and choose: a Menu Card or a Shop. Your link is izzytag.shop/yourname." },
-  { n: "02", icon: PackagePlus, t: "Add your dishes", d: "Upload photos — AI names and describes them — or add items by hand with prices. Changes go live instantly." },
+  { n: "02", icon: PackagePlus, t: "Add dishes or products", d: "Upload photos — AI names and describes them — or add items by hand with prices. Changes go live instantly." },
   { n: "03", icon: Link2, t: "Share one link", d: "Print the QR code for your tables, or put the link in your Instagram bio. Menu customers save their order and show it at the counter; shop customers order on WhatsApp." },
 ];
 
@@ -141,7 +141,8 @@ const FAQS = [
   { q: "Can I edit my items later?", a: "Anytime. From your dashboard you can change prices, photos and descriptions, hide an item, or prepare new items as drafts and switch them on when you're ready. Changes appear on your page straight away." },
   { q: "How do I make a QR code menu for my restaurant?", a: "Create your free Izzy page, choose Menu Card, add your dishes with photos and prices, then print the QR code from your dashboard and place it on every table. Customers scan and see your full menu — no app needed." },
   { q: "How much does a digital menu cost?", a: "Izzy is free to start with up to 5 dishes. Pro is ₹99/month in India ($1 elsewhere) for unlimited dishes, all themes and no branding. There is no commission and no per-scan charge." },
-  { q: "Is Izzy really free?", a: "Yes. The Free plan is a free online store — or menu card — with up to 5 items. $0, no card needed, and no commission on your orders. When you grow, Pro (₹99/month in India, $1/month elsewhere) removes the item limit and adds all themes, custom colours and 30-day analytics." },
+  { q: "I run multiple outlets. How does Izzy work?", a: "Create one franchise account, add each outlet under your brand, and build one master menu. Every outlet links the dishes it serves and keeps its own page and QR code. Pricing is ₹99/month per outlet with one combined bill." },
+  { q: "Is Izzy really free?", a: "Yes. The Free plan is a free online store — or menu card — with up to 5 items. ₹0 in India ($0 elsewhere), no card needed, and no commission on your orders. When you grow, Pro (₹99/month in India, $1/month elsewhere) removes the item limit and adds all themes, custom colours and 30-day analytics." },
 ];
 
 export function Landing() {
@@ -176,7 +177,7 @@ export function Landing() {
                 {signedIn ? <Link to="/dashboard">Go to my dashboard</Link> : <Link to="/auth">Create your free menu</Link>}
               </Button>
               <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] border-[#1E2330] bg-transparent text-base text-[#1E2330] hover:bg-white/50 hover:text-[#1E2330]">
-                <a href="#examples">See examples</a>
+                <Link to="/design">See full product design</Link>
               </Button>
             </div>
             <p className="anim-hero-5 mt-4 text-base text-[#1E2330]/70">Free to start · No card needed · Set up in minutes</p>
@@ -191,10 +192,10 @@ export function Landing() {
       <Section className="bg-card py-20 sm:py-28">
         <Reveal>
           <SectionHeading
-            title="Two ways to use Izzy"
-            sub="Choose the page that fits your business."
+            title="Three ways to use Izzy"
+            sub="One restaurant, many outlets, or a shop. Choose the page that fits your business."
           />
-          <div className="mt-12 grid gap-5 sm:grid-cols-2">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             <Reveal className="h-full">
               <div className="h-full rounded-xl border border-border bg-background p-7">
                 <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-soft text-primary">
@@ -213,9 +214,19 @@ export function Landing() {
                 <p className="mt-2 leading-relaxed text-muted-foreground">For home bakers, handmade sellers, boutiques and local stores. Show your products with photos and prices. Customers add items to a cart and order on WhatsApp. You talk to them directly and keep every rupee — Izzy takes no commission.</p>
               </div>
             </Reveal>
+            <Reveal delay={180} className="h-full">
+              <div className="h-full rounded-xl border-2 border-primary bg-background p-7">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <Building2 className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 text-xl font-semibold">Multiple Restaurants</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">For brands with more than one outlet. Build one master menu, link dishes to each outlet, and give every outlet its own page and QR code. ₹99/month per outlet, one combined bill.</p>
+                <Link to="/design/onboarding" className="mt-4 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2">See franchise onboarding</Link>
+              </div>
+            </Reveal>
           </div>
           <p className="mx-auto mt-10 max-w-2xl text-center text-lg leading-relaxed text-muted-foreground">
-            Both run on one link — izzytag.shop/yourname — and both are free to start. Choose your type when you sign up — shop or menu card.
+            Every path runs on one link — izzytag.shop/yourname — and starts free. Choose Menu or Shop when you sign up; restaurants then choose Single or Multiple.
           </p>
         </Reveal>
       </Section>
@@ -223,7 +234,7 @@ export function Landing() {
       {/* ---------- How it works ---------- */}
       <Section id="how-it-works" className="py-20 sm:py-28">
         <Reveal>
-          <SectionHeading title="Create your digital menu in three steps." />
+          <SectionHeading title="Create your menu or shop in three steps." />
           <div className="mt-12 grid gap-5 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <Reveal key={s.n} delay={i * 90} className="h-full">
@@ -333,7 +344,7 @@ export function Landing() {
       <Section id="pricing" className="py-20 sm:py-28">
         <Reveal>
           <div className="mx-auto max-w-3xl">
-            <SectionHeading title="Simple, honest pricing." sub="Start free. Upgrade when you grow — cancel anytime. The same plans cover Menu Cards and Shops." />
+            <SectionHeading title="Simple, honest pricing." sub="Start free. Upgrade when you grow — cancel anytime. Single restaurants and shops pay ₹99/month for Pro; franchises pay ₹99/month per outlet on one combined bill." />
             <div className="mt-10">
               <PricingCards
                 region={region}
