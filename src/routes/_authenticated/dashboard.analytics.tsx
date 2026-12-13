@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { accountQuery, linksQuery } from "@/lib/account";
 import { statsQuery } from "@/lib/stats";
+import { dailyViewCounts } from "@/lib/analytics-daily";
 import { sourceLabel } from "@/lib/source";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
@@ -45,14 +46,9 @@ function AnalyticsPage() {
   const productViews = stats.productViews.filter(inWindow);
   const whatsappClicks = stats.whatsappClicks.filter(inWindow);
 
-  const daily = Array.from({ length: days }, (_, i) => {
-    const d = new Date(Date.now() - (days - 1 - i) * 864e5);
-    const key = d.toISOString().slice(0, 10);
-    return {
-      day: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
-      views: views.filter((x) => x.created_at.slice(0, 10) === key).length,
-    };
-  });
+  // Bars are local calendar days: an after-midnight visit belongs to
+  // that day's bar, not to the UTC date inside its stored timestamp.
+  const daily = dailyViewCounts(views, days);
   const maxDaily = Math.max(1, ...daily.map((d) => d.views));
 
   // Traffic sources: only visits whose stored source label we know.
@@ -94,8 +90,8 @@ function AnalyticsPage() {
         <h1 className="text-2xl font-bold">Analytics</h1>
         <div className="flex rounded-full bg-muted p-1 text-sm">
           {[7, 30].map((r) => (
-            <button key={r} onClick={() => setRange(r as 7 | 30)} disabled={r === 30 && !acc.isPro}
-              className={`rounded-full px-3 py-1.5 font-medium ${days === r ? "bg-card shadow-sm" : "text-muted-foreground"} disabled:opacity-50`}>
+            <button key={r} onClick={() => setRange(r as 7 | 30)} disabled={r === 30 && !acc.isPro} aria-pressed={days === r}
+              className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 font-medium ${days === r ? "bg-card shadow-sm" : "text-muted-foreground"} disabled:opacity-50`}>
               {r} days{r === 30 && !acc.isPro ? " 🔒" : ""}
             </button>
           ))}
@@ -156,7 +152,7 @@ function AnalyticsPage() {
                 </div>
                 <div className="mt-2 flex gap-1 border-t pt-2">
                   {daily.map((d, i) => (
-                    <p key={i} className="min-w-0 flex-1 truncate text-center text-[11px] text-muted-foreground">
+                    <p key={i} className="min-w-0 flex-1 break-words text-center text-[11px] leading-tight text-muted-foreground">
                       {days === 7 || i % 5 === 0 || i === days - 1 ? d.day : ""}
                     </p>
                   ))}
@@ -206,7 +202,7 @@ function AnalyticsPage() {
             <h2 className="text-lg font-bold">{words.items} with no engagement yet</h2>
             {liveItems.length === 0 ? (
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                You have no live {words.itemsLower} right now. <Link to="/dashboard/products" className="font-semibold text-primary underline">Add or publish a {words.item}</Link> and it will show up here.
+                You have no live {words.itemsLower} right now. <Link to="/dashboard/products" className="inline-flex min-h-[44px] items-center font-semibold text-primary underline">Add or publish a {words.item}</Link> and it will show up here.
               </p>
             ) : quietItems.length === 0 ? (
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -336,8 +332,8 @@ function RankedList({ rows, empty }: { rows: { id: string; title: string; n: num
       {rows.map((r) => (
         <li key={r.id}>
           <div className="flex justify-between gap-3 text-sm">
-            <span className="truncate font-medium">{r.title}</span>
-            <span className="font-semibold">{r.n}</span>
+            <span className="min-w-0 line-clamp-2 break-words font-medium leading-tight">{r.title}</span>
+            <span className="shrink-0 font-semibold">{r.n}</span>
           </div>
           <div className="mt-1 h-2 rounded-full bg-muted">
             <div className="h-2 rounded-full bg-primary" style={{ width: `${(r.n / max) * 100}%` }} />

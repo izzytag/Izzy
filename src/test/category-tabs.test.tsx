@@ -55,8 +55,30 @@ describe("PublicProfile category tabs", () => {
     expect(screen.getByRole("button", { name: "View Chocolate cake" })).toBeTruthy();
   });
 
-  it("renders no tab row in compact dashboard previews", () => {
+  it("renders no tab row in compact decorative previews", () => {
     render(<PublicProfile data={SHOP} theme="light" showBranding={false} compact />);
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+
+  it("Preview tab (compact + categoryTabsInPreview) shows the same tabs and filters", () => {
+    render(
+      <PublicProfile data={SHOP} theme="light" showBranding={false} compact categoryTabsInPreview />,
+    );
+    expect(screen.getByRole("tab", { name: "All" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Breads" }));
+    expect(screen.getByText("Sourdough loaf")).toBeTruthy();
+    expect(screen.queryByText("Chocolate cake")).toBeNull();
+  });
+
+  it("Profile switch OFF hides tabs on live page and Preview, all items show", () => {
+    const off: PublicData = { ...SHOP, socials: { show_category_tabs: "0" } };
+    const { rerender } = render(<PublicProfile data={off} theme="light" showBranding={false} />);
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getByRole("button", { name: "View Chocolate cake" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "View Sourdough loaf" })).toBeTruthy();
+    rerender(
+      <PublicProfile data={off} theme="light" showBranding={false} compact categoryTabsInPreview />,
+    );
     expect(screen.queryByRole("tab")).toBeNull();
   });
 });

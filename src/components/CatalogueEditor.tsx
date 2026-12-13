@@ -27,6 +27,16 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
   onUploadingChange?: ((uploading: boolean) => void) | undefined;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  // Latest photo list, kept in step with the prop and with every
+  // change made here. An upload finishing seconds later appends to
+  // this list, so a photo removed while the upload was in flight
+  // stays removed instead of returning from a stale snapshot.
+  const imagesRef = useRef(images);
+  const lastImagesProp = useRef(images);
+  if (lastImagesProp.current !== images) {
+    lastImagesProp.current = images;
+    imagesRef.current = images;
+  }
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
@@ -42,11 +52,10 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
     if (limitError) return void toast.error(limitError);
     setUploadingState(true);
     setProgress({ done: 0, total: picked.length });
-    let next = [...images];
     let done = 0;
     try {
       for (const file of picked) {
-        if (next.length >= CATALOGUE_PHOTO_LIMIT) {
+        if (imagesRef.current.length >= CATALOGUE_PHOTO_LIMIT) {
           toast.error(`You can add up to ${CATALOGUE_PHOTO_LIMIT} photos per item.`);
           break;
         }
@@ -59,7 +68,14 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
           if (uploadError) throw uploadError;
           const { data, error: signError } = await bucket.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
           if (signError || !data) throw signError || new Error("Couldn't prepare the photo.");
-          next = [...next, data.signedUrl];
+          // Append to the list as it stands now — a photo removed
+          // during the upload must not come back with this one.
+          if (imagesRef.current.length >= CATALOGUE_PHOTO_LIMIT) {
+            toast.error(`You can add up to ${CATALOGUE_PHOTO_LIMIT} photos per item.`);
+            break;
+          }
+          const next = [...imagesRef.current, data.signedUrl];
+          imagesRef.current = next;
           onImages(next);
         } catch (e) {
           toast.error(e instanceof Error ? e.message : "Couldn't upload the photo. Please try again.");
@@ -75,7 +91,11 @@ export function CataloguePhotos({ userId, images, onImages, onUploadingChange }:
   }
   const currentPhoto = progress ? Math.min(progress.done + 1, progress.total) : 1;
   const removeButton = (i: number) => (
-    <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onImages(images.filter((_, index) => index !== i))}
+    <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => {
+        const next = imagesRef.current.filter((_, index) => index !== i);
+        imagesRef.current = next;
+        onImages(next);
+      }}
       className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm touch-manipulation">
       <X className="h-5 w-5" />
     </button>
@@ -219,7 +239,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
             <p className="text-sm text-muted-foreground">Set a price for each choice. Leave a price as the main price if it costs the same — buyers see the lowest price first.</p>
             {options.map((choice, i) => (
               <div key={choice} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{choice}</span>
+                <span className="min-w-0 flex-1 line-clamp-2 break-words text-sm font-semibold leading-tight">{choice}</span>
                 <Input value={prices[i] ?? ""} onChange={(e) => setPrices(options.map((_, j) => (j === i ? e.target.value : prices[j] ?? "")))}
                   placeholder={basePrice || "₹499"} aria-label={`Price for ${choice}`} maxLength={30} className="min-h-[44px] w-32 shrink-0" />
                 <button type="button" aria-label={`Remove ${choice}`} onClick={() => changeOptions(removeOptionChoice(options, choice))}

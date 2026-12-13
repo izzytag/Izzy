@@ -307,7 +307,7 @@ describe("Shop look Customize your theme (Pro)", () => {
 
   it("shows one card with Background, Button and Text pickers seeded from the preset theme", async () => {
     renderAppearance(true);
-    expect(await screen.findByText("Customize your theme")).toBeTruthy();
+    expect(await screen.findByText("Brand colours")).toBeTruthy();
     expect(screen.getByLabelText("Pick background colour")).toBeTruthy();
     expect(screen.getByLabelText("Pick button colour")).toBeTruthy();
     expect(screen.getByLabelText("Pick text colour")).toBeTruthy();
@@ -322,7 +322,7 @@ describe("Shop look Customize your theme (Pro)", () => {
     fireEvent.change(bgBox, { target: { value: "#7C3AED" } });
     const previewRoot = container.querySelector("aside .theme-light") as HTMLElement;
     expect(previewRoot.style.getPropertyValue("--page-bg") || previewRoot.getAttribute("style") || "").toContain("#7C3AED");
-    expect(screen.getByText(/Your shop uses your custom colours/)).toBeTruthy();
+    expect(screen.getByText(/Your page uses your custom colours/)).toBeTruthy();
   });
 
   it("invalid hex shows an error and blocks the save", async () => {

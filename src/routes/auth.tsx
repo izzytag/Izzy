@@ -141,8 +141,12 @@ function AuthPage() {
     setBusy(true);
     setFormError("");
     if (mode === "signup") {
-      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authReturnUrl() } });
-      if (error) { const msg = friendlyError(error.message, true); setFormError(msg); toast.error(msg); } else setSent(true);
+      // Confirm email is OFF in this project, so signUp returns a
+      // session and the onAuthStateChange effect above navigates to
+      // the dashboard. Only show "Check your email" when no session
+      // was returned — i.e. confirmation is actually required.
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authReturnUrl() } });
+      if (error) { const msg = friendlyError(error.message, true); setFormError(msg); toast.error(msg); } else if (!data.session) setSent(true);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) { const msg = friendlyError(error.message, false); setFormError(msg); toast.error(msg); }
@@ -227,7 +231,7 @@ function AuthPage() {
                     <div className="relative">
                       <Input id="recovery-new-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" className="pr-11" />
-                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                         {showRecoveryPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
@@ -237,7 +241,7 @@ function AuthPage() {
                     <div className="relative">
                       <Input id="recovery-confirm-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)} className="pr-11" />
-                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                      <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                         {showRecoveryPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
@@ -266,7 +270,7 @@ function AuthPage() {
               <button type="button" onClick={() => { setFormError(""); setMode("signin"); }} className={`min-h-[44px] flex-1 rounded-full text-base font-semibold ${mode === "signin" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Log in</button>
             </div>
             <h1 className="mt-6 text-3xl font-bold">{mode === "signup" ? "Create your page" : "Welcome back"}</h1>
-            <p className="mt-1 text-base text-muted-foreground">{mode === "signup" ? "Free forever. No card needed. Next, you'll choose: Menu Card or Shop." : "Log in to your Izzy dashboard."}</p>
+            <p className="mt-1 text-base text-muted-foreground">{mode === "signup" ? "Free to start — no card needed. Your menu or shop works free until you start a Pro bill (₹99/month in India, $1/month elsewhere). Next, you'll choose: Menu Card or Shop." : "Log in to your Izzy dashboard."}</p>
             {formError && (
               <p role="alert" className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-base font-medium leading-relaxed text-destructive">{formError}</p>
             )}
@@ -305,7 +309,7 @@ function AuthPage() {
                 </div>
                 <div className="relative">
                   <Input id="pw" type={showPassword ? "text" : "password"} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="pr-11" />
-                  <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                  <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>

@@ -55,8 +55,10 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAppearanceRouteImport } from './routes/_authenticated/dashboard.appearance'
+import { Route as AuthenticatedDashboardFranchiseRouteImport } from './routes/_authenticated/dashboard.franchise'
 import { Route as AuthenticatedDashboardMoreRouteImport } from './routes/_authenticated/dashboard.more'
 import { Route as AuthenticatedDashboardPartnerRouteImport } from './routes/_authenticated/dashboard.partner'
+import { Route as AuthenticatedDashboardPreviewRouteImport } from './routes/_authenticated/dashboard.preview'
 import { Route as AuthenticatedDashboardProductsRouteImport } from './routes/_authenticated/dashboard.products'
 import { Route as AuthenticatedDashboardQrRouteImport } from './routes/_authenticated/dashboard.qr'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
@@ -64,6 +66,7 @@ import { Route as AuthenticatedDashboardStoreRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardUpgradeRouteImport } from './routes/_authenticated/dashboard.upgrade'
 import { Route as AdminBusinessUserIdRouteImport } from './routes/admin.business.$userId'
+import { Route as AuthenticatedDashboardFranchiseOutletOutletUserIdRouteImport } from './routes/_authenticated/dashboard.franchise.outlet.$outletUserId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -307,6 +310,12 @@ const AuthenticatedDashboardAppearanceRoute =
     path: '/appearance',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardFranchiseRoute =
+  AuthenticatedDashboardFranchiseRouteImport.update({
+    id: '/franchise',
+    path: '/franchise',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardMoreRoute =
   AuthenticatedDashboardMoreRouteImport.update({
     id: '/more',
@@ -317,6 +326,12 @@ const AuthenticatedDashboardPartnerRoute =
   AuthenticatedDashboardPartnerRouteImport.update({
     id: '/partner',
     path: '/partner',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardPreviewRoute =
+  AuthenticatedDashboardPreviewRouteImport.update({
+    id: '/preview',
+    path: '/preview',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardProductsRoute =
@@ -360,6 +375,12 @@ const AdminBusinessUserIdRoute = AdminBusinessUserIdRouteImport.update({
   path: '/business/$userId',
   getParentRoute: () => AdminRoute,
 } as any)
+const AuthenticatedDashboardFranchiseOutletOutletUserIdRoute =
+  AuthenticatedDashboardFranchiseOutletOutletUserIdRouteImport.update({
+    id: '/outlet/$outletUserId',
+    path: '/outlet/$outletUserId',
+    getParentRoute: () => AuthenticatedDashboardFranchiseRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -406,8 +427,10 @@ export interface FileRoutesByFullPath {
   '/guides/': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
+  '/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
   '/dashboard/more': typeof AuthenticatedDashboardMoreRoute
   '/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
+  '/dashboard/preview': typeof AuthenticatedDashboardPreviewRoute
   '/dashboard/products': typeof AuthenticatedDashboardProductsRoute
   '/dashboard/qr': typeof AuthenticatedDashboardQrRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -416,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/upgrade': typeof AuthenticatedDashboardUpgradeRoute
   '/admin/business/$userId': typeof AdminBusinessUserIdRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/franchise/outlet/$outletUserId': typeof AuthenticatedDashboardFranchiseOutletOutletUserIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -458,8 +482,10 @@ export interface FileRoutesByTo {
   '/guides': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
+  '/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
   '/dashboard/more': typeof AuthenticatedDashboardMoreRoute
   '/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
+  '/dashboard/preview': typeof AuthenticatedDashboardPreviewRoute
   '/dashboard/products': typeof AuthenticatedDashboardProductsRoute
   '/dashboard/qr': typeof AuthenticatedDashboardQrRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -468,6 +494,7 @@ export interface FileRoutesByTo {
   '/dashboard/upgrade': typeof AuthenticatedDashboardUpgradeRoute
   '/admin/business/$userId': typeof AdminBusinessUserIdRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/franchise/outlet/$outletUserId': typeof AuthenticatedDashboardFranchiseOutletOutletUserIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -516,8 +543,10 @@ export interface FileRoutesById {
   '/guides/': typeof GuidesIndexRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
+  '/_authenticated/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
   '/_authenticated/dashboard/more': typeof AuthenticatedDashboardMoreRoute
   '/_authenticated/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
+  '/_authenticated/dashboard/preview': typeof AuthenticatedDashboardPreviewRoute
   '/_authenticated/dashboard/products': typeof AuthenticatedDashboardProductsRoute
   '/_authenticated/dashboard/qr': typeof AuthenticatedDashboardQrRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -526,6 +555,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/upgrade': typeof AuthenticatedDashboardUpgradeRoute
   '/admin/business/$userId': typeof AdminBusinessUserIdRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/franchise/outlet/$outletUserId': typeof AuthenticatedDashboardFranchiseOutletOutletUserIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -574,8 +604,10 @@ export interface FileRouteTypes {
     | '/guides/'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
+    | '/dashboard/franchise'
     | '/dashboard/more'
     | '/dashboard/partner'
+    | '/dashboard/preview'
     | '/dashboard/products'
     | '/dashboard/qr'
     | '/dashboard/settings'
@@ -584,6 +616,7 @@ export interface FileRouteTypes {
     | '/dashboard/upgrade'
     | '/admin/business/$userId'
     | '/dashboard/'
+    | '/dashboard/franchise/outlet/$outletUserId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -626,8 +659,10 @@ export interface FileRouteTypes {
     | '/guides'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
+    | '/dashboard/franchise'
     | '/dashboard/more'
     | '/dashboard/partner'
+    | '/dashboard/preview'
     | '/dashboard/products'
     | '/dashboard/qr'
     | '/dashboard/settings'
@@ -636,6 +671,7 @@ export interface FileRouteTypes {
     | '/dashboard/upgrade'
     | '/admin/business/$userId'
     | '/dashboard'
+    | '/dashboard/franchise/outlet/$outletUserId'
   id:
     | '__root__'
     | '/'
@@ -683,8 +719,10 @@ export interface FileRouteTypes {
     | '/guides/'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/appearance'
+    | '/_authenticated/dashboard/franchise'
     | '/_authenticated/dashboard/more'
     | '/_authenticated/dashboard/partner'
+    | '/_authenticated/dashboard/preview'
     | '/_authenticated/dashboard/products'
     | '/_authenticated/dashboard/qr'
     | '/_authenticated/dashboard/settings'
@@ -693,6 +731,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/upgrade'
     | '/admin/business/$userId'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/franchise/outlet/$outletUserId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1036,6 +1075,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardAppearanceRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/franchise': {
+      id: '/_authenticated/dashboard/franchise'
+      path: '/franchise'
+      fullPath: '/dashboard/franchise'
+      preLoaderRoute: typeof AuthenticatedDashboardFranchiseRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/more': {
       id: '/_authenticated/dashboard/more'
       path: '/more'
@@ -1048,6 +1094,13 @@ declare module '@tanstack/react-router' {
       path: '/partner'
       fullPath: '/dashboard/partner'
       preLoaderRoute: typeof AuthenticatedDashboardPartnerRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/preview': {
+      id: '/_authenticated/dashboard/preview'
+      path: '/preview'
+      fullPath: '/dashboard/preview'
+      preLoaderRoute: typeof AuthenticatedDashboardPreviewRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/products': {
@@ -1099,14 +1152,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBusinessUserIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_authenticated/dashboard/franchise/outlet/$outletUserId': {
+      id: '/_authenticated/dashboard/franchise/outlet/$outletUserId'
+      path: '/outlet/$outletUserId'
+      fullPath: '/dashboard/franchise/outlet/$outletUserId'
+      preLoaderRoute: typeof AuthenticatedDashboardFranchiseOutletOutletUserIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardFranchiseRoute
+    }
   }
 }
+
+interface AuthenticatedDashboardFranchiseRouteChildren {
+  AuthenticatedDashboardFranchiseOutletOutletUserIdRoute: typeof AuthenticatedDashboardFranchiseOutletOutletUserIdRoute
+}
+
+const AuthenticatedDashboardFranchiseRouteChildren: AuthenticatedDashboardFranchiseRouteChildren =
+  {
+    AuthenticatedDashboardFranchiseOutletOutletUserIdRoute:
+      AuthenticatedDashboardFranchiseOutletOutletUserIdRoute,
+  }
+
+const AuthenticatedDashboardFranchiseRouteWithChildren =
+  AuthenticatedDashboardFranchiseRoute._addFileChildren(
+    AuthenticatedDashboardFranchiseRouteChildren,
+  )
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardAppearanceRoute: typeof AuthenticatedDashboardAppearanceRoute
+  AuthenticatedDashboardFranchiseRoute: typeof AuthenticatedDashboardFranchiseRouteWithChildren
   AuthenticatedDashboardMoreRoute: typeof AuthenticatedDashboardMoreRoute
   AuthenticatedDashboardPartnerRoute: typeof AuthenticatedDashboardPartnerRoute
+  AuthenticatedDashboardPreviewRoute: typeof AuthenticatedDashboardPreviewRoute
   AuthenticatedDashboardProductsRoute: typeof AuthenticatedDashboardProductsRoute
   AuthenticatedDashboardQrRoute: typeof AuthenticatedDashboardQrRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
@@ -1121,8 +1198,11 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardAnalyticsRoute: AuthenticatedDashboardAnalyticsRoute,
     AuthenticatedDashboardAppearanceRoute:
       AuthenticatedDashboardAppearanceRoute,
+    AuthenticatedDashboardFranchiseRoute:
+      AuthenticatedDashboardFranchiseRouteWithChildren,
     AuthenticatedDashboardMoreRoute: AuthenticatedDashboardMoreRoute,
     AuthenticatedDashboardPartnerRoute: AuthenticatedDashboardPartnerRoute,
+    AuthenticatedDashboardPreviewRoute: AuthenticatedDashboardPreviewRoute,
     AuthenticatedDashboardProductsRoute: AuthenticatedDashboardProductsRoute,
     AuthenticatedDashboardQrRoute: AuthenticatedDashboardQrRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,

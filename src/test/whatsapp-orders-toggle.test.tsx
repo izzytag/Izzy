@@ -220,3 +220,26 @@ describe("BusinessDetails Accept WhatsApp orders switch", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("false");
   });
 });
+
+describe("BusinessDetails WhatsApp number trunk 0", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    eqMock.mockResolvedValue({ error: null });
+  });
+
+  it.each(["098765 43210", "+91 098765 43210"])(
+    "saves %s as 919876543210 so customer links work",
+    async (typed) => {
+      renderDetails(PROFILE);
+      fireEvent.change(screen.getByLabelText("WhatsApp number for orders"), {
+        target: { value: typed },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await vi.waitFor(() =>
+        expect(updateMock).toHaveBeenCalledWith(
+          expect.objectContaining({ whatsapp: "919876543210" }),
+        ),
+      );
+    },
+  );
+});

@@ -1,13 +1,18 @@
 import { Suspense } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { updateMock, eqMock, accountState } = vi.hoisted(() => {
-  const eqMock = vi.fn(async (): Promise<{ error: { message: string; code?: string } | null }> => ({ error: null }));
+const { updateMock, eqMock, accountState, availabilityMock } = vi.hoisted(() => {
+  const eqMock = vi.fn(async (): Promise<{ error: { message: string; code?: string } | null }> => ({
+    error: null,
+  }));
   const updateMock = vi.fn((_patch: Record<string, unknown>) => ({ eq: eqMock }));
   const accountState: { current: unknown } = { current: null };
-  return { updateMock, eqMock, accountState };
+  const availabilityMock = vi.fn(
+    async (_username: string): Promise<{ data: { id: string } | null }> => ({ data: null }),
+  );
+  return { updateMock, eqMock, accountState, availabilityMock };
 });
 
 vi.mock("sonner", () => {
@@ -19,7 +24,11 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: () => ({
       update: updateMock,
       // Username availability check: no existing profile → available.
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }),
+      select: () => ({
+        eq: (_col: string, username: string) => ({
+          maybeSingle: () => availabilityMock(username),
+        }),
+      }),
     }),
     storage: { from: () => ({ upload: vi.fn(), createSignedUrl: vi.fn() }) },
     auth: { signOut: vi.fn() },
@@ -36,8 +45,18 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    Link: ({ children, to, className }: { children?: React.ReactNode; to?: string; className?: string }) => (
-      <a href={to ?? "#"} className={className}>{children}</a>
+    Link: ({
+      children,
+      to,
+      className,
+    }: {
+      children?: React.ReactNode;
+      to?: string;
+      className?: string;
+    }) => (
+      <a href={to ?? "#"} className={className}>
+        {children}
+      </a>
     ),
     useNavigate: () => vi.fn(),
   };
@@ -84,6 +103,8 @@ async function fillBusiness(name: string) {
 describe("Type-based onboarding flow", () => {
   beforeEach(() => {
     updateMock.mockClear();
+    availabilityMock.mockClear();
+    availabilityMock.mockResolvedValue({ data: null });
     eqMock.mockResolvedValue({ error: null });
     setProfile();
   });
@@ -93,21 +114,26 @@ describe("Type-based onboarding flow", () => {
     expect(await screen.findByTestId("shop-layout-preview")).toBeTruthy();
     expect(screen.getByTestId("menu-layout-preview")).toBeTruthy();
     // Card labels stay readable for screen readers and tests.
-    expect(screen.getByRole("button", { name: /Create a Shop/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Create a Menu Card/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Shop For sellers/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Menu For restaurants/ })).toBeTruthy();
   });
 
   it("menu selected: dish wording, menu categories, and NO WhatsApp step", async () => {
     renderOnboarding();
-    fireEvent.click(await screen.findByRole("button", { name: /Create a Menu Card/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Menu For restaurants/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    // One-restaurant choice: today's exact menu flow continues.
+    expect(await screen.findByText("How many restaurants do you run?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Single Restaurant/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     // Business step speaks menu: wording + restaurant categories.
     expect(await screen.findByText(/top of your menu/)).toBeTruthy();
     expect(screen.getByPlaceholderText(/What do you serve\?/)).toBeTruthy();
     expect(screen.getByRole("option", { name: "Restaurant" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Fashion & Clothing" })).toBeNull();
-    expect(screen.getByText(/Step 2 of 4 — Business/)).toBeTruthy();
+    expect(screen.getByText(/Step 3 of 5 — Business/)).toBeTruthy();
 
     await fillBusiness("Spice Route");
 
@@ -115,31 +141,37 @@ describe("Type-based onboarding flow", () => {
     expect(await screen.findByText("Create your menu link")).toBeTruthy();
     expect(screen.queryByText(/Where should your customers contact you/)).toBeNull();
     expect(screen.queryByLabelText("WhatsApp number")).toBeNull();
-    expect(screen.getByText(/Step 3 of 4 — Menu link/)).toBeTruthy();
+    expect(screen.getByText(/Step 4 of 5 — Menu link/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Confirm my menu link" })).toBeTruthy();
   });
 
   it("menu Done screen: first dish, dish categories, table QR — no WhatsApp row", async () => {
     renderOnboarding();
-    fireEvent.click(await screen.findByRole("button", { name: /Create a Menu Card/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Menu For restaurants/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Single Restaurant/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await fillBusiness("Spice Route");
-    fireEvent.change(await screen.findByLabelText("Menu username"), { target: { value: "spiceroute" } });
+    fireEvent.change(await screen.findByLabelText("Menu username"), {
+      target: { value: "spiceroute" },
+    });
     expect(await screen.findByText("Available")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm my menu link" }));
 
     expect(await screen.findByText(/Add your first dish/)).toBeTruthy();
-    expect(screen.getByText(/Group dishes under Starters, Main Course, Breads & Rice, Desserts, Drinks/)).toBeTruthy();
+    expect(
+      screen.getByText(/Group dishes under Starters, Main Course, Breads & Rice, Desserts, Drinks/),
+    ).toBeTruthy();
     expect(screen.getByText("Menu link")).toBeTruthy();
     expect(screen.getByText("Table QR")).toBeTruthy();
     expect(screen.queryByText("WhatsApp for orders")).toBeNull();
-    expect(screen.getByText(/Step 4 of 4 — Done/)).toBeTruthy();
+    expect(screen.getByText(/Step 5 of 5 — Done/)).toBeTruthy();
   });
 
   it("shop selected: current onboarding unchanged, WhatsApp step included", async () => {
     renderOnboarding();
-    fireEvent.click(await screen.findByRole("button", { name: /Create a Shop/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Shop For sellers/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await screen.findByText(/top of your shop/)).toBeTruthy();
     expect(screen.getByPlaceholderText(/What do you sell\?/)).toBeTruthy();
@@ -152,10 +184,10 @@ describe("Type-based onboarding flow", () => {
     expect(screen.getByText(/Step 3 of 5 — WhatsApp/)).toBeTruthy();
   });
 
-  it("Skip = current shop onboarding (WhatsApp step, shop wording)", async () => {
+  it("Shop picked explicitly = shop onboarding (WhatsApp step, shop wording)", async () => {
     renderOnboarding();
-    fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-    expect(updateMock).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: /^Shop For sellers/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText(/top of your shop/)).toBeTruthy();
     await fillBusiness("Priya's Kitchen");
     expect(await screen.findByText("Where should your customers contact you?")).toBeTruthy();
@@ -166,7 +198,7 @@ describe("Type-based onboarding flow", () => {
     setProfile({ shop_type: "menu", display_name: "Spice Route", bio: "" });
     renderOnboarding();
     expect(await screen.findByText("Create your menu link")).toBeTruthy();
-    expect(screen.queryByText("Create a Menu Card")).toBeNull();
+    expect(screen.queryByText("Menu")).toBeNull();
     expect(screen.queryByText(/Where should your customers contact you/)).toBeNull();
   });
 
@@ -182,9 +214,41 @@ describe("Type-based onboarding flow", () => {
     // must start at Shop/Menu, not skip to a later step.
     setProfile({ display_name: "priya" });
     renderOnboarding();
-    expect(await screen.findByRole("button", { name: /Create a Shop/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Create a Menu Card/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Shop For sellers/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Menu For restaurants/ })).toBeTruthy();
     expect(screen.getByText(/Step 1 of 5 — Type/)).toBeTruthy();
+  });
+
+  it("a slow 'taken' answer for an old spelling does not overwrite a free name", async () => {
+    // The taken-name lookup hangs; the free-name lookup answers fast.
+    let resolveTaken!: (v: { data: { id: string } | null }) => void;
+    availabilityMock.mockImplementation((username: string) =>
+      username === "takenname"
+        ? new Promise((resolve) => {
+            resolveTaken = resolve;
+          })
+        : Promise.resolve({ data: null }),
+    );
+    setProfile({ shop_type: "menu", display_name: "Spice Route", bio: "" });
+    renderOnboarding();
+    const input = await screen.findByLabelText("Menu username");
+
+    fireEvent.change(input, { target: { value: "takenname" } });
+    await vi.waitFor(() => expect(availabilityMock).toHaveBeenCalledWith("takenname"));
+
+    fireEvent.change(input, { target: { value: "freename" } });
+    expect(await screen.findByText("Available")).toBeTruthy();
+
+    // The stale "taken" answer lands last — it must be ignored.
+    await act(async () => {
+      resolveTaken({ data: { id: "someone-else" } });
+    });
+    expect(screen.getByText("Available")).toBeTruthy();
+    expect(screen.queryByText(/That username is taken/)).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "Confirm my menu link" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
   });
 });
 

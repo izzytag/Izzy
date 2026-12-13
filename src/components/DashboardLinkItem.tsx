@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { GripVertical, Pencil } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -49,6 +50,8 @@ export function DashboardLinkItem({ link, orderNumber, onUpdate, onEdit, hasWhat
   hasWhatsApp?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: link.id });
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const cover = link.image_urls?.[0] && failedPhoto !== link.image_urls[0] ? link.image_urls[0] : null;
 
   const photoNote = link.image_urls?.length
     ? `${link.image_urls.length} photo${link.image_urls.length === 1 ? "" : "s"}`
@@ -63,15 +66,15 @@ export function DashboardLinkItem({ link, orderNumber, onUpdate, onEdit, hasWhat
         <span className="absolute right-1 top-1 z-10 flex h-7 min-w-7 items-center justify-center rounded-full bg-background/90 px-1.5 text-xs font-bold text-muted-foreground shadow-sm" aria-label={`Order ${orderNumber} on your shop`}>#{orderNumber}</span>
       )}
       <button className="block w-full touch-manipulation text-left" onClick={() => onEdit(link)} aria-label={`Edit ${link.title}`}>
-        {link.image_urls?.[0]
-          ? <img src={link.image_urls[0]} alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+        {cover
+          ? <img src={cover} alt="" loading="lazy" decoding="async" onError={() => setFailedPhoto(cover)} className="aspect-square w-full object-cover" />
           : <span className="flex aspect-square w-full items-center justify-center bg-muted text-2xl font-bold text-muted-foreground">{(link.title || "?")[0]?.toUpperCase()}</span>}
         <span className="block p-3 pb-1">
-          <span className="flex items-center gap-1.5 truncate font-semibold">{link.title} <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
+          <span className="flex items-start gap-1.5 font-semibold"><span className="min-w-0 flex-1 line-clamp-2 break-words">{link.title}</span> <Pencil className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" /></span>
           {link.price
-            ? <span className="block truncate text-base font-bold">{link.price}</span>
-            : <span className="block truncate text-sm text-muted-foreground">No price yet</span>}
-          <span className="block truncate text-sm text-muted-foreground">{summary}</span>
+            ? <span className="block line-clamp-2 break-words text-base font-bold leading-tight">{link.price}</span>
+            : <span className="block line-clamp-2 break-words text-sm leading-tight text-muted-foreground">No price yet</span>}
+          <span className="block line-clamp-2 break-words text-sm text-muted-foreground">{summary}</span>
         </span>
       </button>
       <div className="mt-auto border-t px-3 py-1">

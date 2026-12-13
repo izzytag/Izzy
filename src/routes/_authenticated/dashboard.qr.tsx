@@ -209,25 +209,25 @@ export function QrPage() {
           <p className="mt-1 break-all text-sm font-medium text-primary">{shopUrl.replace("https://", "")}</p>
 
           <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-2">
-            <Button onClick={downloadPng} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Download className="h-4 w-4" /> <span className="min-w-0 truncate">Download PNG</span></Button>
-            <Button variant="outline" onClick={printQr} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Printer className="h-4 w-4" /> <span className="min-w-0 truncate">Print</span></Button>
-            <Button variant="outline" onClick={() => copyText(shopUrl, `${words.myPlace} link copied`)} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Copy className="h-4 w-4" /> <span className="min-w-0 truncate">Copy link</span></Button>
-            <Button variant="outline" onClick={shareNative} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Share2 className="h-4 w-4" /> <span className="min-w-0 truncate">Share</span></Button>
+            <Button onClick={downloadPng} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Download className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">Download PNG</span></Button>
+            <Button variant="outline" onClick={printQr} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Printer className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">Print</span></Button>
+            <Button variant="outline" onClick={() => copyText(shopUrl, `${words.myPlace} link copied`)} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Copy className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">Copy link</span></Button>
+            <Button variant="outline" onClick={shareNative} className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base"><Share2 className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">Share</span></Button>
             <Button variant="outline" asChild className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(words.place === "menu" ? `See our menu: ${shopUrl}` : `Check out our online shop: ${shopUrl}`)}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                <MessageCircle className="h-4 w-4" /> <span className="min-w-0 truncate">WhatsApp</span>
+                <MessageCircle className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">WhatsApp</span>
               </a>
             </Button>
             <Button variant="outline" asChild className="min-h-[48px] min-w-0 px-2 text-sm sm:px-5 sm:text-base">
-              <a href={`/${p.username}`} target="_blank" rel="noreferrer"><Eye className="h-4 w-4" /> <span className="min-w-0 truncate">Open {words.place}</span></a>
+              <a href={`/${p.username}`} target="_blank" rel="noreferrer"><Eye className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">Open {words.place}</span></a>
             </Button>
           </div>
           <Button variant="ghost" onClick={downloadSvg} className="mt-2 min-h-[44px] max-w-full min-w-0 px-2 text-sm text-muted-foreground sm:px-5 sm:text-base">
-            <Download className="h-4 w-4" /> <span className="min-w-0 truncate">Download SVG (for printing)</span>
+            <Download className="h-4 w-4" /> <span className="min-w-0 whitespace-normal break-words text-center leading-tight">Download SVG (for printing)</span>
           </Button>
           <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
             Scans of this code open your {words.place} and are labelled as QR visits in Analytics, so you can

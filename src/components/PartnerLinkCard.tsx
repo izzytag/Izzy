@@ -94,7 +94,7 @@ export function PartnerLinkCard({ link, downloadName }: { link: string; download
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2.5 text-sm">{link}</code>
+        <code className="min-w-0 flex-1 select-all break-all rounded-lg bg-muted px-3 py-2.5 text-sm leading-relaxed">{link}</code>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Button variant="outline" onClick={copyLink} className="min-h-[48px] min-w-0 px-2 text-sm">

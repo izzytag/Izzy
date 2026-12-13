@@ -1,9 +1,26 @@
 import { useRef, useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+
+const storageUpload = vi.hoisted(() => vi.fn(async () => ({ error: null as Error | null })));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/useRegion", () => ({ useRegion: () => "ROW" as const }));
+// jsdom has no crypto.subtle, so real hashing silently falls back to
+// "no hash, never a duplicate" and dedupe can never trigger in tests.
+// A deterministic stand-in hash keeps the dedupe logic itself real.
+vi.mock("@/lib/bulk-catalogue", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/bulk-catalogue")>();
+  return {
+    ...original,
+    sha256Hex: vi.fn(async (data: ArrayBuffer) => {
+      let hash = 0;
+      for (const byte of new Uint8Array(data)) hash = (hash * 31 + byte) >>> 0;
+      return `${hash.toString(16).padStart(8, "0")}-${data.byteLength}`;
+    }),
+  };
+});
 vi.mock("@/lib/ai-catalogue.functions", () => ({
   createAiCatalogueDraft: vi.fn(async () => ({
     ok: false as const,
@@ -21,7 +38,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     storage: {
       from: () => ({
-        upload: vi.fn(async () => ({ error: null })),
+        upload: storageUpload,
         createSignedUrl: vi.fn(async () => ({
           data: { signedUrl: "https://example.test/photo.jpg" },
           error: null,
@@ -39,6 +56,19 @@ import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
 import { clampSlideIndex, newGroup, type BulkGroup, type BulkPhoto } from "@/lib/bulk-catalogue";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { MENU_CATEGORIES } from "@/lib/shop-type";
+
+// jsdom Blob has no arrayBuffer(), which the upload flow hashes; without
+// this the hash is always null and duplicate detection never runs here.
+if (typeof Blob.prototype.arrayBuffer !== "function") {
+  Blob.prototype.arrayBuffer = function () {
+    return new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(this);
+    });
+  };
+}
 
 function photo(id: string): BulkPhoto {
   return { id, hash: null, url: `https://example.test/${id}.jpg`, fileName: `${id}.jpg` };
@@ -141,6 +171,13 @@ describe("BulkProductSlides navigation", () => {
 });
 
 describe("BulkCataloguePopup", () => {
+  beforeEach(() => {
+    storageUpload.mockReset();
+    storageUpload.mockResolvedValue({ error: null });
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
   const props = {
     userId: "user-1",
     existingItemCount: 0,
@@ -190,5 +227,54 @@ describe("BulkCataloguePopup", () => {
     expect(await screen.findByText("Product 1 of 1")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Chocolate Cake");
     expect(screen.getByLabelText("Price")).toHaveValue("₹499");
+  });
+
+  it("lets the seller re-pick the same photo after its upload failed", async () => {
+    storageUpload.mockResolvedValueOnce({ error: new Error("Network dropped") });
+    render(<BulkCataloguePopup {...props} open onOpenChange={vi.fn()} />);
+    const input = screen.getByLabelText("Choose product photos");
+
+    fireEvent.change(input, {
+      target: { files: [new File(["photo-bytes"], "cake.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("could not be uploaded"),
+      ),
+    );
+    expect(screen.queryByRole("button", { name: /Select photo cake\.jpg/ })).toBeNull();
+
+    // Same photo picked again: it is not in the draft, so it must not
+    // be refused as a duplicate.
+    fireEvent.change(input, {
+      target: { files: [new File(["photo-bytes"], "cake.jpg", { type: "image/jpeg" })] },
+    });
+    expect(
+      await screen.findByRole("button", { name: /Select photo cake\.jpg/ }),
+    ).toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining("duplicate"));
+  });
+
+  it("lets the seller re-pick a photo after deleting it from the draft", async () => {
+    render(<BulkCataloguePopup {...props} open onOpenChange={vi.fn()} />);
+    const input = screen.getByLabelText("Choose product photos");
+
+    fireEvent.change(input, {
+      target: { files: [new File(["photo-bytes"], "cake.jpg", { type: "image/jpeg" })] },
+    });
+    expect(
+      await screen.findByRole("button", { name: /Select photo cake\.jpg/ }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete photo cake.jpg" }));
+    expect(screen.queryByRole("button", { name: /Select photo cake\.jpg/ })).toBeNull();
+
+    fireEvent.change(input, {
+      target: { files: [new File(["photo-bytes"], "cake.jpg", { type: "image/jpeg" })] },
+    });
+    expect(
+      await screen.findByRole("button", { name: /Select photo cake\.jpg/ }),
+    ).toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalledWith(expect.stringContaining("duplicate"));
   });
 });

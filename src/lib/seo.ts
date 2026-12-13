@@ -265,16 +265,10 @@ export function buildSitemapXml(paths: readonly string[]): string {
  * First path segments that are real routes, not shops. A username
  * equal to one of these could never render as a shop (static routes
  * win over /$username), so it must never appear in the sitemap.
- * Covers the reserved usernames plus the public static sections.
+ * That is exactly the reserved-username list (themes.ts), plus
+ * "shop", kept out of the sitemap as a generic word.
  */
-const SITEMAP_EXCLUDED_USERNAMES = new Set([
-  ...RESERVED,
-  "guides",
-  "contact",
-  "terms",
-  "privacy",
-  "shop",
-]);
+const SITEMAP_EXCLUDED_USERNAMES = new Set([...RESERVED, "shop"]);
 
 /** True when a profile username may appear in the sitemap: valid
  *  username format and not a name that collides with a real route. */

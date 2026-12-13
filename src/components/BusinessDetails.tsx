@@ -7,7 +7,7 @@ import { businessCategoriesFor } from "@/lib/categories";
 import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { isMissingOrdersColumnError } from "@/lib/whatsapp-orders";
 import { shopTypeOf } from "@/lib/shop-type";
-import { waCardLink } from "@/lib/themes";
+import { normalizeShopWhatsapp, waCardLink } from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,10 +36,12 @@ type Profile = {
  * switch under the number: it saves the moment it is flipped
  * (optimistic, reverted with a toast on error), so a seller can
  * pause orders immediately without saving the whole form. The
- * WhatsApp number is normalised to digits first:
- * empty is fine, a bare 10-digit Indian number gets the 91
- * country code, 11–15 digits are taken as already complete, and
- * anything else is an inline error that is never saved.
+ * WhatsApp number is normalised to digits first
+ * (normalizeShopWhatsapp): empty is fine, a bare 10-digit Indian
+ * number gets the 91 country code, a trunk 0 ("098765 43210" or
+ * "+91 098765 43210") is dropped, 11–15 digits are taken as
+ * already complete, and anything else is an inline error that is
+ * never saved.
  */
 export function BusinessDetails({ profile: p, userId }: { profile: Profile; userId: string }) {
   const qc = useQueryClient();
@@ -64,16 +66,8 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   const [pageUrl, setPageUrl] = useState(`/${p.username}`);
   useEffect(() => setPageUrl(`${window.location.origin}/${p.username}`), [p.username]);
 
-  function normalizeWhatsapp(raw: string): { value: string | null; prefixed?: string } | { error: string } {
-    const digits = raw.replace(/\D/g, "");
-    if (!raw.trim() || !digits) return { value: null };
-    if (digits.length === 10) return { value: `91${digits}`, prefixed: digits };
-    if (digits.length >= 11 && digits.length <= 15) return { value: digits };
-    return { error: "That doesn't look like a complete WhatsApp number — include the country code, e.g. 91 98765 43210." };
-  }
-
   async function saveProfile(): Promise<boolean> {
-    const norm = normalizeWhatsapp(whatsapp);
+    const norm = normalizeShopWhatsapp(whatsapp);
     if ("error" in norm) {
       setWhatsappError(norm.error);
       return false;
@@ -167,7 +161,7 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
           {avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted-foreground">{(name || "?")[0]}</span>}
           <span className="absolute inset-x-0 bottom-0 flex justify-center bg-foreground/60 py-1 text-background"><Camera className="h-4 w-4" /></span>
         </button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && uploadAvatar(e.target.files[0])} />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadAvatar(f); }} />
         <div className="min-w-0">
           <p className="font-semibold">{shopType === "menu" ? "Business logo" : "Shop logo"}</p>
           <p className="text-sm leading-relaxed text-muted-foreground">Tap the logo to change it. Optional — without one we show your business initial.</p>

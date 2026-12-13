@@ -185,7 +185,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // on the shop background. The photo fades in over a placeholder
   // colour while it loads.
   const pinBody = (<>
-      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading="lazy" decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
+      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading={interactive ? "lazy" : "eager"} decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
       <div className="space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
         {pinPrice && <p className="break-words text-base font-bold tracking-tight text-page-fg">{pinPrice}</p>}
@@ -207,7 +207,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
           <button ref={backRef} type="button" aria-label="Close" onClick={() => (ordering ? setOrdering(false) : close())} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm transition active:scale-95">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <p className="min-w-0 flex-1 truncate text-base font-semibold">{item.title}</p>
+          <p className="min-w-0 flex-1 break-words line-clamp-2 text-base font-semibold leading-snug">{item.title}</p>
         </div>
         <div className="flex-1 overflow-y-auto">
           {ordering && !demoMode && !ordersPaused && href ? (

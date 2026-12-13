@@ -131,13 +131,63 @@ export const getPublicPage = createServerFn({ method: "GET" })
       }
     }
     if (!profile) return null;
-    // Franchise outlet: show brand name only at the top of the
-    // menu, not the outlet name saved as display_name. Best
-    // effort — failure keeps the saved name, menu still loads.
+    // Franchise outlet menu: top shows ONLY the brand name,
+    // never the outlet name (Mukesh, 2026-12-13). Existing
+    // outlets were created with the outlet name as
+    // display_name, so resolve the brand here on read. Best
+    // effort: any failure keeps the saved display_name and
+    // never takes the menu down.
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const brandName = await resolveFranchiseBrandName(profile.id, supabaseAdmin as unknown as BrandLookupClient);
-      if (brandName) profile = { ...profile, display_name: brandName };
+      const { data: outletRow } = await supabaseAdmin
+        .from("franchise_outlets")
+        .select("franchise_id")
+        .eq("outlet_user_id", profile.id)
+        .maybeSingle();
+      const franchiseId = (outletRow as { franchise_id?: string } | null)?.franchise_id;
+      if (franchiseId) {
+        const { data: brandRow } = await supabaseAdmin
+          .from("franchises")
+          .select("name, owner_user_id")
+          .eq("id", franchiseId)
+          .maybeSingle();
+        const brand = brandRow as { name?: string; owner_user_id?: string } | null;
+        const brandName = brand?.name?.trim();
+        if (brandName) profile = { ...profile, display_name: brandName };
+        // Brand identity from the head-office Profile (logo,
+        // tag, Show tag switch — Mukesh, 2026-12-13) shows on
+        // every outlet menu, over the outlet's own saved values.
+        if (brand?.owner_user_id) {
+          const { data: ownerRow } = await supabaseAdmin
+            .from("profiles")
+            .select("avatar_url, category, socials")
+            .eq("id", brand.owner_user_id)
+            .maybeSingle();
+          const owner = ownerRow as {
+            avatar_url?: string | null;
+            category?: string | null;
+            socials?: Record<string, string> | null;
+          } | null;
+          if (owner) {
+            profile = {
+              ...profile,
+              avatar_url: owner.avatar_url ?? profile.avatar_url,
+              category: owner.category ?? null,
+              socials: {
+                ...((profile.socials as Record<string, string> | null) ?? {}),
+                ...(owner.socials?.show_tag !== undefined
+                  ? { show_tag: owner.socials.show_tag }
+                  : {}),
+                // Category tabs switch from head-office Profile
+                // applies to every outlet QR menu too.
+                ...(owner.socials?.show_category_tabs !== undefined
+                  ? { show_category_tabs: owner.socials.show_category_tabs }
+                  : {}),
+              },
+            } as ProfileRow;
+          }
+        }
+      }
     } catch {
       // Brand lookup is cosmetic; the menu must still load.
     }

@@ -25,7 +25,13 @@ export function canAddLink(count: number, isPro: boolean) {
   return isPro || count < FREE_LINK_LIMIT;
 }
 
-export const RESERVED = ["auth", "dashboard", "demo", "pricing", "upgrade", "analytics", "onboarding", "api", "admin", "login", "signup", "settings", "izzy", "partners", "join"];
+/**
+ * Usernames nobody may claim. Includes every real first-segment
+ * route (guides/contact/terms/privacy included): static routes
+ * win over /$username, so a shop claimed under one of these names
+ * could never be reached at its own link.
+ */
+export const RESERVED = ["auth", "dashboard", "demo", "pricing", "upgrade", "analytics", "onboarding", "api", "admin", "login", "signup", "settings", "izzy", "partners", "join", "guides", "contact", "terms", "privacy"];
 
 export function validateUsername(u: string): string | null {
   if (!/^[a-z0-9_]{3,30}$/.test(u)) return "Use 3–30 lowercase letters, numbers or _";
@@ -60,9 +66,46 @@ export function isCompleteSocial(key: string, value: string): boolean {
   return v.replace(/^@/, "").length > 0;
 }
 
-export function waLink(num: string) {
+/**
+ * Digits in the form wa.me needs: country code + national number,
+ * no trunk 0. Indian numbers are often written "098765 43210" or
+ * "+91 098765 43210"; both must become 919876543210, or the
+ * customer link is dead. A bare 10-digit number is Indian (91
+ * added); anything else is taken as already complete.
+ */
+function whatsappDigits(num: string): string {
   const d = num.replace(/\D/g, "");
-  return `https://wa.me/${d.length === 10 ? "91" + d : d}`;
+  if (/^0[6-9]\d{9}$/.test(d)) return `91${d.slice(1)}`;
+  if (/^910[6-9]\d{9}$/.test(d)) return `91${d.slice(3)}`;
+  return d.length === 10 ? `91${d}` : d;
+}
+
+/**
+ * Normalise a shop WhatsApp number for saving: empty is fine, a
+ * bare 10-digit Indian number (or one with a trunk 0, with or
+ * without the 91) is stored as 91 + 10 digits, 11–15 digits are
+ * taken as already complete, and anything else is an error that
+ * must never be saved. `prefixed` carries the 10 digits when the
+ * 91 was added, for the "Saved as +91 …" note.
+ */
+export function normalizeShopWhatsapp(
+  raw: string,
+): { value: string | null; prefixed?: string } | { error: string } {
+  const digits = raw.replace(/\D/g, "");
+  if (!raw.trim() || !digits) return { value: null };
+  const value = whatsappDigits(raw);
+  if (value.length === 12 && value.startsWith("91") && digits.length <= 11) {
+    return { value, prefixed: value.slice(2) };
+  }
+  if (value.length >= 11 && value.length <= 15) return { value };
+  return {
+    error:
+      "That doesn't look like a complete WhatsApp number — include the country code, e.g. 91 98765 43210.",
+  };
+}
+
+export function waLink(num: string) {
+  return `https://wa.me/${whatsappDigits(num)}`;
 }
 
 /**

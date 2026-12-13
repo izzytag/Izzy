@@ -51,6 +51,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+/** One reviewed group handed to a custom publish target. */
+export type BulkPublishItem = {
+  title: string;
+  price: string;
+  description: string;
+  category: string;
+  imageUrls: string[];
+};
+
 export type BulkCatalogueProps = {
   userId: string;
   /** Product rows already saved (drafts and live). */
@@ -63,6 +72,20 @@ export type BulkCatalogueProps = {
   /** Menu Card shops: category choices (and AI drafts) use menu categories. */
   menuMode?: boolean;
   onPublished: () => void;
+  /**
+   * Publish somewhere other than the seller's own shop rows —
+   * the franchise master menu. When set, Publish hands every
+   * ready group to this callback instead of inserting `links`
+   * rows, and the Free item limit does not apply (the franchise
+   * master menu has no per-dish cap; billing is per outlet).
+   * Return how many were published; on error return 0 with a
+   * plain-words message and the drafts stay put.
+   */
+  onPublishGroups?: (items: BulkPublishItem[]) => Promise<{ published: number; error?: string }>;
+  /** What one group is called in copy: "product" (default) or "dish". */
+  itemNoun?: string;
+  /** Where published items go live, for the success message. */
+  publishDestination?: string;
 };
 
 /**
@@ -95,6 +118,9 @@ export function useBulkCatalogue({
   existingTitles = [],
   menuMode = false,
   onPublished,
+  onPublishGroups,
+  itemNoun: itemNounProp,
+  publishDestination: publishDestinationProp,
 }: BulkCatalogueProps) {
   // Category choices follow the page type, same as the Add Product /
   // Add Dish pop-up: menu shops pick from menu categories.
@@ -102,6 +128,10 @@ export function useBulkCatalogue({
   // Publish outcome messages follow the page type: dishes on a menu,
   // products on a shop.
   const words = typeWords(menuMode ? "menu" : "shop");
+  // Defaults follow page type (dish/menu vs product/shop);
+  // franchise callers override both explicitly.
+  const itemNoun = itemNounProp ?? words.item;
+  const publishDestination = publishDestinationProp ?? `your ${words.place}`;
   const region = useRegion();
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<BulkPhoto[]>([]);
@@ -124,7 +154,9 @@ export function useBulkCatalogue({
   const ungrouped = ungroupedPhotos(photos, groups);
   const ready = readyGroups(groups);
   const slots = freeSlots(existingItemCount, isPro);
-  const publishable = Math.min(ready.length, slots);
+  // A custom publish target (franchise master menu) has no Free
+  // item cap — every ready group can publish.
+  const publishable = onPublishGroups ? ready.length : Math.min(ready.length, slots);
   const ungroupedCount = ungrouped.length;
 
   // Keep the slide index valid whenever products are added, removed
@@ -201,8 +233,12 @@ export function useBulkCatalogue({
         }
         hashed.push({ file, hash });
       }
-      const { kept, removedCount, seenHashes: nextSeen } = dedupeByHash(hashed, seenHashes);
-      setSeenHashes(nextSeen);
+      // Dedupe against photos already in the draft (and within this
+      // pick), but do not mark the new hashes as seen yet: a photo
+      // whose upload then fails is not in the draft, and marking it
+      // seen would refuse a retry of the same photo as a "duplicate".
+      // Hashes are only recorded below, for photos that uploaded.
+      const { kept, removedCount } = dedupeByHash(hashed, seenHashes);
       if (removedCount > 0) {
         setDuplicatesRemoved((n) => n + removedCount);
         toast.success(
@@ -212,7 +248,7 @@ export function useBulkCatalogue({
       let done = 0;
       let failed = 0;
       const uploaded: BulkPhoto[] = [];
-      for (const { file } of kept) {
+      for (const { file, hash } of kept) {
         try {
           // Same in-browser pipeline as a single product photo: phone
           // photos are shrunk to at most 1200px and re-encoded (WebP,
@@ -230,7 +266,7 @@ export function useBulkCatalogue({
           if (signError || !data) throw signError || new Error("Couldn't prepare the photo.");
           uploaded.push({
             id: crypto.randomUUID(),
-            hash: hashed.find((h) => h.file === file)?.hash ?? null,
+            hash,
             url: data.signedUrl,
             fileName: file.name,
           });
@@ -243,7 +279,16 @@ export function useBulkCatalogue({
         done += 1;
         setProgress({ done, total: picked.length });
       }
-      if (uploaded.length) setPhotos((prev) => [...prev, ...uploaded]);
+      if (uploaded.length) {
+        setPhotos((prev) => [...prev, ...uploaded]);
+        // Only now are these photos in the draft, so only now do
+        // their hashes count as seen for duplicate detection.
+        setSeenHashes((prev) => {
+          const next = new Set(prev);
+          for (const photo of uploaded) if (photo.hash) next.add(photo.hash);
+          return next;
+        });
+      }
       if (failed > 0)
         toast.error(`${failed} ${failed === 1 ? "photo" : "photos"} could not be uploaded.`);
     } finally {
@@ -297,7 +342,7 @@ export function useBulkCatalogue({
       setSelectedIds([]);
       const covered = new Set(result.groups.flatMap((g) => g.photoIndexes)).size;
       toast.success(
-        `AI drafted ${drafted.length} ${drafted.length === 1 ? "product" : "products"} from ${covered} ${covered === 1 ? "photo" : "photos"}. Check each one, add prices, then publish.`,
+        `AI drafted ${drafted.length} ${drafted.length === 1 ? itemNoun : `${itemNoun}s`} from ${covered} ${covered === 1 ? "photo" : "photos"}. Check each one, add prices, then publish.`,
       );
     } catch {
       setAiNote(
@@ -311,7 +356,7 @@ export function useBulkCatalogue({
   function groupSelected() {
     if (selectedIds.length === 0) return;
     if (selectedIds.length > MAX_PHOTOS_PER_GROUP) {
-      return void toast.error(`Group up to ${MAX_PHOTOS_PER_GROUP} photos into one product.`);
+      return void toast.error(`Group up to ${MAX_PHOTOS_PER_GROUP} photos into one ${itemNoun}.`);
     }
     setGroups((prev) => [...prev, newGroup(selectedIds)]);
     setSelectedIds([]);
@@ -322,10 +367,12 @@ export function useBulkCatalogue({
     if (!group || selectedIds.length === 0) return;
     const room = MAX_PHOTOS_PER_GROUP - group.photoIds.length;
     if (room <= 0)
-      return void toast.error(`Each product holds up to ${MAX_PHOTOS_PER_GROUP} photos.`);
+      return void toast.error(`Each ${itemNoun} holds up to ${MAX_PHOTOS_PER_GROUP} photos.`);
     const adding = selectedIds.slice(0, room);
     if (adding.length < selectedIds.length) {
-      toast.error(`Only ${room} more ${room === 1 ? "photo fits" : "photos fit"} in this product.`);
+      toast.error(
+        `Only ${room} more ${room === 1 ? "photo fits" : "photos fit"} in this ${itemNoun}.`,
+      );
     }
     setGroups((prev) =>
       prev.map((g) => (g.id === groupId ? { ...g, photoIds: [...g.photoIds, ...adding] } : g)),
@@ -376,6 +423,19 @@ export function useBulkCatalogue({
   }
 
   function deletePhoto(photoId: string) {
+    // Forget the deleted photo's hash too (unless another draft photo
+    // still has it), so picking the same photo again after changing
+    // your mind is not refused as a duplicate.
+    const deleted = photos.find((p) => p.id === photoId);
+    if (deleted?.hash && !photos.some((p) => p.id !== photoId && p.hash === deleted.hash)) {
+      const { hash } = deleted;
+      setSeenHashes((prev) => {
+        if (!prev.has(hash)) return prev;
+        const next = new Set(prev);
+        next.delete(hash);
+        return next;
+      });
+    }
     setPhotos((prev) => prev.filter((p) => p.id !== photoId));
     setSelectedIds((prev) => prev.filter((id) => id !== photoId));
   }
@@ -428,7 +488,9 @@ export function useBulkCatalogue({
         firstProblem ?? "Add a photo, a name and a price for each product first.",
       );
     }
-    const { toPublish, heldBack } = splitForPublish(readyNow, existingItemCount, isPro);
+    const { toPublish, heldBack } = onPublishGroups
+      ? { toPublish: readyNow, heldBack: [] as BulkGroup[] }
+      : splitForPublish(readyNow, existingItemCount, isPro);
     if (toPublish.length === 0) {
       return void toast.error(
         `Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited items.`,
@@ -438,7 +500,20 @@ export function useBulkCatalogue({
     setHeldBackNote(null);
     let published = 0;
     try {
-      for (const [index, group] of toPublish.entries()) {
+      if (onPublishGroups) {
+        const items: BulkPublishItem[] = toPublish.map((group) => ({
+          title: group.title.trim(),
+          price: group.price.trim(),
+          description: group.description.trim(),
+          category: group.category.trim(),
+          imageUrls: groupPhotoUrls(group, photos),
+        }));
+        const result = await onPublishGroups(items);
+        if (result.error) toast.error(result.error);
+        published = Math.min(result.published, toPublish.length);
+        toPublish.slice(0, published).forEach((group) => void logAiFeedback(group));
+      }
+      for (const [index, group] of (onPublishGroups ? [] : toPublish).entries()) {
         const urls = groupPhotoUrls(group, photos);
         if (urls.length === 0) continue;
         const { error } = await supabase.from("links").insert(
@@ -472,16 +547,16 @@ export function useBulkCatalogue({
     setSelectedIds([]);
     onPublished();
     toast.success(
-      `${published} ${published === 1 ? `${words.item} is` : `${words.itemsLower} are`} now live on your ${words.place}.`,
+      `${published} ${published === 1 ? `${itemNoun} is` : `${itemNoun}s are`} now live on ${publishDestination}.`,
     );
     const parts: string[] = [];
     if (notReady > 0)
       parts.push(
-        `${notReady} ${notReady === 1 ? `${words.item} still needs` : `${words.itemsLower} still need`} a name and price and ${notReady === 1 ? "stays" : "stay"} as drafts.`,
+        `${notReady} ${notReady === 1 ? `${itemNoun} still needs` : `${itemNoun}s still need`} a name and price and ${notReady === 1 ? "stays" : "stay"} as drafts.`,
       );
     if (heldBack.length > 0)
       parts.push(
-        `${heldBack.length} ${heldBack.length === 1 ? `${words.item} stays` : `${words.itemsLower} stay`} as drafts — the Free plan allows ${FREE_LINK_LIMIT} items.`,
+        `${heldBack.length} ${heldBack.length === 1 ? `${itemNoun} stays` : `${itemNoun}s stay`} as drafts — the Free plan allows ${FREE_LINK_LIMIT} items.`,
       );
     setHeldBackNote(parts.length ? parts.join(" ") : null);
   }
@@ -513,6 +588,8 @@ export function useBulkCatalogue({
     isPro,
     existingItemCount,
     categories,
+    itemNoun,
+    hasCustomPublishTarget: Boolean(onPublishGroups),
     toggleSelect,
     uploadFiles,
     runAi,
@@ -543,6 +620,7 @@ function BulkProductCard({
     photos,
     selectedIds,
     categories,
+    itemNoun = "product",
     updateGroup,
     removePhotoFromGroup,
     splitGroup,
@@ -556,7 +634,7 @@ function BulkProductCard({
     <div className="space-y-3 rounded-xl border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">
-          Product {index + 1} · {group.photoIds.length}{" "}
+          {itemNoun === "dish" ? "Dish" : "Product"} {index + 1} · {group.photoIds.length}{" "}
           {group.photoIds.length === 1 ? "photo" : "photos"}
           {group.ai && (
             <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-accent-foreground">
@@ -598,7 +676,7 @@ function BulkProductCard({
               <button
                 type="button"
                 onClick={() => removePhotoFromGroup(group.id, photoId)}
-                aria-label={`Remove this photo from product ${index + 1}`}
+                aria-label={`Remove this photo from ${itemNoun} ${index + 1}`}
                 className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground"
               >
                 <X className="h-4 w-4" />
@@ -615,7 +693,7 @@ function BulkProductCard({
           onClick={() => addSelectedToGroup(group.id)}
           disabled={group.photoIds.length >= MAX_PHOTOS_PER_GROUP}
         >
-          <Plus className="h-4 w-4" /> Add selected photos to this product
+          <Plus className="h-4 w-4" /> Add selected photos to this {itemNoun}
         </Button>
       )}
       <div className="space-y-1.5">
@@ -624,7 +702,11 @@ function BulkProductCard({
           id={`bulk-title-${group.id}`}
           value={group.title}
           onChange={(e) => updateGroup(group.id, { title: e.target.value })}
-          placeholder="Product name, e.g. Chocolate Truffle Cake 500g"
+          placeholder={
+            itemNoun === "dish"
+              ? "Dish name, e.g. Paneer Tikka"
+              : "Product name, e.g. Chocolate Truffle Cake 500g"
+          }
           maxLength={80}
         />
       </div>
@@ -662,7 +744,9 @@ function BulkProductCard({
             value={categories.includes(group.category) ? "" : group.category}
             onChange={(e) => updateGroup(group.id, { category: e.target.value.slice(0, 60) })}
             placeholder={
-              categories === MENU_CATEGORIES ? "Or type your own, e.g. Soups" : "Or type your own, e.g. Jeans"
+              categories === MENU_CATEGORIES
+                ? "Or type your own, e.g. Soups"
+                : "Or type your own, e.g. Jeans"
             }
             maxLength={60}
             className="min-h-[44px]"
@@ -687,7 +771,7 @@ function BulkProductCard({
         className="min-h-[44px] text-muted-foreground"
         onClick={() => deleteProduct(group.id)}
       >
-        <Trash2 className="h-4 w-4" /> Delete this product and its photos
+        <Trash2 className="h-4 w-4" /> Delete this {itemNoun} and its photos
       </Button>
     </div>
   );
@@ -699,7 +783,7 @@ function BulkProductCard({
  * dots. Every card keeps its full edit controls.
  */
 export function BulkProductSlides({ state }: { state: BulkCatalogueState }) {
-  const { groups, slideIndex, slideRowRef, goToSlide, onSlideScroll } = state;
+  const { groups, slideIndex, slideRowRef, goToSlide, onSlideScroll, itemNoun = "product" } = state;
   if (groups.length === 0) return null;
   const current = clampSlideIndex(slideIndex, groups.length);
   return (
@@ -707,7 +791,7 @@ export function BulkProductSlides({ state }: { state: BulkCatalogueState }) {
       <div
         ref={slideRowRef}
         onScroll={onSlideScroll}
-        aria-label="Products, one at a time"
+        aria-label={`${itemNoun === "dish" ? "Dishes" : "Products"}, one at a time`}
         className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {groups.map((group, index) => (
@@ -722,19 +806,19 @@ export function BulkProductSlides({ state }: { state: BulkCatalogueState }) {
           className="min-h-[44px]"
           onClick={() => goToSlide(prevSlideIndex(current, groups.length))}
           disabled={current === 0}
-          aria-label="Previous product"
+          aria-label={`Previous ${itemNoun}`}
         >
           <ChevronLeft className="h-4 w-4" /> Previous
         </Button>
         <p className="text-sm font-semibold" role="status">
-          Product {current + 1} of {groups.length}
+          {itemNoun === "dish" ? "Dish" : "Product"} {current + 1} of {groups.length}
         </p>
         <Button
           variant="outline"
           className="min-h-[44px]"
           onClick={() => goToSlide(nextSlideIndex(current, groups.length))}
           disabled={current === groups.length - 1}
-          aria-label="Next product"
+          aria-label={`Next ${itemNoun}`}
         >
           Next <ChevronRight className="h-4 w-4" />
         </Button>
@@ -745,7 +829,7 @@ export function BulkProductSlides({ state }: { state: BulkCatalogueState }) {
             key={group.id}
             type="button"
             onClick={() => goToSlide(index)}
-            aria-label={`Go to product ${index + 1}`}
+            aria-label={`Go to ${itemNoun} ${index + 1}`}
             aria-current={index === current ? "true" : undefined}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center touch-manipulation"
           >
@@ -782,6 +866,8 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
     ungroupedCount,
     isPro,
     existingItemCount,
+    itemNoun,
+    hasCustomPublishTarget,
     toggleSelect,
     uploadFiles,
     runAi,
@@ -794,7 +880,7 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
     <div className="space-y-5">
       <p className="text-base text-muted-foreground">
         Choose many photos at once. Let AI draft your catalogue, or group the photos yourself. Check
-        every product, add prices, then publish. Nothing goes live until you publish.
+        every {itemNoun}, add prices, then publish. Nothing goes live until you publish.
       </p>
 
       {step === "group" && (
@@ -816,14 +902,14 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
               type="file"
               multiple
               accept="image/jpeg,image/png,image/webp"
-              aria-label="Choose product photos"
+              aria-label={`Choose ${itemNoun} photos`}
               onChange={(e) => {
                 if (e.target.files) void uploadFiles(e.target.files);
               }}
             />
             <p className="text-sm text-muted-foreground">
               Big phone photos are shrunk automatically. Up to {MAX_PHOTOS_PER_BATCH} photos at a
-              time, up to {MAX_PHOTOS_PER_GROUP} photos per product.
+              time, up to {MAX_PHOTOS_PER_GROUP} photos per {itemNoun}.
             </p>
           </div>
           {uploading && progress && (
@@ -843,8 +929,8 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
             <section>
               <h3 className="font-semibold">Photos not grouped yet ({ungroupedCount})</h3>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Let AI group these into products and draft names and descriptions, or tap photos to
-                group them yourself.
+                Let AI group these into {itemNoun}s and draft names and descriptions, or tap photos
+                to group them yourself.
               </p>
               {ungroupedCount > 0 && (
                 <Button
@@ -872,7 +958,7 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
               )}
               {ungroupedCount === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  All photos are grouped. Choose more photos, or review your products below.
+                  All photos are grouped. Choose more photos, or review your {itemNoun}s below.
                 </p>
               ) : (
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -921,12 +1007,12 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
                 disabled={selectedIds.length === 0 || selectedIds.length > MAX_PHOTOS_PER_GROUP}
                 className="mt-3 min-h-[44px]"
               >
-                <Layers className="h-4 w-4" /> Group selected into one product ({selectedIds.length}{" "}
-                selected)
+                <Layers className="h-4 w-4" /> Group selected into one {itemNoun} (
+                {selectedIds.length} selected)
               </Button>
               {selectedIds.length > MAX_PHOTOS_PER_GROUP && (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Select up to {MAX_PHOTOS_PER_GROUP} photos for one product.
+                  Select up to {MAX_PHOTOS_PER_GROUP} photos for one {itemNoun}.
                 </p>
               )}
             </section>
@@ -935,14 +1021,14 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
           {groups.length > 0 && (
             <div className="space-y-2 rounded-xl bg-primary-soft p-4">
               <p className="text-sm text-accent-foreground">
-                {groups.length} {groups.length === 1 ? "product" : "products"} grouped. Review each
-                one, add prices, then publish.
+                {groups.length} {groups.length === 1 ? itemNoun : `${itemNoun}s`} grouped. Review
+                each one, add prices, then publish.
               </p>
               <Button
                 onClick={() => setStep("edit")}
                 className="min-h-[48px] w-full text-base font-semibold"
               >
-                Review products ({groups.length})
+                Review {itemNoun}s ({groups.length})
               </Button>
             </div>
           )}
@@ -950,7 +1036,7 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
           {photos.length === 0 && !uploading && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Images className="h-4 w-4" /> No photos yet. Choose photos from your phone to start —
-              for example, 20 photos for 10 products.
+              for example, 20 photos for 10 {itemNoun}s.
             </p>
           )}
         </>
@@ -962,18 +1048,20 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
             <Button variant="outline" className="min-h-[44px]" onClick={() => setStep("group")}>
               <ArrowLeft className="h-4 w-4" /> Back to photos
             </Button>
-            <h3 className="font-semibold">Your products ({groups.length})</h3>
+            <h3 className="font-semibold">
+              Your {itemNoun}s ({groups.length})
+            </h3>
           </div>
 
           <BulkProductSlides state={state} />
 
           <div className="space-y-2 rounded-xl bg-primary-soft p-4">
             <p className="text-sm text-accent-foreground">
-              {isPro
-                ? `${ready.length} of ${groups.length} ${groups.length === 1 ? "product is" : "products are"} ready to publish.`
-                : `${existingItemCount} of ${FREE_LINK_LIMIT} free items used. ${publishable} ${publishable === 1 ? "product" : "products"} can go live now — the rest stay as drafts.`}
+              {isPro || hasCustomPublishTarget
+                ? `${ready.length} of ${groups.length} ${groups.length === 1 ? `${itemNoun} is` : `${itemNoun}s are`} ready to publish.`
+                : `${existingItemCount} of ${FREE_LINK_LIMIT} free items used. ${publishable} ${publishable === 1 ? itemNoun : `${itemNoun}s`} can go live now — the rest stay as drafts.`}
               {groups.length - ready.length > 0 &&
-                ` ${groups.length - ready.length} ${groups.length - ready.length === 1 ? "product still needs" : "products still need"} a name and price.`}
+                ` ${groups.length - ready.length} ${groups.length - ready.length === 1 ? `${itemNoun} still needs` : `${itemNoun}s still need`} a name and price.`}
             </p>
             <Button
               onClick={() => void publish()}
@@ -983,10 +1071,10 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
               <Check className="h-4 w-4" />{" "}
               {publishing
                 ? "Publishing…"
-                : `Publish ${publishable} ${publishable === 1 ? "product" : "products"}`}
+                : `Publish ${publishable} ${publishable === 1 ? itemNoun : `${itemNoun}s`}`}
             </Button>
             {heldBackNote && <p className="text-sm text-accent-foreground">{heldBackNote}</p>}
-            {!isPro && ready.length > slots && (
+            {!isPro && !hasCustomPublishTarget && ready.length > slots && (
               <p className="text-sm text-accent-foreground">
                 <Link to="/dashboard/upgrade" className="font-semibold underline">
                   Go Pro ({proPriceLine(region)})

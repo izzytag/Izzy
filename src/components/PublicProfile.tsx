@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { isCompleteSocial, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
+import { isCompleteSocial, SOCIALS, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
+import { showCategoryTabsOf, visibleTag } from "@/lib/profile-identity";
 import { brandColorStyle, effectiveBrandColor } from "@/lib/brand-color";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { ordersEnabled } from "@/lib/whatsapp-orders";
@@ -41,12 +42,16 @@ export type PublicData = {
  * server already excludes them; the filter here keeps dashboard
  * previews honest too, since they pass raw rows).
  */
-export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro, shopNameHeading = true }: {
+export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro, shopNameHeading = true, categoryTabsInPreview = false }: {
   data: PublicData; theme: ThemeId; showBranding: boolean; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; compact?: boolean; reportable?: boolean; demoMode?: boolean | undefined;
   /** Pro shops may override the preset theme with a custom brand colour; free shops ignore brand_color (mirrors effectiveTheme). */
   isPro?: boolean | undefined;
   /** False for decorative embeds (homepage phone mockup) so the host page keeps exactly one H1. */
   shopNameHeading?: boolean | undefined;
+  /** Compact dashboard Preview tab: show the same category tabs
+      customers see on the QR menu (Mukesh, 2026-12-13). Decorative
+      compact embeds leave this off. */
+  categoryTabsInPreview?: boolean | undefined;
 }) {
   const [showUpi, setShowUpi] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -57,6 +62,9 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const name = data.display_name || data.username || "";
+  // Business tag (Restaurant / Cafe …) only when the owner
+  // left Show tag on in Profile (Mukesh, 2026-12-13).
+  const tag = visibleTag(data.category, data.socials);
   // Seller's WhatsApp orders switch (migration 0013): when OFF the
   // shop stays fully visible but every WhatsApp path goes away —
   // order buttons, cart, and the WhatsApp social icon too, so a
@@ -68,17 +76,40 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   // order buttons, no checkout, no WhatsApp social icon. The
   // orders ON/OFF switch still pauses the saved order too.
   const menuMode = isMenu(data);
-  const socials = Object.entries(data.socials || {}).filter(([k, v]) => isCompleteSocial(k, v) && ((acceptingOrders && !menuMode) || k !== "whatsapp"));
+  const socials = Object.entries(data.socials || {}).filter(([k, v]) => SOCIALS.some((x) => x.key === k) && isCompleteSocial(k, v) && ((acceptingOrders && !menuMode) || k !== "whatsapp"));
   const items = data.links.filter(isCatalogueProduct);
-  // Category tabs: small pills under the header ("All | Jeans |
-  // Cake") filtering the grid, derived from the products' own
-  // categories. Shown only on live pages (not compact dashboard
-  // previews) and only when the shop has 2+ categories among its
-  // live products — otherwise the page is exactly as before.
+  // Category tabs: small pills under the header ("All |
+  // Starters | Main Course") filtering the grid, derived from
+  // the items' own categories. Shown on the live QR page and in
+  // the dashboard Preview tab (categoryTabsInPreview) so preview
+  // matches customer view, only when there are 2+ categories,
+  // and only while the owner's Profile switch is ON (default).
   const categories = deriveCategories(items);
-  const showCategoryTabs = !compact && categories.length >= 2;
+  const showCategoryTabs =
+    showCategoryTabsOf(data.socials) &&
+    categories.length >= 2 &&
+    (!compact || categoryTabsInPreview);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const visibleItems = showCategoryTabs ? filterByCategory(items, activeCategory) : items;
+  const categoryTabs = showCategoryTabs ? (
+    <div className="mt-3 flex w-full gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Categories">
+      {[null, ...categories].map((category) => {
+        const selected = activeCategory === category;
+        return (
+          <button
+            key={category ?? "__all"}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => { setActiveCategory(category); setOpenItemId(null); }}
+            className={`flex min-h-[44px] max-w-[220px] shrink-0 items-center rounded-full px-4 py-2 text-left text-sm font-semibold leading-tight shadow-sm transition active:scale-95 ${selected ? "bg-page-fg text-page-bg" : "border border-page-border bg-page-btn text-page-btn-fg"}`}
+          >
+            <span className="line-clamp-2 break-words">{category ?? "All"}</span>
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
   // Buyer cart: live storefronts and demo shops only — compact
   // dashboard previews are static illustrations and get no cart.
   // Saved on the buyer's phone per shop; restored lines drop
@@ -144,9 +175,9 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
               ) : (
                 <div className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</div>
               )}
-              {data.category && (
+              {tag && (
                 <p className="mt-2">
-                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{data.category}</span>
+                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{tag}</span>
                 </p>
               )}
               {data.bio && <p className="mt-2 text-pretty text-[15px] leading-relaxed text-page-muted">{data.bio}</p>}
@@ -155,45 +186,29 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
         ) : (
           <>
             <header className="sticky top-3 z-40">
-              <div className="flex h-16 w-full items-center gap-3 rounded-full border border-page-border bg-page-btn px-3 text-page-btn-fg shadow-sm sm:px-4">
+              <div className="flex h-16 w-full items-center gap-3 rounded-full border border-page-border bg-page-btn px-3 py-2 text-page-btn-fg shadow-sm sm:px-4">
                 {data.avatar_url && !avatarFailed ? (
                   <img src={data.avatar_url} alt={`${name} logo`} onError={() => setAvatarFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
                 ) : (
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
                 )}
-                <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{name}</h1>
+                <h1 className="min-w-0 flex-1 break-words text-lg font-bold leading-tight tracking-tight line-clamp-2">{name}</h1>
                 {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} menuMode={menuMode} />}
               </div>
-              {showCategoryTabs && (
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product categories">
-                  {[null, ...categories].map((category) => {
-                    const selected = activeCategory === category;
-                    return (
-                      <button
-                        key={category ?? "__all"}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        onClick={() => { setActiveCategory(category); setOpenItemId(null); }}
-                        className={`flex min-h-[44px] max-w-[160px] shrink-0 items-center rounded-full px-4 text-sm font-semibold shadow-sm transition active:scale-95 ${selected ? "bg-page-fg text-page-bg" : "border border-page-border bg-page-btn text-page-btn-fg"}`}
-                      >
-                        <span className="truncate">{category ?? "All"}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {categoryTabs}
             </header>
-            {(data.category || data.bio) && (
+            {(tag || data.bio) && (
               <div className="mt-4 px-1">
-                {data.category && (
-                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{data.category}</span>
+                {tag && (
+                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{tag}</span>
                 )}
                 {data.bio && <p className="mt-2 text-pretty text-[15px] leading-relaxed text-page-muted">{data.bio}</p>}
               </div>
             )}
           </>
         )}
+
+        {compact ? categoryTabs : null}
 
         {socials.length > 0 && (
           <div className={`mt-6 flex gap-3 ${compact ? "self-center" : "self-center sm:self-start"}`}>

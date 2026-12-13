@@ -67,7 +67,7 @@ export function ReferralCard({ username }: { username: string | null }) {
 
       <div className="mt-4">
         <p className="text-sm font-medium text-muted-foreground">Your referral link</p>
-        <p className="mt-1 break-all text-base font-medium text-primary">{link.replace(/^https?:\/\//, "")}</p>
+        <p className="mt-1 select-all break-all text-base font-medium text-primary">{link.replace(/^https?:\/\//, "")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" onClick={copyLink} className="min-h-[44px]">
             <Copy className="h-4 w-4" /> Copy link

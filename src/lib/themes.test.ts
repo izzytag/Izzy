@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canAddLink, effectiveTheme, validateUsername, waLink } from "./themes";
+import { canAddLink, effectiveTheme, normalizeShopWhatsapp, validateUsername, waLink } from "./themes";
 
 describe("plan rules", () => {
   it("free plan allows up to 5 links", () => {
@@ -18,8 +18,29 @@ describe("plan rules", () => {
     expect(validateUsername("dashboard")).not.toBeNull();
     expect(validateUsername("priya")).toBeNull();
   });
+  it("rejects usernames that are real Izzy pages (static routes win over /$username)", () => {
+    // A shop claimed as "privacy" could never be reached:
+    // izzytag.shop/privacy always opens Izzy's Privacy page.
+    for (const name of ["guides", "contact", "terms", "privacy"]) {
+      expect(validateUsername(name)).toBe("That username is reserved");
+    }
+  });
   it("adds India code to 10-digit WhatsApp numbers", () => {
     expect(waLink("98765 43210")).toBe("https://wa.me/919876543210");
+  });
+  it("drops the trunk 0 from Indian WhatsApp numbers, with or without the 91", () => {
+    // "098765 43210" and "+91 098765 43210" are normal ways to
+    // write the number; wa.me needs 91 + the 10 digits, no 0.
+    expect(normalizeShopWhatsapp("098765 43210")).toEqual({ value: "919876543210", prefixed: "9876543210" });
+    expect(normalizeShopWhatsapp("+91 098765 43210")).toEqual({ value: "919876543210" });
+    expect(waLink("09876543210")).toBe("https://wa.me/919876543210");
+    expect(waLink("9109876543210")).toBe("https://wa.me/919876543210");
+  });
+  it("keeps complete international numbers and refuses incomplete ones", () => {
+    expect(normalizeShopWhatsapp("+91 98765 43210")).toEqual({ value: "919876543210" });
+    expect(normalizeShopWhatsapp("")).toEqual({ value: null });
+    expect(normalizeShopWhatsapp("98765")).toHaveProperty("error");
+    expect(waLink("14155552671")).toBe("https://wa.me/14155552671");
   });
 });
 

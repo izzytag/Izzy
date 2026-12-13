@@ -23,8 +23,18 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    Link: ({ children, to, className }: { children?: React.ReactNode; to?: string; className?: string }) => (
-      <a href={to ?? "#"} className={className}>{children}</a>
+    Link: ({
+      children,
+      to,
+      className,
+    }: {
+      children?: React.ReactNode;
+      to?: string;
+      className?: string;
+    }) => (
+      <a href={to ?? "#"} className={className}>
+        {children}
+      </a>
     ),
   };
 });
@@ -67,21 +77,21 @@ describe("Dashboard Home shows only the chosen type (2026-12-03)", () => {
   it("menu profile sees the menu card only", async () => {
     setProfile({ shop_type: "menu" });
     renderHome();
-    expect(await screen.findByText("Create a Menu Card")).toBeTruthy();
-    expect(screen.queryByText("Create a Shop")).toBeNull();
+    expect(await screen.findByText("Menu")).toBeTruthy();
+    expect(screen.queryByText("Shop")).toBeNull();
   });
 
   it("shop profile sees the shop card only", async () => {
     setProfile({ shop_type: "shop" });
     renderHome();
-    expect(await screen.findByText("Create a Shop")).toBeTruthy();
-    expect(screen.queryByText("Create a Menu Card")).toBeNull();
+    expect(await screen.findByText("Shop")).toBeTruthy();
+    expect(screen.queryByText("Menu")).toBeNull();
   });
 
   it("legacy profile (no shop_type) sees the shop card only", async () => {
     setProfile({ shop_type: null });
     renderHome();
-    expect(await screen.findByText("Create a Shop")).toBeTruthy();
-    expect(screen.queryByText("Create a Menu Card")).toBeNull();
+    expect(await screen.findByText("Shop")).toBeTruthy();
+    expect(screen.queryByText("Menu")).toBeNull();
   });
 });

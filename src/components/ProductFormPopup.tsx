@@ -99,13 +99,23 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteTimer = useRef<number | null>(null);
 
-  // Fresh form every time the pop-up opens, from the saved row
-  // when editing, so a photo saved earlier shows correctly.
+  // Fresh form every time the pop-up opens (or switches to a
+  // different dish), from the saved row when editing, so a photo
+  // saved earlier shows correctly. Keyed by dish id, not the link
+  // object: franchise callers rebuild that object on every parent
+  // render, and a background refetch re-rendering the page under
+  // the open pop-up must not wipe unsaved edits.
+  const formDishRef = useRef<string | null>(null);
   useEffect(() => {
-    if (open) {
-      setForm(link ? fromLink(link) : EMPTY);
-      setConfirmingDelete(false);
+    if (!open) {
+      formDishRef.current = null;
+      return;
     }
+    const dishKey = link?.id ?? "__new__";
+    if (formDishRef.current === dishKey) return;
+    formDishRef.current = dishKey;
+    setForm(link ? fromLink(link) : EMPTY);
+    setConfirmingDelete(false);
   }, [open, link]);
 
   useEffect(() => () => {

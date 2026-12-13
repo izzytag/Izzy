@@ -48,7 +48,7 @@ function MyShopPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{words.myPlace}</h1>
-        <p className="mt-1 text-base text-muted-foreground">See your {words.place} as buyers see it, or tap Edit to change your details.</p>
+        <p className="mt-1 text-base text-muted-foreground">{`See your ${words.place} as buyers see it, or tap Edit to change your details.`}</p>
       </div>
 
       {/* Preview / Edit toggle — Preview selected by default */}
@@ -95,9 +95,9 @@ function MyShopPage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{words.place === "menu" ? "Menu look" : "Shop look"}</span>
-            <span className="block truncate text-sm text-muted-foreground">Theme: {THEMES.find((t) => t.id === (p.theme ?? "light"))?.name ?? "Light"} · Social links · UPI</span>
+            <span className="line-clamp-2 break-words text-sm leading-tight text-muted-foreground">Theme: {THEMES.find((t) => t.id === (p.theme ?? "light"))?.name ?? "Light"} · Social links · UPI</span>
           </span>
-          <span className="text-sm font-semibold text-primary">Change</span>
+          <span className="shrink-0 text-sm font-semibold text-primary">Change</span>
         </Link>
       </section>
     </div>
