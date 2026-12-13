@@ -17,6 +17,7 @@ import {
 } from "@/lib/brand-color";
 import { TESTING_FREE, testingBanner, effectiveIsPro } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +40,7 @@ export function AppearancePage() {
   const { data: links } = useSuspenseQuery(linksQuery(acc.user.id));
   const qc = useQueryClient();
   const p = acc.profile;
+  const words = typeWords(shopTypeOf(p));
   const pro = effectiveIsPro(acc.isPro);
   const [theme, setTheme] = useState<ThemeId>((p.theme as ThemeId) ?? "light");
   const [socials, setSocials] = useState<Record<string, string>>((p.socials as Record<string, string>) ?? {});
@@ -120,9 +122,9 @@ export function AppearancePage() {
       <div className="space-y-6">
         <div>
           <Button variant="ghost" asChild className="min-h-[44px] px-2">
-            <Link to="/dashboard/store"><ArrowLeft className="h-4 w-4" /> Back to My Shop</Link>
+            <Link to="/dashboard/store"><ArrowLeft className="h-4 w-4" /> Back to {words.myPlace}</Link>
           </Button>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Shop look</h1>
+          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{words.place === "menu" ? "Menu" : "Shop"} look</h1>
         </div>
         <section className="rounded-3xl border bg-card p-5 sm:p-6">
           <h2 className="text-xl font-bold">Theme</h2>
@@ -186,7 +188,7 @@ export function AppearancePage() {
               </div>
               {custom && (
                 <>
-                  <p className="mt-3 text-sm text-muted-foreground">Your shop uses your custom colours instead of the theme colours.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">Your {words.place} uses your custom colours instead of the theme colours.</p>
                   <Button type="button" variant="ghost" onClick={clearColors} className="mt-1 min-h-[44px] px-2">Reset to theme</Button>
                 </>
               )}
