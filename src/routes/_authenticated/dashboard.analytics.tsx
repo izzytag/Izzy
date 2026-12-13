@@ -6,6 +6,7 @@ import { accountQuery, linksQuery } from "@/lib/account";
 import { statsQuery } from "@/lib/stats";
 import { sourceLabel } from "@/lib/source";
 import { isCatalogueProduct } from "@/lib/catalogue";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { Button } from "@/components/ui/button";
 
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -29,6 +30,7 @@ function AnalyticsPage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
   const { data: stats } = useSuspenseQuery(statsQuery(acc.user.id, acc.isPro));
   const { data: links } = useSuspenseQuery(linksQuery(acc.user.id));
+  const words = typeWords(shopTypeOf(acc.profile));
   const [range, setRange] = useState<7 | 30>(7);
   // Plan gating, unchanged: Free always sees the last 7 days, Pro can
   // switch to 30. No longer windows are offered.
@@ -101,11 +103,11 @@ function AnalyticsPage() {
         <section className="rounded-3xl border bg-card p-6 sm:p-8">
           <h2 className="text-lg font-bold">No visits yet</h2>
           <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">
-            Your analytics will appear here once customers start visiting your shop — shop views, product views
-            and WhatsApp taps, counted as they happen.
+            Your analytics will appear here once customers start visiting your {words.place} — {words.place} views
+            {words.place === "menu" ? " and dish views" : ", product views and WhatsApp taps"}, counted as they happen.
           </p>
           <Button asChild className="mt-4 min-h-[44px]">
-            <Link to="/dashboard/qr"><Share2 className="h-4 w-4" /> Share your shop</Link>
+            <Link to="/dashboard/qr"><Share2 className="h-4 w-4" /> Share your {words.place}</Link>
           </Button>
         </section>
       ) : (
