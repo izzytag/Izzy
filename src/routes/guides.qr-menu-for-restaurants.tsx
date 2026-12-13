@@ -1,8 +1,33 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
-import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 
 const HERO_IMAGE = "https://izzytag.shop/examples/spice-veg-biryani.webp";
+
+/** The "Common questions about QR menus" Q&A rendered below, word
+ *  for word, for FAQPage structured data. Keep the two in step. */
+const QR_MENU_FAQS = [
+  {
+    q: "Do customers need an app to see a QR menu?",
+    a: "No. The QR code opens your menu in the phone browser. Any smartphone camera can scan it.",
+  },
+  {
+    q: "What if a customer has no smartphone or prefers paper?",
+    a: "Keep one printed menu at the counter as a backup. The QR menu serves most tables; the paper copy covers the rest.",
+  },
+  {
+    q: "Does the QR code change when I update my menu?",
+    a: "No. The QR always points to your menu page, so the same printed code keeps working after every price change or new dish. You print it once.",
+  },
+  {
+    q: "How do orders work with a QR menu?",
+    a: "Customers save the dishes they want on the menu page and show the saved order — items and quantities — at the counter or to your staff. Billing happens at your counter as usual. Menu mode on Izzy does not take orders on WhatsApp; it is built for in-restaurant use.",
+  },
+  {
+    q: "How much does a QR menu cost?",
+    a: "On Izzy, the Free plan covers up to 5 dishes. Pro is ₹99/month in India ($1/month elsewhere) for unlimited dishes, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
+  },
+] as const;
 
 export const Route = createFileRoute("/guides/qr-menu-for-restaurants")({
   head: () => ({
@@ -35,6 +60,10 @@ export const Route = createFileRoute("/guides/qr-menu-for-restaurants")({
           { name: "Guides", path: "/guides" },
           { name: "QR Menu for Restaurants in India — How It Works", path: "/guides/qr-menu-for-restaurants" },
         ]),
+      },
+      {
+        type: "application/ld+json",
+        children: faqPageJsonLd(QR_MENU_FAQS),
       },
     ],
   }),

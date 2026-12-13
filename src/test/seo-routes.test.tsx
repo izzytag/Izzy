@@ -148,6 +148,29 @@ describe("public route head tags", () => {
     expect(parsed.mainEntity.map((q) => q.name)).toContain("How do I cancel?");
     expect(parsed.mainEntity.map((q) => q.name)).toContain("Does Pro cost the same for a Menu Card?");
   });
+
+  it("QR menu guide head carries FAQPage JSON-LD matching its rendered common questions", () => {
+    const head = getHead(QrMenuRoute);
+    const faqScript = head.scripts?.find((s) => {
+      if (s.type !== "application/ld+json" || !s.children) return false;
+      try {
+        return (JSON.parse(s.children) as { "@type"?: string })["@type"] === "FAQPage";
+      } catch {
+        return false;
+      }
+    });
+    expect(faqScript).toBeDefined();
+    const parsed = JSON.parse(faqScript!.children!) as {
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(parsed.mainEntity).toHaveLength(5);
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Do customers need an app to see a QR menu?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Does the QR code change when I update my menu?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("How do orders work with a QR menu?");
+    for (const q of parsed.mainEntity) {
+      expect(q.acceptedAnswer.text.length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("shop page head tags", () => {
