@@ -255,10 +255,11 @@ describe("articleJsonLd", () => {
         description: "A practical guide.",
         path: "/guides/sell-on-whatsapp",
       }),
-    ) as { "@type": string; headline: string; mainEntityOfPage: string };
+    ) as { "@type": string; headline: string; inLanguage: string; mainEntityOfPage: string };
 
     expect(parsed["@type"]).toBe("Article");
     expect(parsed.headline).toBe("How to sell on WhatsApp with a shop link");
+    expect(parsed.inLanguage).toBe("en-IN");
     expect(parsed.mainEntityOfPage).toBe(`${SITE_URL}/guides/sell-on-whatsapp`);
   });
 

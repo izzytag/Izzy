@@ -85,6 +85,9 @@ export function articleJsonLd(opts: { title: string; description: string; path: 
     "@type": "Article",
     headline: opts.title,
     description: opts.description,
+    // Guides are written in Indian English, matching the en-IN
+    // document language and og:locale every public page declares.
+    inLanguage: "en-IN",
     mainEntityOfPage: `${SITE_URL}${opts.path}`,
     author: { "@type": "Organization", name: "izzy", url: `${SITE_URL}/` },
     publisher: {
