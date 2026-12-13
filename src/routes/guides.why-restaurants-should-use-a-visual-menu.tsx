@@ -49,6 +49,8 @@ function WhyVisualMenu() {
     >
       <img
         src="/examples/spice-paneer-butter-masala.webp"
+        width={1024}
+        height={1024}
         alt="Visual menu for restaurants — paneer butter masala dish photo on a digital menu card"
         fetchPriority="high"
         decoding="async"
@@ -80,6 +82,8 @@ function WhyVisualMenu() {
       <GuideH2>Visual menu, zero photography budget</GuideH2>
       <img
         src="/examples/spice-dal-makhani.webp"
+        width={1000}
+        height={1000}
         alt="QR menu for restaurants in India — dal makhani photo taken on a phone for a visual menu"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -106,6 +110,8 @@ function WhyVisualMenu() {
       <GuideH2>Start today</GuideH2>
       <img
         src="/examples/spice-gulab-jamun.webp"
+        width={500}
+        height={500}
         alt="Restaurant menu design — gulab jamun dessert photo on a visual digital menu"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"

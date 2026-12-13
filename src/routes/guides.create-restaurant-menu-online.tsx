@@ -75,6 +75,8 @@ function CreateRestaurantMenuOnline() {
     >
       <img
         src="/examples/spice-butter-chicken.webp"
+        width={1200}
+        height={1200}
         alt="How to create a digital menu for free — butter chicken dish photo on an online restaurant menu"
         fetchPriority="high"
         decoding="async"
@@ -106,6 +108,8 @@ function CreateRestaurantMenuOnline() {
       <GuideH2>Step 3 — Let AI draft the menu</GuideH2>
       <img
         src="/examples/spice-paneer-tikka.webp"
+        width={527}
+        height={703}
         alt="Create a restaurant menu online — paneer tikka photo turned into a menu draft by AI"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -177,6 +181,8 @@ function CreateRestaurantMenuOnline() {
       <GuideH2>Create your digital menu now</GuideH2>
       <img
         src="/examples/spice-chicken-biryani.webp"
+        width={1024}
+        height={1024}
         alt="Digital menu created online for free — chicken biryani with Half and Full portion prices"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"

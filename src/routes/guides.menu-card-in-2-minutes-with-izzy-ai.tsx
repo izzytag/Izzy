@@ -49,6 +49,8 @@ function MenuCardIn2Minutes() {
     >
       <img
         src="/examples/spice-butter-chicken.webp"
+        width={1200}
+        height={1200}
         alt="Digital menu card for a restaurant in India — butter chicken dish photo on an Izzy menu"
         fetchPriority="high"
         decoding="async"
@@ -79,6 +81,8 @@ function MenuCardIn2Minutes() {
       <GuideH2>Step 2 — Upload your dish photos (30 seconds)</GuideH2>
       <img
         src="/examples/spice-paneer-tikka.webp"
+        width={527}
+        height={703}
         alt="Upload dish photos from your phone — paneer tikka starter for a restaurant menu card"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -98,6 +102,8 @@ function MenuCardIn2Minutes() {
       <GuideH2>Step 4 — Publish and print your QR (30 seconds)</GuideH2>
       <img
         src="/examples/spice-chicken-biryani.webp"
+        width={1024}
+        height={1024}
         alt="QR code menu for restaurants — chicken biryani on a published Izzy menu card"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"

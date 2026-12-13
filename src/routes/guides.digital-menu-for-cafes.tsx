@@ -75,6 +75,8 @@ function DigitalMenuForCafes() {
     >
       <img
         src="/examples/spice-cold-coffee.webp"
+        width={1200}
+        height={1033}
         alt="Digital menu for cafes — cold coffee photo on a cafe menu card customers open by scanning a counter QR code"
         fetchPriority="high"
         decoding="async"
@@ -116,6 +118,8 @@ function DigitalMenuForCafes() {
       <GuideH2>Create your cafe menu with Izzy in 2 minutes</GuideH2>
       <img
         src="/examples/chocolate-cake.webp"
+        width={1920}
+        height={1280}
         alt="Create a digital menu for your cafe — chocolate cake photo uploaded from a phone"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -169,6 +173,8 @@ function DigitalMenuForCafes() {
       <GuideH2>Start your cafe menu today</GuideH2>
       <img
         src="/examples/sourdough-loaf.webp"
+        width={1920}
+        height={1280}
         alt="Cafe QR menu card — sourdough loaf on a digital menu opened from a counter QR code"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"

@@ -49,6 +49,8 @@ function MenuPhotosEffect() {
     >
       <img
         src="/examples/spice-chicken-65.webp"
+        width={1200}
+        height={900}
         alt="Why menu photos increase sales — chicken 65 starter photo customers notice first"
         fetchPriority="high"
         decoding="async"
@@ -71,6 +73,8 @@ function MenuPhotosEffect() {
       <GuideH2>Good photos are already in your pocket</GuideH2>
       <img
         src="/examples/spice-masala-papad.webp"
+        width={1200}
+        height={1800}
         alt="Food photos menu psychology — masala papad close-up phone photo on a digital menu"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -103,6 +107,8 @@ function MenuPhotosEffect() {
       <GuideH2>Give your food the menu it deserves</GuideH2>
       <img
         src="/examples/spice-brownie-ice-cream.webp"
+        width={900}
+        height={541}
         alt="Visual menu benefits — brownie with ice cream dessert photo that sells the second item"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"

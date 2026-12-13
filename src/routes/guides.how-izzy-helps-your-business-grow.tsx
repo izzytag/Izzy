@@ -49,6 +49,8 @@ function HowIzzyHelpsGrow() {
     >
       <img
         src="/examples/chocolate-cake.webp"
+        width={1920}
+        height={1280}
         alt="Grow your small business online in India — home baker's chocolate cake on an Izzy shop page"
         fetchPriority="high"
         decoding="async"
@@ -87,6 +89,8 @@ function HowIzzyHelpsGrow() {
       <GuideH2>Built for how India sells</GuideH2>
       <img
         src="/examples/sourdough-loaf.webp"
+        width={1920}
+        height={1280}
         alt="Online shop for small business — sourdough loaf product photo with price on one link"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -109,6 +113,8 @@ function HowIzzyHelpsGrow() {
       <GuideH2>Your next customer is already looking</GuideH2>
       <img
         src="/examples/handmade-candle.webp"
+        width={1600}
+        height={1600}
         alt="Sell on WhatsApp in India — handmade candle listed with photo and price on an Izzy shop"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"

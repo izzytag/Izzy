@@ -47,6 +47,8 @@ function HowToSellOnlineInIndia() {
     >
       <img
         src="/guides/how-to-sell-online-in-india-hero.webp"
+        width={1920}
+        height={1280}
         alt="How to sell online in India — small business owner showing her online shop on her phone"
         fetchPriority="high"
         decoding="async"
@@ -60,6 +62,8 @@ function HowToSellOnlineInIndia() {
       <GuideH2>Step 1: Put your products and prices in one place</GuideH2>
       <img
         src="/guides/how-to-sell-online-in-india-step1-catalogue.webp"
+        width={1280}
+        height={1920}
         alt="Create your online shop in India — products with photos and prices on one shop link"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -113,6 +117,8 @@ function HowToSellOnlineInIndia() {
       <GuideH2>Step 2: Take orders on WhatsApp</GuideH2>
       <img
         src="/guides/how-to-sell-online-in-india-step2-whatsapp.webp"
+        width={1920}
+        height={1280}
         alt="Sell on WhatsApp — customer orders a product directly in a WhatsApp chat"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
@@ -151,6 +157,8 @@ function HowToSellOnlineInIndia() {
       <GuideH2>Step 3: Share your shop link everywhere your customers already are</GuideH2>
       <img
         src="/guides/how-to-sell-online-in-india-step3-share-link.webp"
+        width={1920}
+        height={1280}
         alt="Instagram bio shop link — share your online shop link and QR code with customers"
         loading="lazy"
         className="mt-6 w-full rounded-xl object-cover"
