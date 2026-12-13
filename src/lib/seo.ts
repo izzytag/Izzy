@@ -20,6 +20,11 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 export const DEFAULT_OG_IMAGE_WIDTH = "1200";
 export const DEFAULT_OG_IMAGE_HEIGHT = "630";
 
+/** Alt text for DEFAULT_OG_IMAGE, for og:image:alt/twitter:image:alt.
+ *  Describes the banner itself; only claimed for that image. */
+export const DEFAULT_OG_IMAGE_ALT =
+  "Izzy — Your menu card in 2 minutes. izzytag.shop, with a phone showing a restaurant menu.";
+
 /**
  * Escape serialized JSON for safe embedding in a <script> block.
  * JSON.stringify does not escape < > &, so a value containing
@@ -291,19 +296,23 @@ export function seoHead({
       { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
-      // Dimensions only for the default banner — pages that pass
-      // their own ogImage keep their own size, so no width/height
-      // is claimed for them.
+      // Dimensions and alt text only for the default banner — pages
+      // that pass their own ogImage keep their own size and subject,
+      // so neither is claimed for them.
       ...(ogImage === DEFAULT_OG_IMAGE
         ? [
             { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
             { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
+            { property: "og:image:alt", content: DEFAULT_OG_IMAGE_ALT },
           ]
         : []),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: ogTitle ?? title },
       { name: "twitter:description", content: ogDescription ?? description },
       { name: "twitter:image", content: ogImage },
+      ...(ogImage === DEFAULT_OG_IMAGE
+        ? [{ name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT }]
+        : []),
     ],
     links: [{ rel: "canonical", href: url }],
   };

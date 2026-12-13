@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
   LEGACY_GUIDE_REDIRECTS,
   STATIC_SITEMAP_PATHS,
   SITE_URL,
@@ -194,10 +195,12 @@ describe("seoHead", () => {
     expect(head.meta).toContainEqual({ name: "twitter:title", content: "OG title" });
   });
 
-  it("declares og:image dimensions only for the default banner", () => {
+  it("declares og:image dimensions and alt text only for the default banner", () => {
     const withDefault = seoHead({ title: "izzy", description: "Shop.", path: "/" });
     expect(withDefault.meta).toContainEqual({ property: "og:image:width", content: "1200" });
     expect(withDefault.meta).toContainEqual({ property: "og:image:height", content: "630" });
+    expect(withDefault.meta).toContainEqual({ property: "og:image:alt", content: DEFAULT_OG_IMAGE_ALT });
+    expect(withDefault.meta).toContainEqual({ name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT });
 
     const withCustom = seoHead({
       title: "izzy",
@@ -207,6 +210,8 @@ describe("seoHead", () => {
     });
     expect(withCustom.meta).not.toContainEqual({ property: "og:image:width", content: "1200" });
     expect(withCustom.meta).not.toContainEqual({ property: "og:image:height", content: "630" });
+    expect(withCustom.meta).not.toContainEqual({ property: "og:image:alt", content: DEFAULT_OG_IMAGE_ALT });
+    expect(withCustom.meta).not.toContainEqual({ name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT });
   });
 
   it("uses the site root as the canonical URL for the homepage", () => {
