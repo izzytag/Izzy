@@ -136,7 +136,7 @@ const FAQS = [
   { q: "What is Izzy?", a: "Izzy gives your business one link — izzytag.shop/yourname. Choose a Menu Card to show your restaurant's dishes with prices and a saved order at the counter, or a Shop to sell products with orders on WhatsApp. No website, no technical skills needed." },
   { q: "How do I create my menu card?", a: "Sign up free, pick your name (your link becomes izzytag.shop/yourname), choose Menu Card, then upload dish photos — AI builds the menu, you add prices. Most menus are ready to share in a few minutes. Selling products instead? Choose Shop and add products the same way." },
   { q: "Why does the Menu Card saved order not show prices?", a: "Because tax differs per dish, the saved order lists items and quantities only — prices are shown on the menu itself, and the bill stays between you and your customer." },
-  { q: "Menu Card or Shop — which one should I choose?", a: "Choose a Menu Card if you run a restaurant or cafe and customers order at the counter or table. Choose a Shop if you sell products and take orders on WhatsApp. Choose your type when you sign up — shop or menu card. To use the other type, create a new account." },
+  { q: "Menu Card or Shop — which one should I choose?", a: "Choose a Menu Card if you run a restaurant or cafe and customers order at the counter or table. Choose a Shop if you sell products and take orders on WhatsApp. Choose your type when you sign up — menu card or shop. To use the other type, create a new account." },
   { q: "Does Izzy process payments?", a: "No. Izzy never touches the money for your orders: customers pay you directly — UPI, cash, bank transfer, whatever you both agree. (If you choose an Izzy Pro subscription, that subscription is billed separately.)" },
   { q: "Can I edit my items later?", a: "Anytime. From your dashboard you can change prices, photos and descriptions, hide an item, or prepare new items as drafts and switch them on when you're ready. Changes appear on your page straight away." },
   { q: "How do I make a QR code menu for my restaurant?", a: "Create your free Izzy page, choose Menu Card, add your dishes with photos and prices, then print the QR code from your dashboard and place it on every table. Customers scan and see your full menu — no app needed." },
@@ -215,7 +215,7 @@ export function Landing() {
             </Reveal>
           </div>
           <p className="mx-auto mt-10 max-w-2xl text-center text-lg leading-relaxed text-muted-foreground">
-            Both run on one link — izzytag.shop/yourname — and both are free to start. Choose your type when you sign up — shop or menu card.
+            Both run on one link — izzytag.shop/yourname — and both are free to start. Choose your type when you sign up — menu card or shop.
           </p>
         </Reveal>
       </Section>
