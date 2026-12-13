@@ -21,7 +21,7 @@ import { FREE_LINK_LIMIT } from "@/lib/themes";
 import { proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
-import { MENU_CATEGORIES } from "@/lib/shop-type";
+import { MENU_CATEGORIES, typeWords } from "@/lib/shop-type";
 import { createAiCatalogueDraft } from "@/lib/ai-catalogue.functions";
 import {
   buildProductInsert,
@@ -99,6 +99,9 @@ export function useBulkCatalogue({
   // Category choices follow the page type, same as the Add Product /
   // Add Dish pop-up: menu shops pick from menu categories.
   const categories: readonly string[] = menuMode ? MENU_CATEGORIES : PRODUCT_CATEGORIES;
+  // Publish outcome messages follow the page type: dishes on a menu,
+  // products on a shop.
+  const words = typeWords(menuMode ? "menu" : "shop");
   const region = useRegion();
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<BulkPhoto[]>([]);
@@ -453,7 +456,7 @@ export function useBulkCatalogue({
           toast.error(
             hitLimit
               ? "You've reached the free plan limit. Upgrade to Pro for unlimited items."
-              : "Couldn't publish a product — please try again.",
+              : `Couldn't publish a ${words.item} — please try again.`,
           );
           break;
         }
@@ -469,16 +472,16 @@ export function useBulkCatalogue({
     setSelectedIds([]);
     onPublished();
     toast.success(
-      `${published} ${published === 1 ? "product is" : "products are"} now live on your shop.`,
+      `${published} ${published === 1 ? `${words.item} is` : `${words.itemsLower} are`} now live on your ${words.place}.`,
     );
     const parts: string[] = [];
     if (notReady > 0)
       parts.push(
-        `${notReady} ${notReady === 1 ? "product still needs" : "products still need"} a name and price and ${notReady === 1 ? "stays" : "stay"} as drafts.`,
+        `${notReady} ${notReady === 1 ? `${words.item} still needs` : `${words.itemsLower} still need`} a name and price and ${notReady === 1 ? "stays" : "stay"} as drafts.`,
       );
     if (heldBack.length > 0)
       parts.push(
-        `${heldBack.length} ${heldBack.length === 1 ? "product stays" : "products stay"} as drafts — the Free plan allows ${FREE_LINK_LIMIT} items.`,
+        `${heldBack.length} ${heldBack.length === 1 ? `${words.item} stays` : `${words.itemsLower} stay`} as drafts — the Free plan allows ${FREE_LINK_LIMIT} items.`,
       );
     setHeldBackNote(parts.length ? parts.join(" ") : null);
   }
