@@ -394,6 +394,13 @@ describe("SEO work 2026-11-24", () => {
     expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}/contact`);
   });
 
+  it("document language is en-IN, matching the og:locale every page declares", () => {
+    const root = readFileSync(resolve(process.cwd(), "src/routes/__root.tsx"), "utf8");
+    expect(root).toContain('<html lang="en-IN">');
+    const errorPage = readFileSync(resolve(process.cwd(), "src/lib/error-page.ts"), "utf8");
+    expect(errorPage).toContain('<html lang="en-IN">');
+  });
+
   it("guide hero images load at high priority; below-fold images stay lazy", () => {
     const heroGuides = [
       "guides.create-restaurant-menu-online.tsx",
