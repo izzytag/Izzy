@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { accountQuery } from "@/lib/account";
 import { SUPPORT_CATEGORIES } from "@/lib/admin";
+import { shopTypeOf, typeWords, type TypeWords } from "@/lib/shop-type";
 import { submitSupportTicket } from "@/lib/admin.functions";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -28,35 +29,50 @@ export const Route = createFileRoute("/_authenticated/dashboard/support")({
  * in-app reply or a notification. There is no attachment field because
  * there is no secure upload for support files.
  */
-const FAQS: { q: string; a: string }[] = [
-  {
-    q: "How do customers order from my shop?",
-    a: "Customers browse your shop link, open a product, and tap the WhatsApp order button. WhatsApp opens with a ready-written message about that product — the customer reviews it and sends it themselves, and the conversation happens between you and them on WhatsApp. An order is only an order once you've agreed it there.",
-  },
-  {
-    q: "How do I add or change products?",
-    a: "Go to Products in your dashboard to add, edit, hide or delete items. New items start as drafts; switch them on when they're ready and they'll appear on your shop straight away.",
-  },
-  {
-    q: "How do I change my WhatsApp number?",
-    a: "Open My Shop and edit the WhatsApp number there. Double-check it carefully — every future customer enquiry goes to the number you save, and the example message on that page shows exactly what customers will send.",
-  },
-  {
-    q: "How does Pro billing work?",
-    a: "Pro is billed monthly through Razorpay (₹99/month in India). Your subscription renews automatically each month until you cancel. You can cancel anytime from the Plan page — Pro then stays on until the end of the period you've already paid for.",
-  },
-  {
-    q: "What happens when Pro ends?",
-    a: "Your shop goes back to the Free plan and nothing is deleted — all your products stay live. If you have more than 5 items you just can't add new ones until you're under the Free limit or back on Pro. Pro themes stop applying and analytics go back to the last 7 days.",
-  },
-  {
-    q: "What does izzy count in Analytics?",
-    a: "Shop visits (once per visitor session), product views (when a customer opens a product's details) and WhatsApp button taps, with a simple source label like Instagram or your QR code when the link provides one. We don't collect your visitors' names, phone numbers or messages, and only you can see your shop's analytics.",
-  },
-];
+function faqsFor(words: TypeWords): { q: string; a: string }[] {
+  const menu = words.place === "menu";
+  return [
+    menu
+      ? {
+          q: "How do customers order from my menu?",
+          a: "Customers open your menu link, browse your dishes and save the items and quantities they want. They show the saved order at your counter, and you take the order and payment there — menu cards do not take orders or payments online.",
+        }
+      : {
+          q: "How do customers order from my shop?",
+          a: "Customers browse your shop link, open a product, and tap the WhatsApp order button. WhatsApp opens with a ready-written message about that product — the customer reviews it and sends it themselves, and the conversation happens between you and them on WhatsApp. An order is only an order once you've agreed it there.",
+        },
+    {
+      q: `How do I add or change ${words.itemsLower}?`,
+      a: `Go to ${words.items} in your dashboard to add, edit, hide or delete items. New items start as drafts; switch them on when they're ready and they'll appear on your ${words.place} straight away.`,
+    },
+    ...(menu
+      ? []
+      : [
+          {
+            q: "How do I change my WhatsApp number?",
+            a: "Open My Shop and edit the WhatsApp number there. Double-check it carefully — every future customer enquiry goes to the number you save, and the example message on that page shows exactly what customers will send.",
+          },
+        ]),
+    {
+      q: "How does Pro billing work?",
+      a: "Pro is billed monthly through Razorpay (₹99/month in India). Your subscription renews automatically each month until you cancel. You can cancel anytime from the Plan page — Pro then stays on until the end of the period you've already paid for.",
+    },
+    {
+      q: "What happens when Pro ends?",
+      a: `Your ${words.place} goes back to the Free plan and nothing is deleted — all your ${words.itemsLower} stay live. If you have more than 5 items you just can't add new ones until you're under the Free limit or back on Pro. Pro themes stop applying and analytics go back to the last 7 days.`,
+    },
+    {
+      q: "What does izzy count in Analytics?",
+      a: menu
+        ? "Menu visits (once per visitor session) and dish views (when a customer opens a dish's details), with a simple source label like Instagram or your QR code when the link provides one. We don't collect your visitors' names, phone numbers or messages, and only you can see your menu's analytics."
+        : "Shop visits (once per visitor session), product views (when a customer opens a product's details) and WhatsApp button taps, with a simple source label like Instagram or your QR code when the link provides one. We don't collect your visitors' names, phone numbers or messages, and only you can see your shop's analytics.",
+    },
+  ];
+}
 
 function SupportPage() {
   const { data: acc } = useSuspenseQuery(accountQuery);
+  const words = typeWords(shopTypeOf(acc.profile));
   const [category, setCategory] = useState<string>(SUPPORT_CATEGORIES[0]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -81,7 +97,7 @@ function SupportPage() {
       return;
     }
     const body = [
-      "What was the most confusing part of creating your shop?",
+      `What was the most confusing part of creating your ${words.place}?`,
       fbConfusing.trim() || "—",
       "",
       "What would make izzy more useful for your business?",
@@ -123,7 +139,7 @@ function SupportPage() {
       <section className="rounded-xl border bg-card p-5 sm:p-6">
         <h2 className="text-xl font-bold">Common questions</h2>
         <Accordion type="single" collapsible className="mt-2">
-          {FAQS.map((f) => (
+          {faqsFor(words).map((f) => (
             <AccordionItem key={f.q} value={f.q}>
               <AccordionTrigger className="text-left text-base font-semibold hover:no-underline">{f.q}</AccordionTrigger>
               <AccordionContent className="text-base leading-relaxed text-muted-foreground">{f.a}</AccordionContent>
@@ -213,7 +229,7 @@ function SupportPage() {
         ) : (
           <form onSubmit={submitFeedback} className="mt-4 space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="fb-confusing">What was the most confusing part of creating your shop?</Label>
+              <Label htmlFor="fb-confusing">What was the most confusing part of creating your {words.place}?</Label>
               <Textarea
                 id="fb-confusing"
                 maxLength={400}
