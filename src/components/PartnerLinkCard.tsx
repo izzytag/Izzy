@@ -52,7 +52,7 @@ export function PartnerLinkCard({ link, downloadName }: { link: string; download
       try {
         await navigator.share({
           title: "Izzy Partner",
-          text: "Create your free online shop or menu card on Izzy — orders on WhatsApp, no app needed.",
+          text: "Create your free menu card or online shop on Izzy — one link, no app needed.",
           url: link,
         });
         return;
