@@ -404,11 +404,13 @@ describe("itemListJsonLd", () => {
       ]),
     ) as {
       "@type": string;
+      inLanguage: string;
       numberOfItems: number;
       itemListElement: { position: number; name: string; url: string }[];
     };
 
     expect(parsed["@type"]).toBe("ItemList");
+    expect(parsed.inLanguage).toBe("en-IN");
     expect(parsed.numberOfItems).toBe(2);
     expect(parsed.itemListElement).toEqual([
       {
