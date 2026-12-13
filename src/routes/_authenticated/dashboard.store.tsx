@@ -94,7 +94,7 @@ function MyShopPage() {
             <span className="h-5 w-5 rounded-full border bg-muted" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Shop look</span>
+            <span className="block font-semibold">{words.place === "menu" ? "Menu look" : "Shop look"}</span>
             <span className="block truncate text-sm text-muted-foreground">Theme: {THEMES.find((t) => t.id === (p.theme ?? "light"))?.name ?? "Light"} · Social links · UPI</span>
           </span>
           <span className="text-sm font-semibold text-primary">Change</span>
