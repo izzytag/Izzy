@@ -80,7 +80,7 @@ export function PartnerLinkCard({ link, downloadName }: { link: string; download
     <section className="rounded-xl border bg-card p-5">
       <h2 className="font-bold">Your personal link</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Share this link or QR code with shops and restaurants. Anyone who signs up through it is recorded as your
+        Share this link or QR code with restaurants and shops. Anyone who signs up through it is recorded as your
         customer.
       </p>
       <div className="mt-4 flex justify-center">
