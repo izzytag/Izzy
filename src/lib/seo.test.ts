@@ -178,7 +178,11 @@ describe("seoHead", () => {
     expect(head.meta).toContainEqual({ name: "twitter:title", content: "Pricing — izzy" });
     expect(head.meta).toContainEqual({ name: "twitter:description", content: "Simple pricing." });
     expect(head.meta).toContainEqual({ name: "twitter:image", content: DEFAULT_OG_IMAGE });
-    expect(head.links).toEqual([{ rel: "canonical", href: `${SITE_URL}/pricing` }]);
+    expect(head.links).toEqual([
+      { rel: "canonical", href: `${SITE_URL}/pricing` },
+      { rel: "alternate", hrefLang: "en-IN", href: `${SITE_URL}/pricing` },
+      { rel: "alternate", hrefLang: "x-default", href: `${SITE_URL}/pricing` },
+    ]);
   });
 
   it("honours og overrides and a custom image", () => {
@@ -295,7 +299,11 @@ describe("seoHead", () => {
   it("uses the site root as the canonical URL for the homepage", () => {
     const head = seoHead({ title: "izzy", description: "Shop.", path: "/" });
 
-    expect(head.links).toEqual([{ rel: "canonical", href: `${SITE_URL}/` }]);
+    expect(head.links).toEqual([
+      { rel: "canonical", href: `${SITE_URL}/` },
+      { rel: "alternate", hrefLang: "en-IN", href: `${SITE_URL}/` },
+      { rel: "alternate", hrefLang: "x-default", href: `${SITE_URL}/` },
+    ]);
     expect(head.meta).toContainEqual({ property: "og:url", content: `${SITE_URL}/` });
   });
 
@@ -306,6 +314,8 @@ describe("seoHead", () => {
     const noindex = seoHead({ title: "Demo — izzy", description: "Demo.", path: "/demo", robots: "noindex" });
     expect(noindex.meta).toContainEqual({ name: "robots", content: "noindex" });
     expect(noindex.links).toEqual([{ rel: "canonical", href: `${SITE_URL}/demo` }]);
+    // No hreflang alternates on a noindex page: search engines ignore
+    // them there, so only the canonical is declared.
   });
 });
 

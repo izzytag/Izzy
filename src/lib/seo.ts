@@ -395,6 +395,18 @@ export function seoHead({
           ? [{ name: "twitter:image:alt", content: ogImageAlt }]
           : []),
     ],
-    links: [{ rel: "canonical", href: url }],
+    links: [
+      { rel: "canonical", href: url },
+      // Self-referencing hreflang: the site is written in Indian
+      // English (en-IN document language, og:locale en_IN), and the
+      // same URL is the fallback for every other locale. Omitted on
+      // noindex pages, where hreflang would be ignored anyway.
+      ...(robots?.includes("noindex")
+        ? []
+        : [
+            { rel: "alternate", hrefLang: "en-IN", href: url },
+            { rel: "alternate", hrefLang: "x-default", href: url },
+          ]),
+    ],
   };
 }
