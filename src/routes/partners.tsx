@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Link2, Store, UserRoundPlus, Wallet } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/partners")({
   head: () => ({
@@ -15,6 +15,15 @@ export const Route = createFileRoute("/partners")({
       ogDescription:
         "Earn ₹50/month for every restaurant or shop you bring to Izzy, for as long as they pay. Sign up free, then apply from your dashboard.",
     }),
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Partners", path: "/partners" },
+        ]),
+      },
+    ],
   }),
   component: PartnersPage,
 });

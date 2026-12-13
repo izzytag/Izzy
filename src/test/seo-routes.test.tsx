@@ -18,6 +18,7 @@ import { Route as MenuPhotosRoute } from "@/routes/guides.what-happens-when-cust
 import { Route as QrMenuRoute } from "@/routes/guides.qr-menu-for-restaurants";
 import { Route as CreateMenuRoute } from "@/routes/guides.create-restaurant-menu-online";
 import { Route as CafeMenuRoute } from "@/routes/guides.digital-menu-for-cafes";
+import { Route as PartnersRoute } from "@/routes/partners";
 import { Route as ContactRoute } from "@/routes/contact";
 import { Route as TermsRoute } from "@/routes/terms";
 import { Route as PrivacyRoute } from "@/routes/privacy";
@@ -64,6 +65,7 @@ const STATIC_ROUTES: { path: string; route: unknown }[] = [
   { path: "/guides/qr-menu-for-restaurants", route: QrMenuRoute },
   { path: "/guides/create-restaurant-menu-online", route: CreateMenuRoute },
   { path: "/guides/digital-menu-for-cafes", route: CafeMenuRoute },
+  { path: "/partners", route: PartnersRoute },
   { path: "/contact", route: ContactRoute },
   { path: "/terms", route: TermsRoute },
   { path: "/privacy", route: PrivacyRoute },
@@ -333,6 +335,24 @@ describe("SEO work 2026-11-24", () => {
       expect(breadcrumb!.itemListElement.map((i) => i.name)).toEqual(["Home", "Guides", g.name]);
       expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}${g.path}`);
     }
+  });
+
+  it("partners head carries a Home → Partners BreadcrumbList", () => {
+    const head = getHead(PartnersRoute);
+    const breadcrumb = head.scripts
+      ?.map((s) => {
+        try {
+          return JSON.parse(s.children ?? "") as { "@type"?: string };
+        } catch {
+          return null;
+        }
+      })
+      .find((p) => p?.["@type"] === "BreadcrumbList") as
+      | { itemListElement: { position: number; name: string; item: string }[] }
+      | undefined;
+    expect(breadcrumb).toBeDefined();
+    expect(breadcrumb!.itemListElement.map((i) => i.name)).toEqual(["Home", "Partners"]);
+    expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}/partners`);
   });
 
   it("shop head emits one Product node per catalogue item, with an Offer only for parsed prices", () => {
