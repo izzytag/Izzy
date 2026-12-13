@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
-import { seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,17 @@ export const Route = createFileRoute("/contact")({
       description: "Questions about your Izzy menu card or shop, billing, or getting set up? Send us a message and we will reply by email with practical help.",
       path: "/contact",
     }),
+    // The page's position in the site (Home → Contact), matching the
+    // breadcrumb structured data on pricing, partners and guides.
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Contact", path: "/contact" },
+        ]),
+      },
+    ],
   }),
   component: ContactPage,
 });
