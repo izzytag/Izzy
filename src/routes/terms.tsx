@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -10,6 +10,17 @@ export const Route = createFileRoute("/terms")({
       description: "The terms for using izzy to create a menu card or shop, including plans, billing, acceptable use, content and business responsibilities.",
       path: "/terms",
     }),
+    // The page's position in the site (Home → Terms of Service), matching the
+    // breadcrumb structured data on pricing, partners, contact and guides.
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Terms of Service", path: "/terms" },
+        ]),
+      },
+    ],
   }),
   component: TermsPage,
 });

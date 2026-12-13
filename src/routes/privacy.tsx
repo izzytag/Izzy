@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -10,6 +10,17 @@ export const Route = createFileRoute("/privacy")({
       description: "How izzy collects, uses, stores and protects account, shop, menu card, order and contact information when you use izzytag.shop.",
       path: "/privacy",
     }),
+    // The page's position in the site (Home → Privacy Policy), matching the
+    // breadcrumb structured data on pricing, partners, contact and guides.
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Privacy Policy", path: "/privacy" },
+        ]),
+      },
+    ],
   }),
   component: PrivacyPage,
 });

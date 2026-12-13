@@ -394,6 +394,29 @@ describe("SEO work 2026-11-24", () => {
     expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}/contact`);
   });
 
+  it("privacy and terms heads carry Home breadcrumb lists, like the other public pages", () => {
+    for (const [route, name, path] of [
+      [PrivacyRoute, "Privacy Policy", "/privacy"],
+      [TermsRoute, "Terms of Service", "/terms"],
+    ] as const) {
+      const head = getHead(route);
+      const breadcrumb = head.scripts
+        ?.map((s) => {
+          try {
+            return JSON.parse(s.children ?? "") as { "@type"?: string };
+          } catch {
+            return null;
+          }
+        })
+        .find((p) => p?.["@type"] === "BreadcrumbList") as
+        | { itemListElement: { position: number; name: string; item: string }[] }
+        | undefined;
+      expect(breadcrumb, path).toBeDefined();
+      expect(breadcrumb!.itemListElement.map((i) => i.name)).toEqual(["Home", name]);
+      expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}${path}`);
+    }
+  });
+
   it("document language is en-IN, matching the og:locale every page declares", () => {
     const root = readFileSync(resolve(process.cwd(), "src/routes/__root.tsx"), "utf8");
     expect(root).toContain('<html lang="en-IN">');
