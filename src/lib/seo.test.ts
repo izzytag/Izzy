@@ -273,6 +273,22 @@ describe("seoHead", () => {
     expect(withUnknown.meta.some((m) => "property" in m && m.property === "og:image:type")).toBe(false);
   });
 
+  it("declares og:image:secure_url only for an HTTPS share image", () => {
+    const withDefault = seoHead({ title: "izzy", description: "Shop.", path: "/" });
+    expect(withDefault.meta).toContainEqual({
+      property: "og:image:secure_url",
+      content: DEFAULT_OG_IMAGE,
+    });
+
+    const withHttp = seoHead({
+      title: "izzy",
+      description: "Shop.",
+      path: "/",
+      ogImage: "http://example.com/img.png",
+    });
+    expect(withHttp.meta.some((m) => "property" in m && m.property === "og:image:secure_url")).toBe(false);
+  });
+
   it("uses the site root as the canonical URL for the homepage", () => {
     const head = seoHead({ title: "izzy", description: "Shop.", path: "/" });
 

@@ -354,6 +354,10 @@ export function seoHead({
       { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
+      // og:image:secure_url is the HTTPS form of og:image; only
+      // claimed when the image URL itself is already HTTPS, so a
+      // non-HTTPS image never gets a secure URL invented for it.
+      ...(ogImage.startsWith("https://") ? [{ property: "og:image:secure_url", content: ogImage }] : []),
       ...(ogImageType(ogImage) ? [{ property: "og:image:type", content: ogImageType(ogImage) as string }] : []),
       // Dimensions and alt text: the default banner's are known;
       // a custom ogImage only gets them when the page passes its
