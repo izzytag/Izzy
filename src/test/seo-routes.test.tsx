@@ -505,4 +505,13 @@ describe("SEO work 2026-11-24", () => {
     expect(menuItems[0]).toMatchObject({ name: "Chicken Biryani" });
     expect(menuItems[0]!.offers).toMatchObject({ price: 199, priceCurrency: "INR" });
   });
+
+  it("privacy and terms render the site footer, so the legal pages link onward", () => {
+    // Both pages were dead ends (header only): no internal links to
+    // pricing, guides, partners or contact for visitors or crawlers.
+    for (const file of ["privacy.tsx", "terms.tsx"]) {
+      const source = readFileSync(resolve(process.cwd(), "src/routes", file), "utf8");
+      expect(source, file).toContain("<SiteFooter />");
+    }
+  });
 });

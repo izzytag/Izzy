@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { seoHead } from "@/lib/seo";
 
@@ -39,6 +40,7 @@ function TermsPage() {
           </section>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }
