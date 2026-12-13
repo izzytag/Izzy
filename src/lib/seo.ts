@@ -305,6 +305,23 @@ export type SeoHeadOptions = {
  * existing title/description strings — this helper only adds the
  * tags that were missing, it never rewrites page copy.
  */
+/**
+ * MIME type of a share image from its file extension, for
+ * og:image:type — scrapers can decide support without fetching the
+ * file first. Returns undefined when the URL carries no known image
+ * extension (for example a signed avatar URL), so no type is ever
+ * claimed blindly.
+ */
+function ogImageType(imageUrl: string): string | undefined {
+  const path = imageUrl.split(/[?#]/)[0].toLowerCase();
+  if (path.endsWith(".jpg") || path.endsWith(".jpeg")) return "image/jpeg";
+  if (path.endsWith(".png")) return "image/png";
+  if (path.endsWith(".webp")) return "image/webp";
+  if (path.endsWith(".gif")) return "image/gif";
+  if (path.endsWith(".avif")) return "image/avif";
+  return undefined;
+}
+
 export function seoHead({
   title,
   description,
@@ -331,6 +348,7 @@ export function seoHead({
       { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
+      ...(ogImageType(ogImage) ? [{ property: "og:image:type", content: ogImageType(ogImage) as string }] : []),
       // Dimensions and alt text: the default banner's are known;
       // a custom ogImage only gets them when the page passes its
       // real size and alt text, so nothing is claimed blindly.

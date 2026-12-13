@@ -237,6 +237,28 @@ describe("seoHead", () => {
     });
   });
 
+  it("declares og:image:type from the share image's file extension", () => {
+    const withDefault = seoHead({ title: "izzy", description: "Shop.", path: "/" });
+    expect(withDefault.meta).toContainEqual({ property: "og:image:type", content: "image/jpeg" });
+
+    const withWebp = seoHead({
+      title: "izzy",
+      description: "Shop.",
+      path: "/",
+      ogImage: "https://izzytag.shop/examples/spice-veg-biryani.webp",
+    });
+    expect(withWebp.meta).toContainEqual({ property: "og:image:type", content: "image/webp" });
+
+    // No known extension (e.g. a signed avatar URL): claim no type.
+    const withUnknown = seoHead({
+      title: "izzy",
+      description: "Shop.",
+      path: "/",
+      ogImage: "https://example.com/avatar?token=abc",
+    });
+    expect(withUnknown.meta.some((m) => "property" in m && m.property === "og:image:type")).toBe(false);
+  });
+
   it("uses the site root as the canonical URL for the homepage", () => {
     const head = seoHead({ title: "izzy", description: "Shop.", path: "/" });
 
