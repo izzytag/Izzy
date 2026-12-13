@@ -17,13 +17,13 @@ export function SiteFooter() {
             <p className="mt-3 max-w-xs leading-relaxed text-muted-foreground">Your business. Your dishes or products. One link.</p>
           </div>
           <nav aria-label="Site links">
-            <ul className="space-y-2.5 text-muted-foreground">
-              <li><Link to="/pricing" className="transition-colors duration-200 hover:text-foreground">Pricing</Link></li>
-              <li><Link to="/guides" className="transition-colors duration-200 hover:text-foreground">Guides</Link></li>
-              <li><Link to="/partners" className="transition-colors duration-200 hover:text-foreground">Become a Partner</Link></li>
-              <li><Link to="/contact" className="transition-colors duration-200 hover:text-foreground">Contact</Link></li>
-              <li><Link to="/privacy" className="transition-colors duration-200 hover:text-foreground">Privacy</Link></li>
-              <li><Link to="/terms" className="transition-colors duration-200 hover:text-foreground">Terms</Link></li>
+            <ul className="space-y-1 text-muted-foreground">
+              <li><Link to="/pricing" className="block py-2 transition-colors duration-200 hover:text-foreground">Pricing</Link></li>
+              <li><Link to="/guides" className="block py-2 transition-colors duration-200 hover:text-foreground">Guides</Link></li>
+              <li><Link to="/partners" className="block py-2 transition-colors duration-200 hover:text-foreground">Become a Partner</Link></li>
+              <li><Link to="/contact" className="block py-2 transition-colors duration-200 hover:text-foreground">Contact</Link></li>
+              <li><Link to="/privacy" className="block py-2 transition-colors duration-200 hover:text-foreground">Privacy</Link></li>
+              <li><Link to="/terms" className="block py-2 transition-colors duration-200 hover:text-foreground">Terms</Link></li>
             </ul>
           </nav>
         </div>
