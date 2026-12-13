@@ -374,6 +374,7 @@ export function seoHead({
             ...(ogImageAlt ? [{ property: "og:image:alt", content: ogImageAlt }] : []),
           ]),
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:url", content: url },
       { name: "twitter:title", content: ogTitle ?? title },
       { name: "twitter:description", content: ogDescription ?? description },
       { name: "twitter:image", content: ogImage },
