@@ -129,7 +129,7 @@ const FEATURES = [
   { icon: LayoutGrid, t: "A catalogue that sells for you", d: "Photos, descriptions and prices in one clean page. Add, edit, reorder or draft items anytime from your dashboard — changes go live instantly. No website building, no code." },
   { icon: Link2, t: "One link and a QR code", d: "One link — izzytag.shop/yourname — plus a QR code for your tables, counter, packaging or posters. Change a price and every table sees it instantly." },
   { icon: MessageCircle, t: "Orders on WhatsApp (Shop)", d: "Customers tap Order on a product and reach you on WhatsApp with the product already in the message. A cart lets them order several items in one message." },
-  { icon: Palette, t: "Your look, your brand", d: "Eight themes, your logo, your bio — and Pro sellers can set their own brand colours. A page that looks like your business, not a template." },
+  { icon: Palette, t: "Your look, your brand", d: "Eight themes, your logo, your bio — and Pro businesses can set their own brand colours. A page that looks like your business, not a template." },
 ];
 
 const FAQS = [
