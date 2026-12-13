@@ -31,6 +31,9 @@ function AnalyticsPage() {
   const { data: stats } = useSuspenseQuery(statsQuery(acc.user.id, acc.isPro));
   const { data: links } = useSuspenseQuery(linksQuery(acc.user.id));
   const words = typeWords(shopTypeOf(acc.profile));
+  const isMenu = words.place === "menu";
+  const placeTitle = isMenu ? "Menu" : "Shop";
+  const itemTitle = isMenu ? "Dish" : "Product";
   const [range, setRange] = useState<7 | 30>(7);
   // Plan gating, unchanged: Free always sees the last 7 days, Pro can
   // switch to 30. No longer windows are offered.
@@ -114,37 +117,39 @@ function AnalyticsPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat
-              label={`Shop views · ${days}d`}
+              label={`${placeTitle} views · ${days}d`}
               value={views.length}
-              hint="Times your shop page was opened. Repeat refreshes in the same visit count once."
-              sub={`${stats.totalViews} since you opened your shop`}
+              hint={`Times your ${words.place} page was opened. Repeat refreshes in the same visit count once.`}
+              sub={`${stats.totalViews} since you opened your ${words.place}`}
             />
             <Stat
-              label={`Product views · ${days}d`}
+              label={`${itemTitle} views · ${days}d`}
               value={productViews.length}
-              hint="Times a customer opened a product's details to look closer."
+              hint={`Times a customer opened a ${words.item}'s details to look closer.`}
             />
-            <Stat
-              label={`WhatsApp clicks · ${days}d`}
-              value={whatsappClicks.length}
-              hint="People who tapped a WhatsApp order button. This doesn't confirm an order."
-            />
+            {!isMenu && (
+              <Stat
+                label={`WhatsApp clicks · ${days}d`}
+                value={whatsappClicks.length}
+                hint="People who tapped a WhatsApp order button. This doesn't confirm an order."
+              />
+            )}
           </div>
 
           <section className="rounded-3xl border bg-card p-5 sm:p-6">
-            <h2 className="text-lg font-bold">Shop views per day · last {days} days</h2>
+            <h2 className="text-lg font-bold">{placeTitle} views per day · last {days} days</h2>
             {views.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">No shop views in this period yet.</p>
+              <p className="mt-4 text-sm text-muted-foreground">No {words.place} views in this period yet.</p>
             ) : (
               <div className="mt-6">
-                <div className="flex h-40 items-end gap-1" role="img" aria-label={`Shop views per day over the last ${days} days`}>
+                <div className="flex h-40 items-end gap-1" role="img" aria-label={`${placeTitle} views per day over the last ${days} days`}>
                   {daily.map((d, i) => (
                     <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end self-stretch">
                       <span className="mb-1 text-[11px] font-medium text-muted-foreground">{d.views > 0 ? d.views : ""}</span>
                       <div
                         className="w-full max-w-8 rounded-t bg-primary"
                         style={{ height: `${d.views === 0 ? 0 : Math.max(4, (d.views / maxDaily) * 100)}%` }}
-                        title={`${d.day}: ${d.views} shop views`}
+                        title={`${d.day}: ${d.views} ${words.place} views`}
                       />
                     </div>
                   ))}
@@ -186,30 +191,32 @@ function AnalyticsPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="rounded-3xl border bg-card p-5 sm:p-6">
-              <h2 className="text-lg font-bold">Most viewed products</h2>
-              <RankedList rows={mostViewed} empty="No product views in this period yet. When a customer opens a product's details, it counts here." />
+              <h2 className="text-lg font-bold">Most viewed {words.itemsLower}</h2>
+              <RankedList rows={mostViewed} empty={`No ${words.item} views in this period yet. When a customer opens a ${words.item}'s details, it counts here.`} />
             </section>
-            <section className="rounded-3xl border bg-card p-5 sm:p-6">
-              <h2 className="text-lg font-bold">Most WhatsApp clicks</h2>
-              <RankedList rows={mostClicked} empty="No WhatsApp clicks in this period yet. A click means a customer tapped Order on WhatsApp — not a confirmed order." />
-            </section>
+            {!isMenu && (
+              <section className="rounded-3xl border bg-card p-5 sm:p-6">
+                <h2 className="text-lg font-bold">Most WhatsApp clicks</h2>
+                <RankedList rows={mostClicked} empty="No WhatsApp clicks in this period yet. A click means a customer tapped Order on WhatsApp — not a confirmed order." />
+              </section>
+            )}
           </div>
 
           <section className="rounded-3xl border bg-card p-5 sm:p-6">
-            <h2 className="text-lg font-bold">Products with no engagement yet</h2>
+            <h2 className="text-lg font-bold">{words.items} with no engagement yet</h2>
             {liveItems.length === 0 ? (
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                You have no live products right now. <Link to="/dashboard/products" className="font-semibold text-primary underline">Add or publish a product</Link> and it will show up here.
+                You have no live {words.itemsLower} right now. <Link to="/dashboard/products" className="font-semibold text-primary underline">Add or publish a {words.item}</Link> and it will show up here.
               </p>
             ) : quietItems.length === 0 ? (
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Every live product got at least a look in the last {days} days — nice work.
+                Every live {words.item} got at least a look in the last {days} days — nice work.
               </p>
             ) : (
               <>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  These live products had no views or WhatsApp taps in the last {days} days. A clearer photo,
-                  a price on the card, and sharing your shop link usually help customers find them.
+                  These live {words.itemsLower} had no views{isMenu ? "" : " or WhatsApp taps"} in the last {days} days. A clearer photo,
+                  a price on the card, and sharing your {words.place} link usually help customers find them.
                 </p>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {quietItems.map((l) => (
@@ -231,10 +238,10 @@ function AnalyticsPage() {
       <section className="rounded-3xl border bg-card p-5 sm:p-6">
         <h2 className="text-lg font-bold">What these numbers mean</h2>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          How a visit becomes an enquiry — and where izzy's counting stops.
+          {isMenu ? "How a visit becomes an order at the counter" : "How a visit becomes an enquiry"} — and where izzy's counting stops.
         </p>
         <ol className="mt-5 space-y-5">
-          {MEANINGS.map((m, i) => (
+          {(isMenu ? MENU_MEANINGS : MEANINGS).map((m, i) => (
             <li key={m.title} className="flex gap-3">
               <span
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
@@ -293,6 +300,31 @@ const MEANINGS = [
     title: "Sale",
     tracked: false,
     text: "The conversation and the sale happen between you and the customer. izzy doesn't process payments for your orders, so sales aren't tracked here either.",
+  },
+];
+
+/** The menu chain: menu cards have no WhatsApp ordering — the saved
+ * order is shown at the counter and is not counted here. */
+const MENU_MEANINGS = [
+  {
+    title: "Menu view",
+    tracked: true,
+    text: "A customer opened your menu page. If they refresh during the same visit, it still counts once.",
+  },
+  {
+    title: "Dish view",
+    tracked: true,
+    text: "A customer opened a dish's details to look closer — its photos, price and description.",
+  },
+  {
+    title: "Saved order",
+    tracked: false,
+    text: "Customers save their order on their phone and show it at the counter — izzy does not count saved orders here.",
+  },
+  {
+    title: "Bill and payment",
+    tracked: false,
+    text: "The bill and payment stay between you and your customer. izzy doesn't process payments for your orders, so they aren't tracked here either.",
   },
 ];
 
