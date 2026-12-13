@@ -563,7 +563,7 @@ function PartnerDashboardPage() {
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
           <li>You earn ₹50 per month for every customer who pays for Izzy Pro, for that customer's first two years.</li>
           <li>After two years, you earn ₹25 per month for that customer, for as long as they keep paying.</li>
-          <li>A customer starts earning for you once they have paid for Pro, their shop or menu is live with a product, and Izzy has approved the referral.</li>
+          <li>A customer starts earning for you once they have paid for Pro, their menu or shop is live with an item, and Izzy has approved the referral.</li>
           <li>When a customer stops paying, earnings for that customer stop.</li>
           <li>Earnings are paid monthly, on the 5th of the month, to the bank or UPI details you add here.</li>
           <li>Earnings count only after your partner application is approved. Customers you bring in before approval are still recorded as yours.</li>
