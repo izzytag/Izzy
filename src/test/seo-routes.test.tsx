@@ -194,6 +194,29 @@ describe("public route head tags", () => {
       expect(q.acceptedAnswer.text.length).toBeGreaterThan(0);
     }
   });
+
+  it("cafe-menu guide head carries FAQPage JSON-LD matching its rendered common questions", () => {
+    const head = getHead(CafeMenuRoute);
+    const faqScript = head.scripts?.find((s) => {
+      if (s.type !== "application/ld+json" || !s.children) return false;
+      try {
+        return (JSON.parse(s.children) as { "@type"?: string })["@type"] === "FAQPage";
+      } catch {
+        return false;
+      }
+    });
+    expect(faqScript).toBeDefined();
+    const parsed = JSON.parse(faqScript!.children!) as {
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(parsed.mainEntity).toHaveLength(4);
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Do customers need an app to see the menu?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Can I change the menu every day?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("How much does a digital menu for a cafe cost?");
+    for (const q of parsed.mainEntity) {
+      expect(q.acceptedAnswer.text.length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("shop page head tags", () => {

@@ -1,8 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
-import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 
 const HERO_IMAGE = "https://izzytag.shop/examples/spice-cold-coffee.webp";
+
+/** The "Common questions about cafe digital menus" Q&A rendered
+ *  below, word for word, for FAQPage structured data. Keep the two
+ *  in step. */
+const CAFE_MENU_FAQS = [
+  {
+    q: "Do customers need an app to see the menu?",
+    a: "No. The QR code opens your menu in the phone browser. Any smartphone camera can scan it.",
+  },
+  {
+    q: "Can I change the menu every day?",
+    a: "Yes. Add today's bake, remove a sold-out item, or change a price from your phone — the change is live immediately, and the same printed QR code keeps working.",
+  },
+  {
+    q: "How do orders work?",
+    a: "Customers save the items they want on the menu page and show the saved order — items and quantities — at the counter. Billing happens at your counter as usual. Menu mode on Izzy does not take orders on WhatsApp; it is built for in-cafe use.",
+  },
+  {
+    q: "How much does a digital menu for a cafe cost?",
+    a: "On Izzy, the Free plan covers up to 5 items. Pro is ₹99/month in India ($1/month elsewhere) for unlimited items, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
+  },
+] as const;
 
 export const Route = createFileRoute("/guides/digital-menu-for-cafes")({
   head: () => ({
@@ -35,6 +57,10 @@ export const Route = createFileRoute("/guides/digital-menu-for-cafes")({
           { name: "Guides", path: "/guides" },
           { name: "Digital Menu for Cafes — QR Menu Card Guide", path: "/guides/digital-menu-for-cafes" },
         ]),
+      },
+      {
+        type: "application/ld+json",
+        children: faqPageJsonLd(CAFE_MENU_FAQS),
       },
     ],
   }),
