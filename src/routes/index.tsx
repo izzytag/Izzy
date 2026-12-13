@@ -46,7 +46,11 @@ export const Route = createFileRoute("/")({
           "@context": "https://schema.org",
           "@graph": [
             { "@type": "Organization", name: "izzy", url: "https://izzytag.shop/", logo: "https://izzytag.shop/favicon.png" },
-            { "@type": "WebSite", name: "izzy", url: "https://izzytag.shop/" },
+            // The site is written in Indian English, matching the
+            // en-IN document language and og:locale every public
+            // page declares, as the Article, FAQ, breadcrumb and
+            // ItemList data already do.
+            { "@type": "WebSite", name: "izzy", url: "https://izzytag.shop/", inLanguage: "en-IN" },
           ],
         }),
       },

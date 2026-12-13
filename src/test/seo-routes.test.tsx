@@ -134,6 +134,25 @@ describe("public route head tags", () => {
     }
   });
 
+  it("homepage WebSite JSON-LD declares the en-IN language the site is written in", () => {
+    const head = getHead(IndexRoute);
+    const graphScript = head.scripts?.find((s) => {
+      if (s.type !== "application/ld+json" || !s.children) return false;
+      try {
+        return Array.isArray((JSON.parse(s.children) as { "@graph"?: unknown })["@graph"]);
+      } catch {
+        return false;
+      }
+    });
+    expect(graphScript).toBeDefined();
+    const parsed = JSON.parse(graphScript!.children!) as {
+      "@graph": { "@type": string; inLanguage?: string }[];
+    };
+    const website = parsed["@graph"].find((n) => n["@type"] === "WebSite");
+    expect(website).toBeDefined();
+    expect(website!.inLanguage).toBe("en-IN");
+  });
+
   it("pricing head carries FAQPage JSON-LD matching the rendered billing questions", () => {
     const head = getHead(PricingRoute);
     const faqScript = head.scripts?.find((s) => s.type === "application/ld+json" && !!s.children);
