@@ -171,6 +171,29 @@ describe("public route head tags", () => {
       expect(q.acceptedAnswer.text.length).toBeGreaterThan(0);
     }
   });
+
+  it("create-menu guide head carries FAQPage JSON-LD matching its rendered common questions", () => {
+    const head = getHead(CreateMenuRoute);
+    const faqScript = head.scripts?.find((s) => {
+      if (s.type !== "application/ld+json" || !s.children) return false;
+      try {
+        return (JSON.parse(s.children) as { "@type"?: string })["@type"] === "FAQPage";
+      } catch {
+        return false;
+      }
+    });
+    expect(faqScript).toBeDefined();
+    const parsed = JSON.parse(faqScript!.children!) as {
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(parsed.mainEntity).toHaveLength(4);
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Is it really free?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Can I change prices later?");
+    expect(parsed.mainEntity.map((q) => q.name)).toContain("Does the digital menu take orders online?");
+    for (const q of parsed.mainEntity) {
+      expect(q.acceptedAnswer.text.length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("shop page head tags", () => {

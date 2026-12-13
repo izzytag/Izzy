@@ -1,8 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
-import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 
 const HERO_IMAGE = "https://izzytag.shop/examples/spice-butter-chicken.webp";
+
+/** The "Common questions about creating a digital menu" Q&A rendered
+ *  below, word for word, for FAQPage structured data. Keep the two
+ *  in step. */
+const CREATE_MENU_FAQS = [
+  {
+    q: "Is it really free?",
+    a: "Yes — the Free plan covers up to 5 dishes with your QR code included. Pro is ₹99/month in India ($1/month elsewhere) for unlimited dishes, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
+  },
+  {
+    q: "What if I have no good dish photos?",
+    a: "Start with the photos you have — a clear phone photo of the actual dish beats a stock photo. You can replace any photo later without changing your menu link or QR code.",
+  },
+  {
+    q: "Can I change prices later?",
+    a: "Yes. Edit any price, dish, or photo from your phone and the change is live immediately. The printed QR code never changes, so you print it once.",
+  },
+  {
+    q: "Does the digital menu take orders online?",
+    a: "In menu mode, customers save their order on the menu page — items and quantities only, with no prices or total — and show it at your counter or to your staff. Menu mode does not take orders on WhatsApp; it is built for in-restaurant use. Want to see a finished menu first? Open the Spice Route demo menu.",
+  },
+] as const;
 
 export const Route = createFileRoute("/guides/create-restaurant-menu-online")({
   head: () => ({
@@ -35,6 +57,10 @@ export const Route = createFileRoute("/guides/create-restaurant-menu-online")({
           { name: "Guides", path: "/guides" },
           { name: "How to Create a Digital Menu for Free", path: "/guides/create-restaurant-menu-online" },
         ]),
+      },
+      {
+        type: "application/ld+json",
+        children: faqPageJsonLd(CREATE_MENU_FAQS),
       },
     ],
   }),
