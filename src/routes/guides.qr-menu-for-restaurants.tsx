@@ -50,6 +50,8 @@ function QrMenuForRestaurants() {
       <img
         src="/examples/spice-veg-biryani.webp"
         alt="QR menu for restaurants in India — veg biryani dish photo on a digital menu customers open by scanning a table QR code"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
 

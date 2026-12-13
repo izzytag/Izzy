@@ -50,6 +50,8 @@ function MenuCardIn2Minutes() {
       <img
         src="/examples/spice-butter-chicken.webp"
         alt="Digital menu card for a restaurant in India — butter chicken dish photo on an Izzy menu"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
 

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
@@ -353,6 +356,26 @@ describe("SEO work 2026-11-24", () => {
     expect(breadcrumb).toBeDefined();
     expect(breadcrumb!.itemListElement.map((i) => i.name)).toEqual(["Home", "Partners"]);
     expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}/partners`);
+  });
+
+  it("guide hero images load at high priority; below-fold images stay lazy", () => {
+    const heroGuides = [
+      "guides.create-restaurant-menu-online.tsx",
+      "guides.digital-menu-for-cafes.tsx",
+      "guides.how-izzy-helps-your-business-grow.tsx",
+      "guides.how-to-sell-online-in-india.tsx",
+      "guides.menu-card-in-2-minutes-with-izzy-ai.tsx",
+      "guides.qr-menu-for-restaurants.tsx",
+      "guides.what-happens-when-customers-see-photos-in-your-menu.tsx",
+      "guides.why-restaurants-should-use-a-visual-menu.tsx",
+    ];
+    for (const file of heroGuides) {
+      const source = readFileSync(resolve(process.cwd(), "src/routes", file), "utf8");
+      // Exactly one high-priority image per guide: the hero above the
+      // fold. The rest keep loading="lazy" so they do not compete.
+      expect(source.match(/fetchPriority="high"/g), file).toHaveLength(1);
+      expect(source.indexOf('fetchPriority="high"'), file).toBeLessThan(source.indexOf('loading="lazy"'));
+    }
   });
 
   it("shop head emits one Product node per catalogue item, with an Offer only for parsed prices", () => {

@@ -50,6 +50,8 @@ function MenuPhotosEffect() {
       <img
         src="/examples/spice-chicken-65.webp"
         alt="Why menu photos increase sales — chicken 65 starter photo customers notice first"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
       <GuideP>

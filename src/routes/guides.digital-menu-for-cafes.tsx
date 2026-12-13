@@ -50,6 +50,8 @@ function DigitalMenuForCafes() {
       <img
         src="/examples/spice-cold-coffee.webp"
         alt="Digital menu for cafes — cold coffee photo on a cafe menu card customers open by scanning a counter QR code"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
 

@@ -48,6 +48,8 @@ function HowToSellOnlineInIndia() {
       <img
         src="/guides/how-to-sell-online-in-india-hero.webp"
         alt="How to sell online in India — small business owner showing her online shop on her phone"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
       <GuideP>

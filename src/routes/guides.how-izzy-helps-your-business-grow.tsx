@@ -50,6 +50,8 @@ function HowIzzyHelpsGrow() {
       <img
         src="/examples/chocolate-cake.webp"
         alt="Grow your small business online in India — home baker's chocolate cake on an Izzy shop page"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
       <GuideP>

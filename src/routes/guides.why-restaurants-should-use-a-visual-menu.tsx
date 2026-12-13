@@ -50,6 +50,8 @@ function WhyVisualMenu() {
       <img
         src="/examples/spice-paneer-butter-masala.webp"
         alt="Visual menu for restaurants — paneer butter masala dish photo on a digital menu card"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
       <GuideP>

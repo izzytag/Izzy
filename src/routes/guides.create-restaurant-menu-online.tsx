@@ -50,6 +50,8 @@ function CreateRestaurantMenuOnline() {
       <img
         src="/examples/spice-butter-chicken.webp"
         alt="How to create a digital menu for free — butter chicken dish photo on an online restaurant menu"
+        fetchPriority="high"
+        decoding="async"
         className="mt-6 w-full rounded-xl object-cover"
       />
 
