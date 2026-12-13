@@ -160,16 +160,16 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   return (
     <section className="rounded-xl border bg-card p-5 sm:p-6">
       <h2 className="text-xl font-bold">Business details</h2>
-      <p className="mt-1 text-base text-muted-foreground">Shown at the top of your shop page. Tap a detail to change it, then tap Save.</p>
+      <p className="mt-1 text-base text-muted-foreground">Shown at the top of your {shopType === "menu" ? "menu card" : "shop page"}. Tap a detail to change it, then tap Save.</p>
 
       <div className="mt-5 flex items-center gap-4">
-        <button type="button" onClick={() => fileRef.current?.click()} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted" aria-label="Upload shop logo">
+        <button type="button" onClick={() => fileRef.current?.click()} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted" aria-label={shopType === "menu" ? "Upload business logo" : "Upload shop logo"}>
           {avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted-foreground">{(name || "?")[0]}</span>}
           <span className="absolute inset-x-0 bottom-0 flex justify-center bg-foreground/60 py-1 text-background"><Camera className="h-4 w-4" /></span>
         </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && uploadAvatar(e.target.files[0])} />
         <div className="min-w-0">
-          <p className="font-semibold">Shop logo</p>
+          <p className="font-semibold">{shopType === "menu" ? "Business logo" : "Shop logo"}</p>
           <p className="text-sm leading-relaxed text-muted-foreground">Tap the logo to change it. Optional — without one we show your business initial.</p>
         </div>
       </div>
@@ -223,7 +223,7 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
           </div>
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <Button className="min-h-[48px] w-full text-base font-semibold sm:w-auto" onClick={async () => { if (await saveProfile()) toast.success("Shop saved"); }}>Save</Button>
+          <Button className="min-h-[48px] w-full text-base font-semibold sm:w-auto" onClick={async () => { if (await saveProfile()) toast.success(shopType === "menu" ? "Menu card saved" : "Shop saved"); }}>Save</Button>
           {saveStatus === "saving" && <span className="text-sm text-muted-foreground">Saving…</span>}
           {saveStatus === "saved" && <span className="text-sm text-muted-foreground">{saveNote || "Saved"}</span>}
         </div>
