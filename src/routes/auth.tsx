@@ -266,7 +266,7 @@ function AuthPage() {
               <button type="button" onClick={() => { setFormError(""); setMode("signin"); }} className={`min-h-[44px] flex-1 rounded-full text-base font-semibold ${mode === "signin" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Log in</button>
             </div>
             <h1 className="mt-6 text-3xl font-bold">{mode === "signup" ? "Create your page" : "Welcome back"}</h1>
-            <p className="mt-1 text-base text-muted-foreground">{mode === "signup" ? "Free forever. No card needed. Next, you'll choose: Shop or Menu Card." : "Log in to your Izzy dashboard."}</p>
+            <p className="mt-1 text-base text-muted-foreground">{mode === "signup" ? "Free forever. No card needed. Next, you'll choose: Menu Card or Shop." : "Log in to your Izzy dashboard."}</p>
             {formError && (
               <p role="alert" className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-base font-medium leading-relaxed text-destructive">{formError}</p>
             )}
