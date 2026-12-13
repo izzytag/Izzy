@@ -287,6 +287,8 @@ export function seoHead({
       { property: "og:title", content: ogTitle ?? title },
       { property: "og:description", content: ogDescription ?? description },
       { property: "og:type", content: ogType },
+      { property: "og:site_name", content: "izzy" },
+      { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
       // Dimensions only for the default banner — pages that pass

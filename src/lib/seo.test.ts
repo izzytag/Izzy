@@ -165,6 +165,8 @@ describe("seoHead", () => {
     expect(head.meta).toContainEqual({ property: "og:title", content: "Pricing — izzy" });
     expect(head.meta).toContainEqual({ property: "og:description", content: "Simple pricing." });
     expect(head.meta).toContainEqual({ property: "og:type", content: "website" });
+    expect(head.meta).toContainEqual({ property: "og:site_name", content: "izzy" });
+    expect(head.meta).toContainEqual({ property: "og:locale", content: "en_IN" });
     expect(head.meta).toContainEqual({ property: "og:url", content: `${SITE_URL}/pricing` });
     expect(head.meta).toContainEqual({ property: "og:image", content: DEFAULT_OG_IMAGE });
     expect(head.meta).toContainEqual({ name: "twitter:card", content: "summary_large_image" });
