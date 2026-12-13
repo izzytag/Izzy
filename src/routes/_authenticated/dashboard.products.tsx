@@ -205,9 +205,9 @@ function ProductsPage() {
         )}
         {storeRows.length > 0 && liveCount === 0 && (
           <div className="mt-3 rounded-xl border-2 border-primary/30 bg-primary-soft p-4" role="status">
-            <p className="font-semibold text-accent-foreground">Your shop is not published yet</p>
+            <p className="font-semibold text-accent-foreground">Your {words.place} is not published yet</p>
             <p className="mt-1 text-sm leading-relaxed text-accent-foreground/80">
-              All items below are drafts, and visitors see an empty shop. Switch on your first item to publish it.
+              All {words.itemsLower} below are drafts, and visitors see an empty {words.place}. Switch on your first {words.item} to publish it.
             </p>
             <Button
               className="mt-3 min-h-[44px]"
@@ -215,11 +215,11 @@ function ProductsPage() {
                 const first = storeRows[0];
                 if (first) {
                   void updateLink(first.id, { enabled: true });
-                  toast.success(`"${first.title}" is now live on your shop`);
+                  toast.success(`"${first.title}" is now live on your ${words.place}`);
                 }
               }}
             >
-              Switch on your first item
+              Switch on your first {words.item}
             </Button>
           </div>
         )}
