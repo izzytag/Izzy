@@ -100,10 +100,12 @@ describe("faqPageJsonLd", () => {
 
     const parsed = JSON.parse(faqPageJsonLd(faqs)) as {
       "@type": string;
+      inLanguage: string;
       mainEntity: { "@type": string; name: string; acceptedAnswer: { "@type": string; text: string } }[];
     };
 
     expect(parsed["@type"]).toBe("FAQPage");
+    expect(parsed.inLanguage).toBe("en-IN");
     expect(parsed.mainEntity).toHaveLength(2);
     expect(parsed.mainEntity[0]).toEqual({
       "@type": "Question",

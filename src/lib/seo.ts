@@ -53,6 +53,9 @@ export function faqPageJsonLd(faqs: readonly FaqEntry[]): string {
     JSON.stringify({
       "@context": "https://schema.org",
       "@type": "FAQPage",
+      // FAQs are written in Indian English, matching the en-IN
+      // document language and og:locale every public page declares.
+      inLanguage: "en-IN",
       mainEntity: faqs.map((f) => ({
         "@type": "Question",
         name: f.q,
