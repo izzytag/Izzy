@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
 import { proPriceLine } from "@/lib/billing";
+import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { useRegion } from "@/lib/useRegion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ function SettingsPage() {
   const navigate = useNavigate();
   const region = useRegion();
   const p = acc.profile;
+  const words = typeWords(shopTypeOf(p));
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -86,7 +88,7 @@ function SettingsPage() {
             <dd className="break-all text-base font-medium">{acc.user.email}</dd>
           </div>
           <div>
-            <dt className="text-sm text-muted-foreground">Shop</dt>
+            <dt className="text-sm text-muted-foreground">{words.place === "menu" ? "Menu" : "Shop"}</dt>
             <dd className="text-base font-medium">{p.display_name || p.username} · izzytag.shop/{p.username}</dd>
           </div>
         </dl>
@@ -122,8 +124,8 @@ function SettingsPage() {
         </div>
         <p className="mt-2 text-base text-muted-foreground">
           {acc.isPro
-            ? <>You're on <span className="font-medium text-foreground">izzy Pro</span> ({proPriceLine(region)}), with unlimited products and all themes.</>
-            : <>You're on the <span className="font-medium text-foreground">Free plan</span>. Pro ({proPriceLine(region)}) gives you unlimited products, all themes and 30-day analytics.</>}
+            ? <>You're on <span className="font-medium text-foreground">izzy Pro</span> ({proPriceLine(region)}), with unlimited {words.itemsLower} and all themes.</>
+            : <>You're on the <span className="font-medium text-foreground">Free plan</span>. Pro ({proPriceLine(region)}) gives you unlimited {words.itemsLower}, all themes and 30-day analytics.</>}
         </p>
         <Button asChild className="mt-4 min-h-[44px]">
           <Link to="/dashboard/upgrade">{acc.isPro ? "View your plan" : "Upgrade to Pro"}</Link>
@@ -134,12 +136,11 @@ function SettingsPage() {
         <h2 className="text-xl font-bold">Privacy &amp; data</h2>
         <div className="mt-3 space-y-3 text-base leading-relaxed text-muted-foreground">
           <p>
-            To power your Analytics, izzy counts shop visits, product views and WhatsApp button taps on your
-            shop, along with a simple source label (like Instagram or your QR code) when the link a customer
+            To power your Analytics, izzy counts {words.place} visits{words.place === "menu" ? <> and {words.item} views on your menu</> : <>, {words.item} views and WhatsApp button taps on your shop</>}, along with a simple source label (like Instagram or your QR code) when the link a customer
             used provides one.
           </p>
           <p>
-            We don't collect your visitors' names, phone numbers or messages, and nobody can see your shop's
+            We don't collect your visitors' names, phone numbers or messages, and nobody can see your {words.place}'s
             analytics except you.
           </p>
           <p>
