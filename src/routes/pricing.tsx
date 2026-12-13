@@ -68,7 +68,7 @@ const BILLING_FAQ = [
   },
   {
     q: "What happens when Pro ends?",
-    a: "Your page moves back to Free and nothing is deleted — all your items stay live, whether you run a Shop or a Menu Card. If you have more than 5, you just can't add new ones until you're under the Free limit or back on Pro. Pro themes and custom colours stop applying, the \"Made with Izzy\" footer returns, and analytics goes back to the last 7 days.",
+    a: "Your page moves back to Free and nothing is deleted — all your items stay live, whether you run a Menu Card or a Shop. If you have more than 5, you just can't add new ones until you're under the Free limit or back on Pro. Pro themes and custom colours stop applying, the \"Made with Izzy\" footer returns, and analytics goes back to the last 7 days.",
   },
   {
     q: "Is there an annual plan or a discount?",
@@ -80,7 +80,7 @@ const BILLING_FAQ = [
   },
   {
     q: "Does Pro cost the same for a Menu Card?",
-    a: "Yes. One Pro plan covers both page types — the price is the same whether your page is a Shop or a Menu Card. You choose your type when you sign up; to use the other type, create a new account.",
+    a: "Yes. One Pro plan covers both page types — the price is the same whether your page is a Menu Card or a Shop. You choose your type when you sign up; to use the other type, create a new account.",
   },
 ];
 
