@@ -5,7 +5,7 @@ import { PricingCards } from "@/components/PricingCards";
 import { proPriceLine } from "@/lib/billing";
 import { regionFromCountryCode, type Region } from "@/lib/geo";
 import { getVisitorCountry } from "@/lib/geo.functions";
-import { faqPageJsonLd, seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 import { useRegion } from "@/lib/useRegion";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
@@ -30,11 +30,19 @@ export const Route = createFileRoute("/pricing")({
       ogTitle: "izzy pricing — Free menu card, Pro ₹99/month",
       ogDescription: "Start free with 5 dishes or products. Pro is ₹99/month in India for unlimited items, all themes, custom colours and no branding.",
     }),
-    // FAQ structured data for the billing questions rendered below.
+    // FAQ structured data for the billing questions rendered below,
+    // plus the page's position in the site (Home → Pricing).
     scripts: [
       {
         type: "application/ld+json",
         children: faqPageJsonLd(BILLING_FAQ),
+      },
+      {
+        type: "application/ld+json",
+        children: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Pricing", path: "/pricing" },
+        ]),
       },
     ],
   }),

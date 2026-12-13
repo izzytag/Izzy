@@ -358,6 +358,24 @@ describe("SEO work 2026-11-24", () => {
     expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}/partners`);
   });
 
+  it("pricing head carries a Home → Pricing BreadcrumbList", () => {
+    const head = getHead(PricingRoute);
+    const breadcrumb = head.scripts
+      ?.map((s) => {
+        try {
+          return JSON.parse(s.children ?? "") as { "@type"?: string };
+        } catch {
+          return null;
+        }
+      })
+      .find((p) => p?.["@type"] === "BreadcrumbList") as
+      | { itemListElement: { position: number; name: string; item: string }[] }
+      | undefined;
+    expect(breadcrumb).toBeDefined();
+    expect(breadcrumb!.itemListElement.map((i) => i.name)).toEqual(["Home", "Pricing"]);
+    expect(breadcrumb!.itemListElement.at(-1)?.item).toBe(`${SITE_URL}/pricing`);
+  });
+
   it("guide hero images load at high priority; below-fold images stay lazy", () => {
     const heroGuides = [
       "guides.create-restaurant-menu-online.tsx",
