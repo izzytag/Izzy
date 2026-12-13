@@ -391,6 +391,7 @@ describe("SEO work 2026-11-24", () => {
       // Guides are articles, not generic web pages — og:type must
       // match the Article structured data above.
       expect(metaContent(head, "property", "og:type"), `${g.path} og:type`).toBe("article");
+      expect(metaContent(head, "property", "article:section"), `${g.path} article:section`).toBe("Guides");
       expect(article!.headline).toBe(g.headline);
       expect(article!.mainEntityOfPage).toBe(`${SITE_URL}${g.path}`);
       expect(article!.description.length).toBeGreaterThan(0);

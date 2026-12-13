@@ -196,6 +196,20 @@ describe("seoHead", () => {
     expect(head.meta).toContainEqual({ name: "twitter:title", content: "OG title" });
   });
 
+  it("emits article:section only when the page passes one", () => {
+    const guide = seoHead({
+      title: "Guide",
+      description: "D",
+      path: "/guides/qr-menu-for-restaurants",
+      ogType: "article",
+      articleSection: "Guides",
+    });
+    expect(guide.meta).toContainEqual({ property: "article:section", content: "Guides" });
+
+    const page = seoHead({ title: "Pricing — izzy", description: "Simple pricing.", path: "/pricing" });
+    expect(page.meta).not.toContainEqual({ property: "article:section", content: "Guides" });
+  });
+
   it("declares og:image dimensions and alt text only for the default banner", () => {
     const withDefault = seoHead({ title: "izzy", description: "Shop.", path: "/" });
     expect(withDefault.meta).toContainEqual({ property: "og:image:width", content: "1200" });

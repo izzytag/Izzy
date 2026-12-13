@@ -285,6 +285,10 @@ export type SeoHeadOptions = {
   ogDescription?: string;
   /** Defaults to "website". */
   ogType?: string;
+  /** Section for article pages, emitted as article:section
+   *  alongside og:type "article" (for example "Guides"). Only
+   *  pass the section the page actually sits in. */
+  articleSection?: string;
   /** Defaults to the repo-owned share image. */
   ogImage?: string;
   /** Pixel size + alt text of a custom ogImage, for
@@ -329,6 +333,7 @@ export function seoHead({
   ogTitle,
   ogDescription,
   ogType = "website",
+  articleSection,
   ogImage = DEFAULT_OG_IMAGE,
   ogImageWidth,
   ogImageHeight,
@@ -344,6 +349,7 @@ export function seoHead({
       { property: "og:title", content: ogTitle ?? title },
       { property: "og:description", content: ogDescription ?? description },
       { property: "og:type", content: ogType },
+      ...(articleSection ? [{ property: "article:section", content: articleSection }] : []),
       { property: "og:site_name", content: "izzy" },
       { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: url },

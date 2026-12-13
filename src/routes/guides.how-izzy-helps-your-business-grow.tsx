@@ -12,6 +12,7 @@ export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow"
         "One link with your products, photos and prices, orders on WhatsApp, and Google visibility. How Izzy helps small businesses in India grow — free to start.",
       path: "/guides/how-izzy-helps-your-business-grow",
       ogType: "article",
+      articleSection: "Guides",
       ogTitle: "How a Digital Menu Helps Your Restaurant Grow",
       ogDescription:
         "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Free to start, no commission.",

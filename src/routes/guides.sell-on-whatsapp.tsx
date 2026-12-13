@@ -9,6 +9,7 @@ export const Route = createFileRoute("/guides/sell-on-whatsapp")({
       description: "Set up a simple online shop, share one link, and receive product enquiries on WhatsApp. A practical guide for home bakers, boutiques and resellers.",
       path: "/guides/sell-on-whatsapp",
       ogType: "article",
+      articleSection: "Guides",
       ogTitle: "How to sell on WhatsApp with a shop link",
       ogDescription: "One link with your products and prices — and enquiries that arrive on WhatsApp, ready to answer.",
     }),

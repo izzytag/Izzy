@@ -37,6 +37,7 @@ export const Route = createFileRoute("/guides/qr-menu-for-restaurants")({
         "How a QR menu for restaurants works in India: customers scan, see dishes with photos and prices, and save their order. Set yours up free in 2 minutes.",
       path: "/guides/qr-menu-for-restaurants",
       ogType: "article",
+      articleSection: "Guides",
       ogTitle: "QR Menu for Restaurants in India — How It Works",
       ogDescription:
         "Customers scan the QR on the table and see your full menu with photos and prices — no app, no printed menu. Here is how a QR menu works and how to set one up.",

@@ -34,6 +34,7 @@ export const Route = createFileRoute("/guides/digital-menu-for-cafes")({
         "How a digital menu for cafes works: customers scan the QR at the counter, see coffee and bakes with photos and prices, and save their order. Free to start.",
       path: "/guides/digital-menu-for-cafes",
       ogType: "article",
+      articleSection: "Guides",
       ogTitle: "Digital Menu for Cafes — QR Menu Card Guide",
       ogDescription:
         "One QR code at the counter or on every table — customers scan and see your full cafe menu with photos and prices. Here is how a digital menu for cafes works and how to set one up.",

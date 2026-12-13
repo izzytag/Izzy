@@ -12,6 +12,7 @@ export const Route = createFileRoute("/guides/what-happens-when-customers-see-ph
         "Customers order what they can see. What changes when your menu has dish photos — bigger orders, faster decisions, and new dishes that actually sell.",
       path: "/guides/what-happens-when-customers-see-photos-in-your-menu",
       ogType: "article",
+      articleSection: "Guides",
       ogTitle: "What Happens When Customers See Photos in Your Menu",
       ogDescription:
         "The first three seconds decide the order. How dish photos change what customers notice, remember, and order from your menu.",
