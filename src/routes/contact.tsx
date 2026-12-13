@@ -13,7 +13,7 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     ...seoHead({
       title: "Contact us — izzy",
-      description: "Questions about your Izzy shop or menu card, billing, or getting set up? Send us a message and we will reply by email with practical help.",
+      description: "Questions about your Izzy menu card or shop, billing, or getting set up? Send us a message and we will reply by email with practical help.",
       path: "/contact",
     }),
   }),
@@ -40,15 +40,15 @@ function ContactPage() {
       <div className="bg-hero"><SiteHeader /></div>
       <main className="mx-auto max-w-md px-5 py-12">
         <h1 className="text-3xl font-extrabold">Contact us</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Questions about your shop or menu card, feedback, or need help with your page? Send us a message and we'll reply by email.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Questions about your menu card or shop, feedback, or need help with your page? Send us a message and we'll reply by email.</p>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           New to Izzy? Start with our{" "}
           <Link to="/guides" className="font-semibold text-primary underline underline-offset-2">
-            guides for selling online
+            guides for menus and selling online
           </Link>{" "}
           or check{" "}
           <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
-            pricing for Shops and Menu Cards
+            pricing for Menu Cards and Shops
           </Link>
           . Orders and payments go directly between you and your customers — Izzy does not process order payments.
         </p>
