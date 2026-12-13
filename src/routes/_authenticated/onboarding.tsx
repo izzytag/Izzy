@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  head: () => ({ meta: [{ title: "Set up your shop — izzy" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Set up your page — izzy" }, { name: "robots", content: "noindex" }] }),
   loader: async ({ context }) => {
     const acc = await context.queryClient.ensureQueryData(accountQuery);
     // Onboarding is only for owners who have not claimed a shop link
