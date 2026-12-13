@@ -305,6 +305,27 @@ describe("new guide routes", () => {
       expect(guide.summary.length).toBeGreaterThan(0);
     }
   });
+
+  it("guides index carries ItemList JSON-LD matching the rendered guide cards", () => {
+    const head = getHead(GuidesIndexRoute);
+    const listScript = head.scripts?.find((s) => {
+      if (s.type !== "application/ld+json" || !s.children) return false;
+      try {
+        return (JSON.parse(s.children) as { "@type"?: string })["@type"] === "ItemList";
+      } catch {
+        return false;
+      }
+    });
+    expect(listScript).toBeDefined();
+    const parsed = JSON.parse(listScript!.children!) as {
+      numberOfItems: number;
+      itemListElement: { position: number; name: string; url: string }[];
+    };
+    expect(parsed.numberOfItems).toBe(11);
+    expect(parsed.itemListElement.map((item) => item.url)).toEqual(GUIDES.map((g) => `${SITE_URL}${g.to}`));
+    expect(parsed.itemListElement.map((item) => item.name)).toEqual(GUIDES.map((g) => g.title));
+    expect(parsed.itemListElement.map((item) => item.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
 });
 
 describe("SEO work 2026-11-24", () => {

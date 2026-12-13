@@ -124,6 +124,28 @@ export function breadcrumbJsonLd(items: readonly BreadcrumbItem[]): string {
 }
 
 /**
+ * ItemList JSON-LD for an index page that renders a list of links
+ * (for example the guides index). Names and order must match the
+ * cards actually rendered; paths are site-relative and are
+ * absolutised against SITE_URL.
+ */
+export function itemListJsonLd(items: readonly BreadcrumbItem[]): string {
+  return escapeJsonLd(
+    JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      numberOfItems: items.length,
+      itemListElement: items.map((item, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: item.name,
+        url: `${SITE_URL}${item.path}`,
+      })),
+    }),
+  );
+}
+
+/**
  * Parse a seller-typed price tag such as "₹499" or "$12.50" into a
  * numeric amount + ISO currency. Only the currency the symbol
  * actually states is claimed; anything else returns null and the

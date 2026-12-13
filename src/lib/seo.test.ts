@@ -13,6 +13,7 @@ import {
   escapeXml,
   faqPageJsonLd,
   isSitemapEligibleUsername,
+  itemListJsonLd,
   menuItemJsonLd,
   parsePriceTag,
   productJsonLd,
@@ -307,6 +308,38 @@ describe("breadcrumbJsonLd", () => {
         position: 3,
         name: "How to sell on WhatsApp with a shop link",
         item: `${SITE_URL}/guides/sell-on-whatsapp`,
+      },
+    ]);
+  });
+});
+
+describe("itemListJsonLd", () => {
+  it("builds an ordered ItemList with absolute URLs and a count", () => {
+    const parsed = JSON.parse(
+      itemListJsonLd([
+        { name: "QR Menu for Restaurants in India — How It Works", path: "/guides/qr-menu-for-restaurants" },
+        { name: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
+      ]),
+    ) as {
+      "@type": string;
+      numberOfItems: number;
+      itemListElement: { position: number; name: string; url: string }[];
+    };
+
+    expect(parsed["@type"]).toBe("ItemList");
+    expect(parsed.numberOfItems).toBe(2);
+    expect(parsed.itemListElement).toEqual([
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "QR Menu for Restaurants in India — How It Works",
+        url: `${SITE_URL}/guides/qr-menu-for-restaurants`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "How to sell on WhatsApp with a shop link",
+        url: `${SITE_URL}/guides/sell-on-whatsapp`,
       },
     ]);
   });

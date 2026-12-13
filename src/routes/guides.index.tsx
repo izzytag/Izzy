@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Camera, Coffee, Eye, Globe, LayoutGrid, Link2, ListPlus, MessageCircle, QrCode, TrendingUp, UtensilsCrossed } from "lucide-react";
 import { Section } from "@/components/Section";
-import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
+import { breadcrumbJsonLd, itemListJsonLd, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/guides/")({
   head: () => ({
@@ -21,6 +21,12 @@ export const Route = createFileRoute("/guides/")({
           { name: "Home", path: "/" },
           { name: "Guides", path: "/guides" },
         ]),
+      },
+      {
+        type: "application/ld+json",
+        // The eleven guide cards rendered below, in the same order,
+        // so search engines can read the index as a list.
+        children: itemListJsonLd(GUIDES.map((guide) => ({ name: guide.title, path: guide.to }))),
       },
     ],
   }),
