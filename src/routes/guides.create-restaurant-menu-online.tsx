@@ -38,6 +38,9 @@ export const Route = createFileRoute("/guides/create-restaurant-menu-online")({
       ogDescription:
         "Create a restaurant menu online from your dish photos — AI drafts the names and descriptions, you add prices and publish. Step-by-step guide, free to start.",
       ogImage: HERO_IMAGE,
+      ogImageWidth: "1200",
+      ogImageHeight: "1200",
+      ogImageAlt: "How to create a digital menu for free — butter chicken dish photo on an online restaurant menu",
     }),
     scripts: [
       {

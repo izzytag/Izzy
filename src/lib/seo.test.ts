@@ -215,6 +215,28 @@ describe("seoHead", () => {
     expect(withCustom.meta).not.toContainEqual({ name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT });
   });
 
+  it("declares a custom og:image's own dimensions and alt text when the page passes them", () => {
+    const head = seoHead({
+      title: "izzy",
+      description: "Shop.",
+      path: "/",
+      ogImage: "https://example.com/hero.webp",
+      ogImageWidth: "960",
+      ogImageHeight: "1200",
+      ogImageAlt: "Veg biryani dish photo on a digital menu",
+    });
+    expect(head.meta).toContainEqual({ property: "og:image:width", content: "960" });
+    expect(head.meta).toContainEqual({ property: "og:image:height", content: "1200" });
+    expect(head.meta).toContainEqual({
+      property: "og:image:alt",
+      content: "Veg biryani dish photo on a digital menu",
+    });
+    expect(head.meta).toContainEqual({
+      name: "twitter:image:alt",
+      content: "Veg biryani dish photo on a digital menu",
+    });
+  });
+
   it("uses the site root as the canonical URL for the homepage", () => {
     const head = seoHead({ title: "izzy", description: "Shop.", path: "/" });
 

@@ -16,6 +16,9 @@ export const Route = createFileRoute("/guides/what-happens-when-customers-see-ph
       ogDescription:
         "The first three seconds decide the order. How dish photos change what customers notice, remember, and order from your menu.",
       ogImage: HERO_IMAGE,
+      ogImageWidth: "1200",
+      ogImageHeight: "900",
+      ogImageAlt: "Why menu photos increase sales — chicken 65 starter photo customers notice first",
     }),
     scripts: [
       {

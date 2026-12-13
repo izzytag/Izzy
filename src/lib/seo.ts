@@ -287,6 +287,13 @@ export type SeoHeadOptions = {
   ogType?: string;
   /** Defaults to the repo-owned share image. */
   ogImage?: string;
+  /** Pixel size + alt text of a custom ogImage, for
+   *  og:image:width/height/alt. Only pass the image's real size
+   *  and a description of that image; the default banner's are
+   *  filled in automatically. */
+  ogImageWidth?: string;
+  ogImageHeight?: string;
+  ogImageAlt?: string;
   /** Optional robots directive, e.g. "noindex" for auth/demo pages
    *  that still need canonical + social tags for shared links. */
   robots?: string;
@@ -306,6 +313,9 @@ export function seoHead({
   ogDescription,
   ogType = "website",
   ogImage = DEFAULT_OG_IMAGE,
+  ogImageWidth,
+  ogImageHeight,
+  ogImageAlt,
   robots,
 }: SeoHeadOptions) {
   const url = `${SITE_URL}${path}`;
@@ -321,23 +331,29 @@ export function seoHead({
       { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: url },
       { property: "og:image", content: ogImage },
-      // Dimensions and alt text only for the default banner — pages
-      // that pass their own ogImage keep their own size and subject,
-      // so neither is claimed for them.
+      // Dimensions and alt text: the default banner's are known;
+      // a custom ogImage only gets them when the page passes its
+      // real size and alt text, so nothing is claimed blindly.
       ...(ogImage === DEFAULT_OG_IMAGE
         ? [
             { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
             { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
             { property: "og:image:alt", content: DEFAULT_OG_IMAGE_ALT },
           ]
-        : []),
+        : [
+            ...(ogImageWidth ? [{ property: "og:image:width", content: ogImageWidth }] : []),
+            ...(ogImageHeight ? [{ property: "og:image:height", content: ogImageHeight }] : []),
+            ...(ogImageAlt ? [{ property: "og:image:alt", content: ogImageAlt }] : []),
+          ]),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: ogTitle ?? title },
       { name: "twitter:description", content: ogDescription ?? description },
       { name: "twitter:image", content: ogImage },
       ...(ogImage === DEFAULT_OG_IMAGE
         ? [{ name: "twitter:image:alt", content: DEFAULT_OG_IMAGE_ALT }]
-        : []),
+        : ogImageAlt
+          ? [{ name: "twitter:image:alt", content: ogImageAlt }]
+          : []),
     ],
     links: [{ rel: "canonical", href: url }],
   };

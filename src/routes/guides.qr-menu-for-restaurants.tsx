@@ -41,6 +41,9 @@ export const Route = createFileRoute("/guides/qr-menu-for-restaurants")({
       ogDescription:
         "Customers scan the QR on the table and see your full menu with photos and prices — no app, no printed menu. Here is how a QR menu works and how to set one up.",
       ogImage: HERO_IMAGE,
+      ogImageWidth: "960",
+      ogImageHeight: "1200",
+      ogImageAlt: "QR menu for restaurants in India — veg biryani dish photo on a digital menu customers open by scanning a table QR code",
     }),
     scripts: [
       {

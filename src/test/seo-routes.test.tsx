@@ -559,6 +559,29 @@ describe("SEO work 2026-11-24", () => {
     }
   });
 
+  it("guides with a hero share image declare its real size and alt text in the head tags", () => {
+    const heroGuides = [
+      "guides.create-restaurant-menu-online.tsx",
+      "guides.digital-menu-for-cafes.tsx",
+      "guides.how-izzy-helps-your-business-grow.tsx",
+      "guides.how-to-sell-online-in-india.tsx",
+      "guides.menu-card-in-2-minutes-with-izzy-ai.tsx",
+      "guides.qr-menu-for-restaurants.tsx",
+      "guides.what-happens-when-customers-see-photos-in-your-menu.tsx",
+      "guides.why-restaurants-should-use-a-visual-menu.tsx",
+    ];
+    for (const file of heroGuides) {
+      const source = readFileSync(resolve(process.cwd(), "src/routes", file), "utf8");
+      // The share image is the hero photo itself, so the head tags
+      // must carry the same size and alt text as the rendered hero.
+      const hero = source.match(/<img\n\s+src="[^"]+"\n\s+width=\{(\d+)\}\n\s+height=\{(\d+)\}\n\s+alt="([^"]+)"/);
+      expect(hero, file).not.toBeNull();
+      expect(source, file).toContain(`ogImageWidth: "${hero![1]}"`);
+      expect(source, file).toContain(`ogImageHeight: "${hero![2]}"`);
+      expect(source, file).toContain(`ogImageAlt: "${hero![3]}"`);
+    }
+  });
+
   it("shop head emits one Product node per catalogue item, with an Offer only for parsed prices", () => {
     const shopWithProducts = {
       suspended: false as const,

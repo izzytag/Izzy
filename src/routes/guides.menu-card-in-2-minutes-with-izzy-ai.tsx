@@ -16,6 +16,9 @@ export const Route = createFileRoute("/guides/menu-card-in-2-minutes-with-izzy-a
       ogDescription:
         "Upload your dish photos and Izzy AI drafts your menu — names, descriptions and categories. Add prices, publish, and print your table QR code.",
       ogImage: HERO_IMAGE,
+      ogImageWidth: "1200",
+      ogImageHeight: "1200",
+      ogImageAlt: "Digital menu card for a restaurant in India — butter chicken dish photo on an Izzy menu",
     }),
     scripts: [
       {

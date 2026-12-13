@@ -16,6 +16,9 @@ export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visua
       ogDescription:
         "Customers order dishes they can see. A visual menu grows orders, speeds up service, and updates in seconds — here is how it works.",
       ogImage: HERO_IMAGE,
+      ogImageWidth: "1024",
+      ogImageHeight: "1024",
+      ogImageAlt: "Visual menu for restaurants — paneer butter masala dish photo on a digital menu card",
     }),
     scripts: [
       {

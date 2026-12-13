@@ -14,6 +14,9 @@ export const Route = createFileRoute("/guides/how-to-sell-online-in-india")({
       ogDescription:
         "Learn how to sell online in India: one shop link with products and prices, orders on WhatsApp, and sharing your link where customers already are.",
       ogImage: "https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp",
+      ogImageWidth: "1920",
+      ogImageHeight: "1280",
+      ogImageAlt: "How to sell online in India — small business owner showing her online shop on her phone",
     }),
     scripts: [
       {

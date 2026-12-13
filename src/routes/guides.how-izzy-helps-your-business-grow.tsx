@@ -16,6 +16,9 @@ export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow"
       ogDescription:
         "One link for everything you sell, orders on WhatsApp, setup in minutes with Izzy AI, and visibility on Google. Free to start, no commission.",
       ogImage: HERO_IMAGE,
+      ogImageWidth: "1920",
+      ogImageHeight: "1280",
+      ogImageAlt: "Grow your small business online in India — home baker's chocolate cake on an Izzy shop page",
     }),
     scripts: [
       {
