@@ -125,7 +125,7 @@ function GuidesIndex() {
           look, but a real H1 so the page has one top-level heading. */}
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-          Guides for selling online
+          Guides for menus and selling online
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Practical, no-jargon help for small businesses, creators, local shops and restaurants — written around
