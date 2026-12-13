@@ -380,7 +380,7 @@ function PartnerDashboardPage() {
             <Handshake className="h-7 w-7" aria-hidden /> Izzy Partner
           </h1>
           <p className="mt-1 max-w-xl text-muted-foreground">
-            Bring shops and restaurants to Izzy and earn ₹50/month for every customer who pays for Pro — for their
+            Bring restaurants and shops to Izzy and earn ₹50/month for every customer who pays for Pro — for their
             first two years, then ₹25/month. Apply below — your personal link and QR code are generated as soon as
             you apply.
           </p>
