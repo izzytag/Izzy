@@ -160,7 +160,7 @@ function PartnersPage() {
           <div className="rounded-xl bg-[#2665D6] px-6 py-12 text-center text-white sm:px-10">
             <h2 className="text-2xl font-extrabold sm:text-3xl">Your network can earn every month.</h2>
             <p className="mx-auto mt-3 max-w-md leading-relaxed text-white/85">
-              Every shop you bring pays you for as long as they pay Izzy. Start with one.
+              Every restaurant or shop you bring pays you for as long as they pay Izzy. Start with one.
             </p>
             <PartnerCta className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-full bg-white px-8 text-base font-semibold text-[#2665D6]" />
           </div>
