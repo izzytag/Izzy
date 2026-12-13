@@ -18,6 +18,48 @@ function publicClient() {
   });
 }
 
+type BrandLookupClient = {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => {
+        maybeSingle: () => Promise<{ data: Record<string, unknown> | null }>;
+      };
+    };
+  };
+};
+
+/**
+ * Franchise outlet menu: top shows ONLY the brand name, never
+ * the outlet name (Mukesh, 2026-12-13). Existing outlets were
+ * created with the outlet name as display_name, so resolve the
+ * brand on read. Returns null for single/shop pages and on any
+ * failure — brand lookup is cosmetic and must never take the
+ * menu down.
+ */
+export async function resolveFranchiseBrandName(
+  outletUserId: string,
+  admin: BrandLookupClient,
+): Promise<string | null> {
+  try {
+    const { data: outletRow } = await admin
+      .from("franchise_outlets")
+      .select("franchise_id")
+      .eq("outlet_user_id", outletUserId)
+      .maybeSingle();
+    const franchiseId = outletRow?.["franchise_id"];
+    if (typeof franchiseId !== "string" || !franchiseId) return null;
+    const { data: brandRow } = await admin
+      .from("franchises")
+      .select("name")
+      .eq("id", franchiseId)
+      .maybeSingle();
+    const brandName = brandRow?.["name"];
+    return typeof brandName === "string" && brandName.trim() ? brandName.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Public storefront data: the profile plus its ENABLED products,
  * in position order. Izzy is shop/catalog only — link-kind
@@ -88,6 +130,16 @@ export const getPublicPage = createServerFn({ method: "GET" })
       }
     }
     if (!profile) return null;
+    // Franchise outlet: show brand name only at the top of the
+    // menu, not the outlet name saved as display_name. Best
+    // effort — failure keeps the saved name, menu still loads.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const brandName = await resolveFranchiseBrandName(profile.id, supabaseAdmin as unknown as BrandLookupClient);
+      if (brandName) profile = { ...profile, display_name: brandName };
+    } catch {
+      // Brand lookup is cosmetic; the menu must still load.
+    }
     // Suspended shops (Step 06) render as unavailable: no products, no
     // WhatsApp, no tracking — just the state. Only the flag leaves the
     // server; none of the shop's data is returned.
