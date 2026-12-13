@@ -141,7 +141,7 @@ function PartnersPage() {
           </div>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Every referral is reviewed before commission starts: the customer must be on a paid Pro plan with a live
-            shop or menu. This keeps the programme fair for genuine partners.
+            menu or shop. This keeps the programme fair for genuine partners.
           </p>
         </section>
 
