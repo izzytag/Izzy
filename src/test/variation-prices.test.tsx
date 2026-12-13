@@ -20,6 +20,20 @@ describe("variation prices on the storefront", () => {
     expect(screen.getByText("₹199 onwards")).toBeInTheDocument();
   });
 
+  it("shows size choices with prices on the card front, before opening the dish", () => {
+    const pizza: CatalogueItem = {
+      id: "2",
+      title: "Pizza",
+      price: "₹299",
+      option_label: "Size",
+      options: ["Small", "Medium", "Large"],
+      option_prices: ["₹199", "₹299", "₹399"],
+    };
+    render(<CatalogueCard item={pizza} whatsapp={null} pageUrl="https://izzytag.shop/being" menuMode />);
+    expect(screen.getByText("₹199 onwards")).toBeInTheDocument();
+    expect(screen.getByText("Size: Small ₹199 · Medium ₹299 · Large ₹399")).toBeInTheDocument();
+  });
+
   it("shows each variation with its price in the product view and follows the selection", () => {
     render(<CatalogueCard item={BIRYANI} whatsapp={null} pageUrl="https://izzytag.shop/demo" onAddToCart={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /View Chicken Biryani/ }));

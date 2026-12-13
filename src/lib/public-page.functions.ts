@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { overlayFranchiseDishOptions } from "@/lib/option-prices";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"]!;
@@ -155,7 +156,7 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // dashboard order exactly.
     const fullLinks = await sb
       .from("links")
-      .select("id, title, url, kind, price, description, image_urls, category, option_label, options, option_prices")
+      .select("id, title, url, kind, price, description, image_urls, category, option_label, options, option_prices, franchise_dish_id")
       .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
     let links = fullLinks.data;
     if (fullLinks.error) {
@@ -167,14 +168,35 @@ export const getPublicPage = createServerFn({ method: "GET" })
         .select("id, title, url, kind, price, description, image_urls, category, option_label, options")
         .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
       if (noPrices.data) {
-        links = noPrices.data.map((l) => ({ ...l, option_prices: [] as string[] }));
+        links = noPrices.data.map((l) => ({ ...l, option_prices: [] as string[], franchise_dish_id: null as string | null }));
       } else if (noPrices.error) {
         const bareLinks = await sb
           .from("links")
           .select("id, title, url, kind, price, description, image_urls, category")
           .eq("user_id", profile.id).eq("enabled", true).eq("kind", "product").order("position").order("created_at");
-        links = (bareLinks.data ?? []).map((l) => ({ ...l, option_label: null, options: [] as string[], option_prices: [] as string[] }));
+        links = (bareLinks.data ?? []).map((l) => ({ ...l, option_label: null, options: [] as string[], option_prices: [] as string[], franchise_dish_id: null as string | null }));
       }
+    }
+    // Franchise rows published before the owner updated a dish
+    // keep stale fields until the next publish, so customers
+    // saw no sizes (Mukesh, 2026-12-13). The master dish is the
+    // source of truth: overlay its fields on read. Best effort
+    // — any failure keeps the published rows and never takes
+    // the menu down.
+    try {
+      const dishIds = [...new Set((links ?? []).map((l) => l.franchise_dish_id).filter(Boolean))] as string[];
+      if (dishIds.length > 0) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: masterDishes } = await supabaseAdmin
+          .from("franchise_dishes")
+          .select("id, name, description, category, image_urls, option_label, options, option_prices")
+          .in("id", dishIds);
+        if (masterDishes?.length) {
+          links = overlayFranchiseDishOptions(links ?? [], masterDishes as never);
+        }
+      }
+    } catch {
+      // Dish repair is best effort; the menu must still load.
     }
     const { data: isPro } = await sb.rpc("is_pro", { _uid: profile.id });
     return { suspended: false as const, profile, links: links ?? [], isPro: !!isPro };

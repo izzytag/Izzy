@@ -7,6 +7,8 @@ import {
   isMissingOptionPricesColumnError,
   lowestOptionPrice,
   optionPriceFor,
+  optionSummaryLabel,
+  overlayFranchiseDishOptions,
   withoutOptionPricesField,
 } from "@/lib/option-prices";
 import { addToCart, parseCart, serializeCart } from "@/lib/cart";
@@ -104,5 +106,74 @@ describe("pre-migration degradation helpers", () => {
     const patch = { title: "T", options: ["Half"], option_prices: ["₹199"] };
     expect(hasOptionPricesField(patch)).toBe(true);
     expect(withoutOptionPricesField(patch)).toEqual({ title: "T", options: ["Half"] });
+  });
+});
+
+describe("franchise size options on the customer menu", () => {
+  const pizzaMaster = {
+    id: "dish-pizza",
+    option_label: "Size",
+    options: ["Small", "Medium", "Large"],
+    option_prices: ["₹199", "₹299", "₹399"],
+  };
+
+  it("repairs a stale published outlet row from the master dish", () => {
+    const stale = {
+      id: "link-pizza",
+      title: "Pizza",
+      price: "₹299",
+      franchise_dish_id: "dish-pizza",
+      option_label: null,
+      options: [] as string[],
+      option_prices: [] as string[],
+    };
+    const own = { ...stale, id: "link-own", franchise_dish_id: null };
+    const [repaired, untouched] = overlayFranchiseDishOptions([stale, own], [pizzaMaster]);
+    expect(repaired).toMatchObject({
+      option_label: "Size",
+      options: ["Small", "Medium", "Large"],
+      option_prices: ["₹199", "₹299", "₹399"],
+    });
+    expect(cardPriceLabel(repaired!)).toBe("₹199 onwards");
+    expect(optionSummaryLabel(repaired!)).toBe("Size: Small ₹199 · Medium ₹299 · Large ₹399");
+    expect(untouched?.options).toEqual([]);
+  });
+
+  it("reflects any dish update, not only Pizza sizes", () => {
+    const stale = {
+      id: "link-biryani",
+      title: "Veg Biryani",
+      description: "Old description",
+      category: "Main Course",
+      price: "₹229",
+      image_urls: ["old.jpg"],
+      franchise_dish_id: "dish-biryani",
+      option_label: null,
+      options: [] as string[],
+      option_prices: [] as string[],
+    };
+    const [repaired] = overlayFranchiseDishOptions([stale], [
+      {
+        id: "dish-biryani",
+        name: "Hyderabadi Veg Biryani",
+        description: "Layered basmati with raita.",
+        category: "Breads & Rice",
+        image_urls: ["new.jpg"],
+        option_label: "Portion",
+        options: ["Half", "Full"],
+        option_prices: ["₹149", "₹229"],
+      },
+    ]);
+    expect(repaired).toMatchObject({
+      title: "Hyderabadi Veg Biryani",
+      description: "Layered basmati with raita.",
+      category: "Breads & Rice",
+      image_urls: ["new.jpg"],
+      option_label: "Portion",
+      options: ["Half", "Full"],
+      option_prices: ["₹149", "₹229"],
+      // Published price kept: it may be this outlet's override.
+      price: "₹229",
+    });
   });
 });

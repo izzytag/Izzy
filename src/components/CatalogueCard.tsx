@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, MessageCircle, Minus, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { waCardLink } from "@/lib/themes";
-import { cardPriceLabel, optionPriceFor, ownOptionPrice } from "@/lib/option-prices";
+import { cardPriceLabel, optionPriceFor, optionSummaryLabel, ownOptionPrice } from "@/lib/option-prices";
 import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[]; option_prices?: string[] };
@@ -189,6 +189,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
       <div className="space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
         {pinPrice && <p className="break-words text-base font-bold tracking-tight text-page-fg">{pinPrice}</p>}
+        {optionSummaryLabel(item) && <p className="break-words text-[13px] font-medium leading-snug text-page-muted">{optionSummaryLabel(item)}</p>}
       </div>
     </>);
   if (!interactive) {

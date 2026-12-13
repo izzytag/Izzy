@@ -94,6 +94,82 @@ export function cardPriceLabel(item: PricedItem): string | null {
 }
 
 /**
+ * One-line option summary for the customer card front, so sizes
+ * and their prices are visible without opening the dish:
+ * "Size: Small ₹199 · Medium ₹299 · Large ₹399". A choice with
+ * no own price shows the base price. Null when no options.
+ */
+export function optionSummaryLabel(
+  item: PricedItem & { option_label?: string | null | undefined },
+): string | null {
+  const { options, prices } = aligned(item);
+  if (options.length === 0) return null;
+  const base = item.price?.trim() ? item.price.trim() : null;
+  const label = item.option_label?.trim() || "Option";
+  const parts = options.map((choice, i) => {
+    const price = prices[i] ?? base;
+    return price ? `${choice} ${price}` : choice;
+  });
+  return `${label}: ${parts.join(" · ")}`;
+}
+
+export type FranchiseDishOptionSource = {
+  id: string;
+  name?: string | null | undefined;
+  description?: string | null | undefined;
+  category?: string | null | undefined;
+  image_urls?: string[] | null | undefined;
+  option_label?: string | null | undefined;
+  options?: string[] | null | undefined;
+  option_prices?: string[] | null | undefined;
+};
+
+/**
+ * Repair published franchise rows on read: the master dish
+ * (franchise_dishes) is the source of truth for options, but an
+ * outlet row published before the owner added sizes keeps empty
+ * option fields until the next publish — customers then see no
+ * sizes at all (Mukesh, 2026-12-13). Overlay the master dish's
+ * option fields onto any row carrying its franchise_dish_id.
+ * Rows without a master match (outlet's own dishes, single
+ * shops) pass through untouched.
+ */
+export function overlayFranchiseDishOptions<
+  T extends {
+    franchise_dish_id?: string | null | undefined;
+    title?: string | undefined;
+    description?: string | null | undefined;
+    category?: string | null | undefined;
+    image_urls?: string[] | undefined;
+    option_label?: string | null | undefined;
+    options?: string[] | null | undefined;
+    option_prices?: string[] | null | undefined;
+  },
+>(links: readonly T[], masterDishes: readonly FranchiseDishOptionSource[]): T[] {
+  if (masterDishes.length === 0) return [...links];
+  const byId = new Map(masterDishes.map((d) => [d.id, d]));
+  return links.map((link) => {
+    const master = link.franchise_dish_id ? byId.get(link.franchise_dish_id) : undefined;
+    if (!master) return link;
+    // Every editable dish field reflects from the master dish,
+    // not only options (Mukesh, 2026-12-13: any item update
+    // must reflect on the customer menu). Price stays from the
+    // published row: it may carry this outlet's price override,
+    // and auto-publish on save keeps it correct.
+    return {
+      ...link,
+      ...(master.name?.trim() ? { title: master.name } : {}),
+      ...(master.description !== undefined ? { description: master.description } : {}),
+      ...(master.category !== undefined ? { category: master.category } : {}),
+      ...(master.image_urls?.length ? { image_urls: master.image_urls } : {}),
+      option_label: master.option_label ?? null,
+      options: master.options ?? [],
+      option_prices: master.option_prices ?? [],
+    };
+  });
+}
+
+/**
  * Align seller-typed variation prices to the sanitised option
  * list (sanitizeOptions trims/dedupes, so match by value,
  * case-insensitive). A blank or unusable price becomes the base
