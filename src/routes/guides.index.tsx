@@ -6,13 +6,13 @@ import { breadcrumbJsonLd, seoHead } from "@/lib/seo";
 export const Route = createFileRoute("/guides/")({
   head: () => ({
     ...seoHead({
-      title: "Guides — izzy | Practical help for selling online",
+      title: "Guides — izzy | Menus and selling online",
       description:
-        "Practical guides for small businesses in India: sell on WhatsApp, set up your Instagram bio shop link, and create a free online catalogue.",
+        "Practical guides for small businesses in India: QR menu cards for restaurants, selling on WhatsApp, Instagram bio shop links and free online catalogues.",
       path: "/guides",
-      ogTitle: "izzy guides — practical help for selling online",
+      ogTitle: "izzy guides — menus and selling online",
       ogDescription:
-        "Sell on WhatsApp, set up your Instagram bio shop link, and create a free online catalogue.",
+        "Create a QR menu card, sell on WhatsApp, set up your Instagram bio shop link, and create a free online catalogue.",
     }),
     scripts: [
       {
