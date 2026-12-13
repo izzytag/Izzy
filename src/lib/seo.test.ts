@@ -374,9 +374,14 @@ describe("breadcrumbJsonLd", () => {
         { name: "Guides", path: "/guides" },
         { name: "How to sell on WhatsApp with a shop link", path: "/guides/sell-on-whatsapp" },
       ]),
-    ) as { "@type": string; itemListElement: { position: number; name: string; item: string }[] };
+    ) as {
+      "@type": string;
+      inLanguage: string;
+      itemListElement: { position: number; name: string; item: string }[];
+    };
 
     expect(parsed["@type"]).toBe("BreadcrumbList");
+    expect(parsed.inLanguage).toBe("en-IN");
     expect(parsed.itemListElement).toEqual([
       { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: "Guides", item: `${SITE_URL}/guides` },

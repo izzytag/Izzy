@@ -116,6 +116,10 @@ export function breadcrumbJsonLd(items: readonly BreadcrumbItem[]): string {
     JSON.stringify({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
+      // Breadcrumb names are written in Indian English, matching the
+      // en-IN document language and og:locale every public page
+      // declares, as the Article and FAQ data already do.
+      inLanguage: "en-IN",
       itemListElement: items.map((item, i) => ({
         "@type": "ListItem",
         position: i + 1,
