@@ -26,7 +26,7 @@ function MorePage() {
   const p = acc.profile;
 
   const items = [
-    { to: "/dashboard/analytics" as const, label: "Views & taps", hint: "How many people saw your shop and tapped products", icon: BarChart3 },
+    { to: "/dashboard/analytics" as const, label: "Views & taps", hint: "How many people saw your page and tapped items", icon: BarChart3 },
     { to: "/dashboard/qr" as const, label: "QR code", hint: "Print it for your counter or packaging", icon: QrCode },
     {
       to: "/dashboard/upgrade" as const,
@@ -34,8 +34,8 @@ function MorePage() {
       hint: acc.isPro ? `Pro — ${proPriceLine(region)}` : `Free $0 · Pro ${proPriceLine(region)}`,
       icon: CreditCard,
     },
-    { to: "/dashboard/partner" as const, label: "Izzy Partner", hint: "Bring shops and restaurants, earn every month", icon: Handshake },
-    { to: "/dashboard/settings" as const, label: "Settings", hint: "Account and shop settings", icon: Settings },
+    { to: "/dashboard/partner" as const, label: "Izzy Partner", hint: "Bring restaurants and shops, earn every month", icon: Handshake },
+    { to: "/dashboard/settings" as const, label: "Settings", hint: "Account and page settings", icon: Settings },
     { to: "/dashboard/support" as const, label: "Help", hint: "Contact support", icon: LifeBuoy },
   ];
 
@@ -43,7 +43,7 @@ function MorePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">More</h1>
-        <p className="mt-1 text-base text-muted-foreground">Everything else for your shop, in one list.</p>
+        <p className="mt-1 text-base text-muted-foreground">Everything else for your page, in one list.</p>
       </div>
 
       <section className="rounded-xl border bg-card">
