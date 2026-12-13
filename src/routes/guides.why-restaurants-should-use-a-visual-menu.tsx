@@ -11,6 +11,7 @@ export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visua
       description:
         "A visual menu with dish photos sells more, answers questions faster, and updates in seconds. Why restaurants should switch — and how to start free.",
       path: "/guides/why-restaurants-should-use-a-visual-menu",
+      ogType: "article",
       ogTitle: "Why Restaurants Use a QR Code Menu",
       ogDescription:
         "Customers order dishes they can see. A visual menu grows orders, speeds up service, and updates in seconds — here is how it works.",

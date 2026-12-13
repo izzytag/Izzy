@@ -11,6 +11,7 @@ export const Route = createFileRoute("/guides/menu-card-in-2-minutes-with-izzy-a
       description:
         "Create a digital menu card for your restaurant in about two minutes: upload dish photos, let Izzy AI draft the menu, add prices, and print a QR code.",
       path: "/guides/menu-card-in-2-minutes-with-izzy-ai",
+      ogType: "article",
       ogTitle: "Your Menu Card in 2 Minutes with Izzy AI",
       ogDescription:
         "Upload your dish photos and Izzy AI drafts your menu — names, descriptions and categories. Add prices, publish, and print your table QR code.",

@@ -9,6 +9,7 @@ export const Route = createFileRoute("/guides/how-to-sell-online-in-india")({
       description:
         "Learn how to sell online in India: one shop link with products and prices, orders on WhatsApp, and sharing your link where customers already are.",
       path: "/guides/how-to-sell-online-in-india",
+      ogType: "article",
       ogTitle: "How to Sell Online in India",
       ogDescription:
         "Learn how to sell online in India: one shop link with products and prices, orders on WhatsApp, and sharing your link where customers already are.",

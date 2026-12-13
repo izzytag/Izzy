@@ -8,6 +8,7 @@ export const Route = createFileRoute("/guides/instagram-bio-shop-link-setup")({
       title: "Link in Bio: Instagram Shop Link Setup | izzy",
       description: "Set up your link in bio: create a shop page, add products and prices, connect WhatsApp, and put the link in your Instagram bio. Then test it.",
       path: "/guides/instagram-bio-shop-link-setup",
+      ogType: "article",
       ogTitle: "Link in bio: how to set up a shop link for your Instagram bio",
       ogDescription: "Create the shop page, put the link in your bio, and check it works — step by step.",
     }),

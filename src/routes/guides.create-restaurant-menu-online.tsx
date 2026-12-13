@@ -11,6 +11,7 @@ export const Route = createFileRoute("/guides/create-restaurant-menu-online")({
       description:
         "How to create a digital menu for free, step by step: upload dish photos, let AI draft the menu, add prices, publish, print your table QR. No app, no website.",
       path: "/guides/create-restaurant-menu-online",
+      ogType: "article",
       ogTitle: "How to Create a Digital Menu for Free",
       ogDescription:
         "Create a restaurant menu online from your dish photos — AI drafts the names and descriptions, you add prices and publish. Step-by-step guide, free to start.",

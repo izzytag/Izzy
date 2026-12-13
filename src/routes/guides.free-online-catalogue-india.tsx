@@ -8,6 +8,7 @@ export const Route = createFileRoute("/guides/free-online-catalogue-india")({
       title: "Free Online Catalogue for Small Businesses in India | izzy",
       description: "Create a free online catalogue with product photos, rupee prices, UPI payment details and WhatsApp orders — plus what free honestly includes.",
       path: "/guides/free-online-catalogue-india",
+      ogType: "article",
       ogTitle: "How to create a free online catalogue for your small business in India",
       ogDescription: "Your products, photos and prices in one shareable catalogue — free to start, with orders on WhatsApp.",
     }),
