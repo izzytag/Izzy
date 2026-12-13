@@ -43,7 +43,7 @@ export function ReferralCard({ username }: { username: string | null }) {
       try {
         await navigator.share({
           title: "izzy",
-          text: "Create your shop on izzy. Products, prices, and orders on WhatsApp.",
+          text: "Create your menu card or shop on izzy — one link, no app needed.",
           url: link,
         });
         return;
@@ -58,10 +58,10 @@ export function ReferralCard({ username }: { username: string | null }) {
 
   return (
     <section className="rounded-xl border bg-card p-5 sm:p-6">
-      <h2 className="text-xl font-bold">Invite sellers, earn free Pro</h2>
+      <h2 className="text-xl font-bold">Invite businesses, earn free Pro</h2>
       <p className="mt-1 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        Share your referral link. When a referred shop becomes active — shop link claimed, WhatsApp
-        number set, and at least one live product — you receive one month of Pro at no cost. The
+        Share your referral link. When a referred menu or shop becomes active — page link claimed,
+        WhatsApp number set, and at least one live item — you receive one month of Pro at no cost. The
         annual limit is six months.
       </p>
 
@@ -82,11 +82,11 @@ export function ReferralCard({ username }: { username: string | null }) {
         <div className="mt-5 grid grid-cols-3 gap-3 border-t pt-5">
           <div>
             <p className="font-display text-2xl font-bold sm:text-3xl">{stats.signups}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">Shops signed up</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">Businesses signed up</p>
           </div>
           <div>
             <p className="font-display text-2xl font-bold sm:text-3xl">{stats.active}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">Active shops</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">Active businesses</p>
           </div>
           <div>
             <p className="font-display text-2xl font-bold sm:text-3xl">{stats.freeMonthsEarned}</p>
