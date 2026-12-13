@@ -262,6 +262,8 @@ describe("shop page head tags", () => {
     const head = getHead(UsernameRoute, { loaderData: liveShop });
 
     expect(canonicalOf(head)).toBe(`${SITE_URL}/priya`);
+    expect(metaContent(head, "property", "og:site_name")).toBe("izzy");
+    expect(metaContent(head, "property", "og:locale")).toBe("en_IN");
     expect(metaContent(head, "property", "og:url")).toBe(`${SITE_URL}/priya`);
     expect(metaContent(head, "property", "og:image")).toBe("https://example.com/avatar.png");
     expect(metaContent(head, "name", "twitter:image")).toBe("https://example.com/avatar.png");

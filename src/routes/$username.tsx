@@ -42,6 +42,10 @@ export const Route = createFileRoute("/$username")({
       { property: "og:title", content: title },
       { property: "og:description", content: desc },
       { property: "og:type", content: "profile" },
+      // Same site name and locale every seoHead page declares, so a
+      // shared shop/menu link is attributed to izzy in Indian English.
+      { property: "og:site_name", content: "izzy" },
+      { property: "og:locale", content: "en_IN" },
       { property: "og:url", content: shopUrl },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: title },
