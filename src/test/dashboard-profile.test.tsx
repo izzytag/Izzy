@@ -183,6 +183,14 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     );
   });
 
+  it("mascot toggle is hidden in Profile (mascot parked, Mukesh 2026-12-13)", async () => {
+    renderProfile();
+    fireEvent.click(screen.getByRole("button", { name: "Profile" }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("switch", { name: /show mascot/i })).toBeNull();
+    expect(screen.getByText(/Same profile for Shop, Single and Multiple/)).toBeTruthy();
+  });
+
   it("failed save rolls fields back, no false saved state", async () => {
     profileUpdate.mockResolvedValue({ error: { message: "Save failed" } });
     renderProfile();

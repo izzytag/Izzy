@@ -199,8 +199,13 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
     <Button ref={pinRef} variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-transparent hover:text-page-fg active:scale-[0.99]" onClick={() => { setSelected(0); setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
       {pinBody}
     </Button>
-    {/* No order button on the pin itself: tapping the pin opens the
-        full-screen product view, and ordering happens from there. */}
+    {onAddToCart && !ordersPaused && (
+      <button type="button" aria-label={`Add ${item.title}`} aria-live="polite"
+        onClick={() => { if (productOptions.length > 0) { setSelected(0); setOpen(true); onProductView?.(item.id); } else { onAddToCart(item, "", 1); setJustAdded(true); if (addedTimer.current) clearTimeout(addedTimer.current); addedTimer.current = setTimeout(() => setJustAdded(false), 1600); } }}
+        className="mt-2 flex min-h-[44px] items-center gap-1 rounded-full bg-[#D2E823] px-4 text-sm font-bold text-[#1E2330] shadow-sm transition active:scale-95">
+        {justAdded ? <><Check className="h-4 w-4" strokeWidth={3} /> Added</> : <><Plus className="h-4 w-4" strokeWidth={3} /> Add</>}
+      </button>
+    )}
     {open && (
       <div role="dialog" aria-modal="true" aria-label={item.title} className="fixed inset-0 z-50 flex animate-in fade-in-0 zoom-in-95 flex-col bg-page-bg text-page-fg duration-200">
         <div className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">

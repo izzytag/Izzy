@@ -227,16 +227,16 @@ export function DashboardProfile({
             <DialogTitle>Profile</DialogTitle>
           </DialogHeader>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-center gap-3 pt-2 text-center">
             {logo ? (
-              <img src={logo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+              <img src={logo} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover" />
             ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl font-bold text-primary">
+              <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary-soft text-2xl font-bold text-primary">
                 {displayName[0]?.toUpperCase() ?? "I"}
               </span>
             )}
             <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-2 text-lg font-bold leading-tight">
+              <p className="flex flex-wrap items-center justify-center gap-2 text-2xl font-extrabold leading-tight tracking-tight">
                 <span className="break-words">{displayName}</span>
                 <Badge variant={isPro ? "default" : "secondary"}>{isPro ? "Pro" : "Free"}</Badge>
               </p>
@@ -256,12 +256,11 @@ export function DashboardProfile({
             </div>
           </div>
 
-          <section aria-label="Business identity" className="space-y-4 rounded-xl border bg-card p-4">
+          <section aria-label="Business identity" className="space-y-4 rounded-3xl border border-black/5 bg-card p-4 shadow-[0_6px_24px_rgba(30,35,48,0.06)]">
             <div>
               <h3 className="font-bold">Business logo, name and tag</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Shown at the top of your menu. Turn the tag off if you do not want
-                Restaurant, Cafe or any tag shown to customers.
+                Same profile for Shop, Single and Multiple. Shown at the top of your page.
               </p>
             </div>
             <div className="flex items-center gap-4">
@@ -368,7 +367,7 @@ export function DashboardProfile({
             )}
             <Button
               type="button"
-              className="min-h-[52px] w-full text-base font-semibold"
+              className="min-h-[52px] w-full rounded-full bg-[#1E2330] text-base font-bold text-[#D2E823] hover:bg-[#1E2330]/90"
               disabled={savingIdentity}
               onClick={() => void saveIdentity()}
             >
@@ -457,7 +456,7 @@ export function DashboardProfile({
                 key={a.to}
                 to={a.to}
                 onClick={() => setOpen(false)}
-                className="flex min-h-[52px] items-center gap-3 rounded-lg px-3 text-base font-medium transition hover:bg-muted"
+                className="flex min-h-[52px] items-center gap-3 rounded-2xl px-4 text-base font-semibold transition hover:bg-muted"
               >
                 <a.icon className="h-5 w-5 shrink-0" /> {a.label}
               </Link>
