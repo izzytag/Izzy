@@ -47,7 +47,6 @@ export function AppearancePage() {
   const [socials, setSocials] = useState<Record<string, string>>(
     (p.socials as Record<string, string>) ?? {},
   );
-  const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
   const [upi, setUpi] = useState(p.upi_id ?? "");
   // Custom theme colours (Pro, migration 0014): custom holds
   // the seller's Background/Button/Text colours (null = preset
@@ -103,7 +102,6 @@ export function AppearancePage() {
     const patch = {
       theme,
       socials,
-      whatsapp: whatsapp.trim() || null,
       upi_id: upi.trim() || null,
       ...(pro ? { brand_color: custom ? serializeBrandColors(custom) : null } : {}),
     };
@@ -130,7 +128,7 @@ export function AppearancePage() {
   const preview = {
     ...p,
     socials,
-    whatsapp: whatsapp || null,
+    whatsapp: p.whatsapp ?? null,
     upi_id: upi || null,
     brand_color: custom ? serializeBrandColors(custom) : null,
     links: links.filter((l) => l.enabled),
@@ -284,16 +282,7 @@ export function AppearancePage() {
         </section>
 
         <section className="space-y-4 rounded-3xl border bg-card p-5 sm:p-6">
-          <h2 className="text-xl font-bold">WhatsApp & UPI</h2>
-          <div className="space-y-1.5">
-            <Label>WhatsApp number</Label>
-            <Input
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder="98765 43210"
-              inputMode="tel"
-            />
-          </div>
+          <h2 className="text-xl font-bold">UPI</h2>
           <div className="space-y-1.5">
             <Label>UPI ID</Label>
             <Input

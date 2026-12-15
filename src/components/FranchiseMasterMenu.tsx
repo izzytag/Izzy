@@ -137,8 +137,9 @@ export function FranchiseMasterMenu({
  * items card (DashboardLinkItem): big square photo, name,
  * price, summary line; tapping the card opens the Add/Edit
  * Dish pop-up. The footer carries the dish status and a
- * delete button instead of the single-restaurant Live/Hidden
- * switch (shared dishes publish to outlets together).
+ * status instead of the single-restaurant Live/Hidden switch
+ * (shared dishes publish to outlets together). Delete lives
+ * inside Edit Dish only, with confirm (Batch A, 2026-12-15).
  */
 export function MenuDishCard({
   name,
@@ -149,8 +150,6 @@ export function MenuDishCard({
   photoCount,
   statusLabel,
   onEdit,
-  onDelete,
-  deletePending,
 }: {
   name: string;
   price: string;
@@ -161,8 +160,6 @@ export function MenuDishCard({
   photoCount: number;
   statusLabel: string;
   onEdit: () => void;
-  onDelete: () => void;
-  deletePending?: boolean;
 }) {
   // Same cover selection as live DashboardLinkItem: first of
   // image_urls, legacy single image only as fallback.
@@ -214,16 +211,6 @@ export function MenuDishCard({
       <div className="mt-auto border-t px-3 py-1">
         <div className="flex min-h-[44px] items-center justify-between gap-2">
           <span className="line-clamp-2 min-w-0 break-words text-sm font-semibold leading-tight">{statusLabel}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Delete ${name}`}
-            onClick={onDelete}
-            disabled={deletePending}
-            className="min-h-[44px] min-w-[44px] shrink-0"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
         </div>
       </div>
     </li>
@@ -398,8 +385,6 @@ function MenuSection({
                 photoCount={dish.imageUrls?.length ?? (dish.image ? 1 : 0)}
                 statusLabel="Shared menu"
                 onEdit={() => setPopupDish(dish)}
-                onDelete={() => remove.mutate(dish.id)}
-                deletePending={remove.isPending}
               />
             ))}
           </ul>

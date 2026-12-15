@@ -22,10 +22,10 @@ describe("Dashboard Home / My Shop change (2026-11-27)", () => {
     expect(store).toContain("<BusinessDetails");
   });
 
-  it("Business details save only on Save, with logo, name and WhatsApp fields", () => {
-    expect(details).toContain("Business name");
+  it("Business details save only on Save; logo/name/tag only in Profile (Batch A)", () => {
+    expect(details).not.toContain("shop-name");
     expect(details).toContain("WhatsApp number for orders");
-    expect(details).toContain("Upload shop logo");
+    expect(details).not.toContain("Upload shop logo");
     expect(details).not.toContain("onBlur={() => void saveProfile()}");
   });
 });

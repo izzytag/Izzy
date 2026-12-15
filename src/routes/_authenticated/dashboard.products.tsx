@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ShoppingBag, Search, Images, Eye, Palette } from "lucide-react";
+import { ShoppingBag, Search, Images, Eye } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -331,18 +331,11 @@ export function ProductsPage() {
         >
           <Images className="h-4 w-4" /> Upload photos in bulk
         </Button>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button asChild variant="outline" className="min-h-[52px] text-base font-semibold">
-            <a href={`/${p.username}`} target="_blank" rel="noreferrer">
-              <Eye className="h-4 w-4" /> Preview {words.place}
-            </a>
-          </Button>
-          <Button asChild variant="outline" className="min-h-[52px] text-base font-semibold">
-            <Link to="/dashboard/appearance">
-              <Palette className="h-4 w-4" /> Colours &amp; style
-            </Link>
-          </Button>
-        </div>
+        <Button asChild variant="outline" className="mt-3 min-h-[52px] w-full text-base font-semibold">
+          <a href={`/${p.username}`} target="_blank" rel="noreferrer">
+            <Eye className="h-4 w-4" /> Preview {words.place}
+          </a>
+        </Button>
         <p className="mt-2 text-sm text-muted-foreground">
           Tap any {words.item} to edit or delete it. New {words.itemsLower} start as drafts —
           preview first, switch on to publish.

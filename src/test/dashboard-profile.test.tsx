@@ -101,7 +101,7 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     expect(screen.queryByRole("button", { name: /open menu/i })).not.toBeInTheDocument();
   });
 
-  it("tapping profile opens brand, city, account and add/remove outlet actions", async () => {
+  it("tapping profile opens brand, city, account; no add/remove outlet (Batch A)", async () => {
     renderProfile();
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     const dialog = await screen.findByRole("dialog");
@@ -109,8 +109,8 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     expect(dialog).toHaveTextContent("Mumbai");
     expect(dialog).toHaveTextContent("Multiple Restaurants");
     expect(dialog).toHaveTextContent("owner@example.com");
-    expect(screen.getByRole("link", { name: /add a new outlet/i })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: /add a new outlet/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^remove$/i })).not.toBeInTheDocument();
     // Duplicate nav list removed (Mukesh, 2026-12-14): QR, Plan,
     // Partner, Settings, Help and Log out live only in More.
     expect(screen.queryByRole("link", { name: /qr code/i })).not.toBeInTheDocument();
@@ -124,19 +124,6 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     expect(screen.getByLabelText(/show category tabs on my menu/i)).toBeInTheDocument();
   });
 
-  it("remove outlet asks to confirm, then deletes that outlet", async () => {
-    renderProfile();
-    fireEvent.click(screen.getByRole("button", { name: "Profile" }));
-    await screen.findByRole("dialog");
-    fireEvent.click(screen.getAllByRole("button", { name: /remove/i })[0]);
-    expect(screen.getByText(/delete being2 from being/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /yes, delete outlet/i }));
-    await waitFor(() =>
-      expect(removeFranchiseOutlet).toHaveBeenCalledWith({
-        data: { franchiseId: "fr-1", outletUserId: "out-1" },
-      }),
-    );
-  });
   it("profile edits logo name tag and Show tag, saves all", async () => {
     renderProfile();
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));

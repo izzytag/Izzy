@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { businessCategoriesFor } from "@/lib/categories";
-import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { isMissingOrdersColumnError } from "@/lib/whatsapp-orders";
 import { shopTypeOf } from "@/lib/shop-type";
 import { normalizeShopWhatsapp, waCardLink } from "@/lib/themes";
@@ -28,26 +26,16 @@ type Profile = {
 };
 
 /**
- * Business details — logo, business name, category, short
- * description and the WhatsApp number orders go to. Shown on the
- * dashboard Home tab and in My Shop's Edit mode. Changes are
- * saved only when the user taps Save (logo uploads save at once,
- * as before). The one exception is the "Accept WhatsApp orders"
- * switch under the number: it saves the moment it is flipped
- * (optimistic, reverted with a toast on error), so a seller can
- * pause orders immediately without saving the whole form. The
- * WhatsApp number is normalised to digits first
- * (normalizeShopWhatsapp): empty is fine, a bare 10-digit Indian
- * number gets the 91 country code, a trunk 0 ("098765 43210" or
- * "+91 098765 43210") is dropped, 11–15 digits are taken as
- * already complete, and anything else is an inline error that is
- * never saved.
+ * Business details — short description, WhatsApp number orders
+ * go to, and orders on/off. Logo, business name and tag live
+ * only in Profile (Batch A, 2026-12-15). Shown on Home and in
+ * My Shop/My Menu Edit. Save only on tap; orders switch saves
+ * at once (optimistic, reverted on error). WhatsApp number is
+ * normalised (normalizeShopWhatsapp) before saving.
  */
 export function BusinessDetails({ profile: p, userId }: { profile: Profile; userId: string }) {
   const qc = useQueryClient();
-  const [name, setName] = useState(p.display_name ?? "");
   const [bio, setBio] = useState(p.bio ?? "");
-  const [category, setCategory] = useState(p.category ?? "");
   const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
   // Missing column (migration 0013 not applied yet) reads as ON —
   // today's behaviour. The switch flips optimistically and saves
@@ -58,11 +46,9 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   // hides the WhatsApp example for menu cards. Missing column
   // reads as 'shop'.
   const shopType = shopTypeOf(p);
-  const [avatar, setAvatar] = useState(p.avatar_url);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [saveNote, setSaveNote] = useState("");
   const [whatsappError, setWhatsappError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [pageUrl, setPageUrl] = useState(`/${p.username}`);
   useEffect(() => setPageUrl(`${window.location.origin}/${p.username}`), [p.username]);
 
@@ -76,7 +62,7 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
     if (norm.value && whatsapp !== norm.value) setWhatsapp(norm.value);
     setSaveStatus("saving");
     setSaveNote("");
-    const { error } = await supabase.from("profiles").update({ display_name: name.slice(0, 60), bio: bio.slice(0, 160), category: category || null, whatsapp: norm.value }).eq("id", userId);
+    const { error } = await supabase.from("profiles").update({ bio: bio.slice(0, 160), whatsapp: norm.value }).eq("id", userId);
     if (error) {
       setSaveStatus("idle");
       toast.error(error.message);
@@ -114,26 +100,6 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
     };
   }
 
-  async function uploadAvatar(f: File) {
-    // Same in-browser pipeline as catalogue photos: big phone photos
-    // are shrunk and re-encoded as JPEG instead of being rejected
-    // for being over 2MB.
-    try {
-      const processed = await processCataloguePhoto(f);
-      const meta = photoUploadMeta(processed);
-      const path = `${userId}/avatar-${Date.now()}.${meta.ext}`;
-      const { error } = await supabase.storage.from("avatars").upload(path, processed, { upsert: true, contentType: meta.contentType });
-      if (error) throw error;
-      const { data: s } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (!s) return;
-      await supabase.from("profiles").update({ avatar_url: s.signedUrl }).eq("id", userId);
-      setAvatar(s.signedUrl);
-      qc.invalidateQueries({ queryKey: ["account"] });
-      toast.success("Logo updated");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't upload the logo. Please try again.");
-    }
-  }
 
   // Example customer enquiry: the exact message the storefront's
   // WhatsApp button prepares, built with the same waCardLink the
@@ -144,7 +110,7 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   if (whatsapp.replace(/\D/g, "").length >= 6) {
     try {
       enquiryText = new URL(
-        waCardLink(whatsapp, "product", "Sample product", pageUrl, { price: "₹499", shopName: name || "Your shop" }),
+        waCardLink(whatsapp, "product", "Sample product", pageUrl, { price: "₹499", shopName: p.display_name || "Your shop" }),
       ).searchParams.get("text");
     } catch {
       enquiryText = null;
@@ -154,38 +120,9 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
   return (
     <section className="rounded-xl border bg-card p-5 sm:p-6">
       <h2 className="text-xl font-bold">Business details</h2>
-      <p className="mt-1 text-base text-muted-foreground">Shown at the top of your {shopType === "menu" ? "menu card" : "shop page"}. Tap a detail to change it, then tap Save.</p>
-
-      <div className="mt-5 flex items-center gap-4">
-        <button type="button" onClick={() => fileRef.current?.click()} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted" aria-label={shopType === "menu" ? "Upload business logo" : "Upload shop logo"}>
-          {avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted-foreground">{(name || "?")[0]}</span>}
-          <span className="absolute inset-x-0 bottom-0 flex justify-center bg-foreground/60 py-1 text-background"><Camera className="h-4 w-4" /></span>
-        </button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadAvatar(f); }} />
-        <div className="min-w-0">
-          <p className="font-semibold">{shopType === "menu" ? "Business logo" : "Shop logo"}</p>
-          <p className="text-sm leading-relaxed text-muted-foreground">Tap the logo to change it. Optional — without one we show your business initial.</p>
-        </div>
-      </div>
+      <p className="mt-1 text-base text-muted-foreground">Description, WhatsApp number and orders. Logo, business name and tag are in Profile. Tap Save after changes.</p>
 
       <div className="mt-5 space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="shop-name">Business name</Label>
-          <Input id="shop-name" value={name} onChange={(e) => editField(setName)(e.target.value)} placeholder="Business name" maxLength={60} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="shop-category">Business category</Label>
-          <div className="relative">
-            <select id="shop-category" value={category} onChange={(e) => editField(setCategory)(e.target.value)}
-              className="h-11 w-full appearance-none rounded-full border border-input bg-card px-4 pr-10 text-base text-foreground">
-              <option value="">Choose a category…</option>
-              {businessCategoriesFor(shopType).map((c) => <option key={c} value={c}>{c}</option>)}
-              {/* Keep a saved category from the other type's list visible. */}
-              {category && !businessCategoriesFor(shopType).includes(category) && <option value={category}>{category}</option>}
-            </select>
-            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">▾</span>
-          </div>
-        </div>
         <div className="space-y-1.5">
           <Label htmlFor="shop-bio">Short description</Label>
           <Textarea id="shop-bio" value={bio} onChange={(e) => editField(setBio)(e.target.value)} placeholder="Short business description (160 characters)" maxLength={160} rows={2} />

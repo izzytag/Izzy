@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Camera, Trash2 } from "lucide-react";
-import { removeFranchiseOutlet, updateFranchise } from "@/lib/franchise.functions";
+import { Camera } from "lucide-react";
+import { updateFranchise } from "@/lib/franchise.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
 import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
@@ -35,8 +33,8 @@ export type DashboardProfileFranchise = {
 /**
  * Dashboard profile (Mukesh, 2026-12-13): the mobile header's
  * top-right hamburger is replaced by the profile. Tapping it
- * opens the profile — brand, city, account — where the owner
- * can add a new outlet or remove an outlet. QR code, Plan &
+ * opens the profile — brand, city, account. Add/Delete outlet
+ * live only on Home (Batch A, 2026-12-15). QR code, Plan &
  * billing, Partner, Settings, Help and Log out live only in
  * the More tab — Profile is identity only (Mukesh, 2026-12-14,
  * duplicate diagnosis item 1).
@@ -69,7 +67,6 @@ export function DashboardProfile({
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const displayName = franchise?.name || name;
   // Business identity (Mukesh, 2026-12-13): logo, business
   // name and tag (Restaurant / Cafe …) with a Show tag switch,
@@ -170,20 +167,6 @@ export function DashboardProfile({
     }
   }
 
-  const remove = useMutation({
-    mutationFn: (outletUserId: string) =>
-      removeFranchiseOutlet({ data: { franchiseId: franchise!.id, outletUserId } }),
-    onSuccess: (result) => {
-      if (result.ok) {
-        toast.success("Outlet deleted from this brand. Its shared dishes were taken off its page.");
-        setConfirmingDeleteId(null);
-        onChanged();
-      } else if ("error" in result) {
-        toast.error(result.error);
-      }
-    },
-    onError: () => toast.error("Could not remove the outlet. Please try again."),
-  });
 
 
   return (
@@ -357,80 +340,6 @@ export function DashboardProfile({
             </Button>
           </section>
 
-          {franchise && (
-            <section aria-label="Outlets" className="space-y-3">
-              <h3 className="font-bold">
-                Outlets ({franchise.outlets.length})
-              </h3>
-              <Button asChild className="min-h-[52px] w-full text-base font-semibold">
-                <Link
-                  to="/dashboard/franchise"
-                  search={{ addOutlet: true }}
-                  onClick={() => setOpen(false)}
-                >
-                  <Plus className="h-5 w-5" /> Add a new outlet
-                </Link>
-              </Button>
-              {franchise.outlets.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No outlets yet. Add your first outlet and Izzy makes its menu page and QR.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {franchise.outlets.map((outlet) => (
-                    <li key={outlet.outletUserId} className="rounded-xl border bg-card p-3">
-                      <div className="flex min-h-[44px] items-center gap-2">
-                        <span className="min-w-0 flex-1">
-                          <span className="block break-words font-semibold">{outlet.name}</span>
-                          <span className="block break-words text-sm text-muted-foreground">
-                            @{outlet.outletUsername}
-                          </span>
-                        </span>
-                        {confirmingDeleteId !== outlet.outletUserId && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-[44px] shrink-0 text-destructive"
-                            onClick={() => setConfirmingDeleteId(outlet.outletUserId)}
-                          >
-                            <Trash2 className="h-4 w-4" /> Remove
-                          </Button>
-                        )}
-                      </div>
-                      {confirmingDeleteId === outlet.outletUserId && (
-                        <div className="mt-2 space-y-2">
-                          <p className="text-sm leading-relaxed text-muted-foreground">
-                            Delete {outlet.name} from {franchise.name}? The outlet leaves this
-                            brand, shared dishes come off its page, and the combined bill drops by
-                            ₹99/month. This cannot be undone.
-                          </p>
-                          <div className="flex gap-2">
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              className="min-h-[44px] flex-1"
-                              disabled={remove.isPending}
-                              onClick={() => remove.mutate(outlet.outletUserId)}
-                            >
-                              {remove.isPending ? "Deleting…" : "Yes, delete outlet"}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="min-h-[44px] flex-1"
-                              onClick={() => setConfirmingDeleteId(null)}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
 
         </DialogContent>
       </Dialog>
