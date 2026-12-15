@@ -337,10 +337,10 @@ describe("Franchise outlet view (2026-12-08 redesign)", () => {
     expect(price.className).toContain("w-full");
     expect(price.className).toContain("min-w-0");
     const input = within(price).getByLabelText("Veg Biryani price at Bandra West");
-    expect(input.className).toContain("min-w-[7rem]");
+    expect(input.className).toContain("min-w-0");
     expect(input.className).toContain("flex-1");
     const savePrice = within(price).getByRole("button", { name: "Save price" });
-    expect(savePrice.className).toContain("whitespace-nowrap");
+    expect(savePrice.className).toContain("whitespace-normal");
     expect(savePrice.className).toContain("min-h-[44px]");
     // Arrows / drag handle are NOT inside the price row.
     expect(within(price).queryByRole("button", { name: "Move Veg Biryani up" })).not.toBeInTheDocument();

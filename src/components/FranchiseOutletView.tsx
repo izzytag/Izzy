@@ -256,14 +256,14 @@ function OutletDishPrice({
         autoComplete="off"
         aria-label={`${dishName} price at ${outlet.name}`}
         inputMode="numeric"
-        className="h-11 min-w-[7rem] flex-1"
+        className="h-11 min-w-0 flex-1"
       />
       <Button
         type="button"
         variant="outline"
         disabled={save.isPending || value.trim() === override}
         onClick={() => save.mutate(value.trim())}
-        className="min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4"
+        className="min-h-[44px] min-w-0 shrink whitespace-normal break-words rounded-full px-4"
       >
         {save.isPending ? "Saving…" : "Save price"}
       </Button>
