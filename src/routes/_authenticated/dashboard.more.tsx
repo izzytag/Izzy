@@ -7,6 +7,7 @@ import {
   CreditCard,
   Handshake,
   LifeBuoy,
+  LogOut,
   QrCode,
   Settings,
 } from "lucide-react";
@@ -16,6 +17,9 @@ import { proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
 import { ReferralCard } from "@/components/ReferralCard";
 import { DashboardLoading } from "@/components/DashboardLoading";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/dashboard/more")({
   loader: async ({ context }) => {
@@ -35,6 +39,14 @@ export const Route = createFileRoute("/_authenticated/dashboard/more")({
  */
 function MorePage() {
   const region = useRegion();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
   const { data: acc } = useSuspenseQuery(accountQuery);
   const p = acc.profile;
   const { data: franchiseData } = useQuery({
@@ -110,6 +122,14 @@ function MorePage() {
       </section>
 
       <ReferralCard username={p.username} />
+
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border bg-card px-5 text-base font-semibold transition hover:bg-muted/60"
+      >
+        <LogOut className="h-5 w-5 shrink-0 text-muted-foreground" /> Log out
+      </button>
     </div>
   );
 }

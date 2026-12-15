@@ -165,7 +165,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
         {compact ? (
           <div className="flex w-full flex-col items-center gap-3 text-center">
             {data.avatar_url && !avatarFailed ? (
-              <img src={data.avatar_url} alt={`${name} logo`} onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
+              <img src={data.avatar_url} alt={`${name} logo`} width={64} height={64} decoding="async" onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
             ) : (
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-page-btn text-2xl font-bold text-page-btn-fg shadow-pin ring-4 ring-white/70">{name.charAt(0).toUpperCase() || "?"}</div>
             )}
@@ -188,7 +188,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
             <header className="sticky top-3 z-40">
               <div className="flex h-16 w-full items-center gap-3 rounded-full border border-page-border bg-page-btn px-3 py-2 text-page-btn-fg shadow-sm sm:px-4">
                 {data.avatar_url && !avatarFailed ? (
-                  <img src={data.avatar_url} alt={`${name} logo`} onError={() => setAvatarFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                  <img src={data.avatar_url} alt={`${name} logo`} width={40} height={40} decoding="async" onError={() => setAvatarFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
                 ) : (
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
                 )}
@@ -260,8 +260,8 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           <>
             {shopNameHeading && <h2 className="sr-only">{menuMode ? "Menu" : "Products"}</h2>}
             <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
-              {visibleItems.map((l) => (
-                <CatalogueCard key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+              {visibleItems.map((l, itemIndex) => (
+                <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
               ))}
             </div>
           </>

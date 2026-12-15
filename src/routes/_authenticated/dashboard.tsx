@@ -180,7 +180,6 @@ function DashboardLayout() {
             }
           : null
       }
-      onSignOut={() => void signOut()}
       onChanged={() => {
         void qc.invalidateQueries({ queryKey: ["franchise-dashboard"] });
         void qc.invalidateQueries({ queryKey: ["account"] });

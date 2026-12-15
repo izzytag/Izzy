@@ -7,7 +7,7 @@ import {
   RouterProvider,
   type RouteComponent,
 } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 // Pin the pricing region so the render stays offline (same as the
@@ -44,7 +44,7 @@ async function renderLanding() {
 
 describe("Go to my dashboard header", () => {
   it("signed-out visitor sees Log in and Create your free menu, no Go to my dashboard", async () => {
-    authState.session = null;
+    authState.session = null; window.localStorage.clear();
     await renderLanding();
     expect(await screen.findByText("Log in")).toBeInTheDocument();
     expect(screen.getAllByText("Create your free menu").length).toBeGreaterThan(0);
@@ -52,9 +52,9 @@ describe("Go to my dashboard header", () => {
   });
 
   it("signed-in seller sees Go to my dashboard in header and hero, no Log in", async () => {
-    authState.session = { user: { id: "seller-1" } };
+    authState.session = { user: { id: "seller-1" } }; window.localStorage.setItem("sb-test-auth-token", "{}");
     await renderLanding();
-    const buttons = await screen.findAllByText("Go to my dashboard");
+    await waitFor(() => expect(screen.getAllByText("Go to my dashboard").length).toBeGreaterThanOrEqual(2), { timeout: 5000 }); const buttons = screen.getAllByText("Go to my dashboard");
     // Header button + hero primary CTA.
     expect(buttons.length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("Log in")).not.toBeInTheDocument();

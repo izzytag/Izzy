@@ -265,7 +265,7 @@ export function Landing() {
               return (
                 <Reveal key={s.label} delay={i * 90} className="h-full">
                   <Link to={s.demoPath} className="block h-full overflow-hidden rounded-3xl border border-border bg-card shadow-pin transition-transform duration-300 hover:-translate-y-1">
-                    <img src={photo} alt={photoAlt} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+                    <img src={photo} alt={photoAlt} width={800} height={600} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
                     <div className="p-6">
                       <h3 className="text-xl font-semibold">{s.data.display_name}</h3>
                       <p className="mt-1 text-sm font-medium text-muted-foreground">{s.label}</p>

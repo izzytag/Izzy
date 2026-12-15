@@ -2,17 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  CreditCard,
-  Handshake,
-  LifeBuoy,
-  LogOut,
-  Plus,
-  QrCode,
-  Settings,
-  Camera,
-  Trash2,
-} from "lucide-react";
+import { Plus, Camera, Trash2 } from "lucide-react";
 import { removeFranchiseOutlet, updateFranchise } from "@/lib/franchise.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
@@ -46,9 +36,10 @@ export type DashboardProfileFranchise = {
  * Dashboard profile (Mukesh, 2026-12-13): the mobile header's
  * top-right hamburger is replaced by the profile. Tapping it
  * opens the profile — brand, city, account — where the owner
- * can add a new outlet or remove an outlet, plus every action
- * the old hamburger held (QR code, Settings, Help, Log out)
- * and Plan & billing / Partner.
+ * can add a new outlet or remove an outlet. QR code, Plan &
+ * billing, Partner, Settings, Help and Log out live only in
+ * the More tab — Profile is identity only (Mukesh, 2026-12-14,
+ * duplicate diagnosis item 1).
  */
 export function DashboardProfile({
   name,
@@ -62,7 +53,6 @@ export function DashboardProfile({
   category,
   socials,
   shopType = "menu",
-  onSignOut,
   onChanged,
 }: {
   name: string;
@@ -76,7 +66,6 @@ export function DashboardProfile({
   accountType: string;
   isPro: boolean;
   franchise: DashboardProfileFranchise | null;
-  onSignOut: () => void;
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -196,13 +185,6 @@ export function DashboardProfile({
     onError: () => toast.error("Could not remove the outlet. Please try again."),
   });
 
-  const actions = [
-    { to: "/dashboard/qr", label: "QR Code", icon: QrCode },
-    { to: "/dashboard/upgrade", label: "Plan & billing", icon: CreditCard },
-    { to: "/dashboard/partner", label: "Partner", icon: Handshake },
-    { to: "/dashboard/settings", label: "Settings", icon: Settings },
-    { to: "/dashboard/support", label: "Help / Support", icon: LifeBuoy },
-  ] as const;
 
   return (
     <>
@@ -450,28 +432,6 @@ export function DashboardProfile({
             </section>
           )}
 
-          <nav aria-label="Account" className="space-y-1">
-            {actions.map((a) => (
-              <Link
-                key={a.to}
-                to={a.to}
-                onClick={() => setOpen(false)}
-                className="flex min-h-[52px] items-center gap-3 rounded-2xl px-4 text-base font-semibold transition hover:bg-muted"
-              >
-                <a.icon className="h-5 w-5 shrink-0" /> {a.label}
-              </Link>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onSignOut();
-              }}
-              className="flex min-h-[52px] w-full items-center gap-3 rounded-lg px-3 text-left text-base font-medium transition hover:bg-muted"
-            >
-              <LogOut className="h-5 w-5 shrink-0" /> Log out
-            </button>
-          </nav>
         </DialogContent>
       </Dialog>
     </>

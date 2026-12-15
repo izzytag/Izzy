@@ -77,7 +77,6 @@ function renderProfile() {
             { outletUserId: "out-2", name: "Being Powai", outletUsername: "being_powai" },
           ],
         }}
-        onSignOut={vi.fn()}
         onChanged={vi.fn()}
       />
     </QueryClientProvider>,
@@ -112,13 +111,17 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     expect(dialog).toHaveTextContent("owner@example.com");
     expect(screen.getByRole("link", { name: /add a new outlet/i })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(2);
-    // Every old hamburger action is still here.
-    expect(screen.getByRole("link", { name: /qr code/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /plan & billing/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /partner/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /settings/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /help \/ support/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
+    // Duplicate nav list removed (Mukesh, 2026-12-14): QR, Plan,
+    // Partner, Settings, Help and Log out live only in More.
+    expect(screen.queryByRole("link", { name: /qr code/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /plan & billing/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /partner/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /settings/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /help \/ support/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /log out/i })).not.toBeInTheDocument();
+    // Identity stays in Profile.
+    expect(screen.getByLabelText(/show tag on my menu/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/show category tabs on my menu/i)).toBeInTheDocument();
   });
 
   it("remove outlet asks to confirm, then deletes that outlet", async () => {
