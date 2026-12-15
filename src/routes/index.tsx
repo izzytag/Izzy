@@ -167,23 +167,23 @@ export function Landing() {
 
       {/* ---------- Hero ---------- */}
       <section className="overflow-hidden bg-[#D2E823] text-[#1E2330]">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-2 lg:px-8 lg:pb-28">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 pb-16 pt-10 sm:px-6 sm:pt-16 lg:gap-14 lg:grid-cols-2 lg:px-8 lg:pb-28">
           <div className="text-center lg:text-left">
-            <span className="anim-hero-1 inline-flex items-center rounded-full border border-[#1E2330]/20 bg-white px-3.5 py-1.5 text-sm font-medium text-[#1E2330]">
+            <span className="anim-hero-1 inline-flex items-center rounded-full border border-[#1E2330]/20 bg-white max-w-full px-4 py-2 text-center text-[13px] font-semibold leading-snug tracking-wide text-[#1E2330]">
               For restaurants, cafes, cloud kitchens &amp; local shops
             </span>
-            <h1 className="anim-hero-2 mx-auto mt-6 max-w-xl text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl lg:mx-0">Your restaurant menu card, ready in 2 minutes.</h1>
-            <p className="anim-hero-3 mx-auto mt-4 max-w-xl text-2xl font-bold leading-snug text-[#1E2330] lg:mx-0">Your business deserves more than an Instagram bio.</p>
-            <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-xl leading-relaxed text-[#1E2330]/80 lg:mx-0">Build your restaurant&apos;s menu card from photos — dishes with prices, a QR code for every table, and a saved order at the counter. Your full menu, one link. No website. No commission.</p>
-            <div className="anim-hero-4 mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
-              <Button asChild size="lg" className="anim-press min-h-[52px] text-base">
+            <h1 className="anim-hero-2 mx-auto mt-5 max-w-xl text-[2.4rem] font-black leading-[1.08] tracking-[-0.02em] sm:text-6xl lg:mx-0">Your restaurant menu card, ready in 2 minutes.</h1>
+            <p className="anim-hero-3 mx-auto mt-5 max-w-xl text-xl font-bold leading-snug sm:text-2xl text-[#1E2330] lg:mx-0">Your business deserves more than an Instagram bio.</p>
+            <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-[17px] leading-7 sm:text-xl sm:leading-relaxed text-[#1E2330]/80 lg:mx-0">Build your restaurant&apos;s menu card from photos — dishes with prices, a QR code for every table, and a saved order at the counter. Your full menu, one link. No website. No commission.</p>
+            <div className="anim-hero-4 mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
+              <Button asChild size="lg" className="anim-press min-h-[52px] w-full px-7 text-base sm:w-auto">
                 {signedIn ? <Link to="/dashboard">Go to my dashboard</Link> : <Link to="/auth">Create your free menu</Link>}
               </Button>
-              <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] border-[#1E2330] bg-transparent text-base text-[#1E2330] hover:bg-white/50 hover:text-[#1E2330]">
+              <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] w-full border-[#1E2330] px-7 sm:w-auto bg-transparent text-base text-[#1E2330] hover:bg-white/50 hover:text-[#1E2330]">
                 <a href="#examples">See examples</a>
               </Button>
             </div>
-            <p className="anim-hero-5 mt-4 text-base text-[#1E2330]/70">Free to start · No card needed · Set up in minutes</p>
+            <p className="anim-hero-5 mt-4 text-sm font-medium tracking-wide text-[#1E2330]/70">Free to start · No card needed · Set up in minutes</p>
           </div>
           <div>
             <PhoneMockup data={DEMO_SPICE_ROUTE} theme="chai" height={600} />

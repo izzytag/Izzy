@@ -49,14 +49,16 @@ describe("Go to my dashboard header", () => {
     expect(await screen.findByText("Log in")).toBeInTheDocument();
     expect(screen.getAllByText("Create your free menu").length).toBeGreaterThan(0);
     expect(screen.queryByText("Go to my dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
   });
 
   it("signed-in seller sees Go to my dashboard in header and hero, no Log in", async () => {
     authState.session = { user: { id: "seller-1" } }; window.localStorage.setItem("sb-test-auth-token", "{}");
     await renderLanding();
-    await waitFor(() => expect(screen.getAllByText("Go to my dashboard").length).toBeGreaterThanOrEqual(2), { timeout: 5000 }); const buttons = screen.getAllByText("Go to my dashboard");
-    // Header button + hero primary CTA.
-    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    await waitFor(() => expect(screen.getByText("Dashboard")).toBeInTheDocument(), { timeout: 5000 });
+    const buttons = [screen.getByText("Dashboard"), screen.getByText("Go to my dashboard")];
+    // Compact header button + hero primary CTA.
+    expect(screen.getByLabelText("Go to my dashboard")).toHaveAttribute("href", "/dashboard");
     expect(screen.queryByText("Log in")).not.toBeInTheDocument();
     for (const b of buttons) {
       expect(b.closest("a")).toHaveAttribute("href", "/dashboard");

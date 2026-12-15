@@ -23,7 +23,7 @@ export function SiteHeader() {
   ];
   return (
     <header className="sticky top-3 z-40 px-3 sm:px-4">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between rounded-full border border-border bg-white px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 rounded-full border border-border bg-white px-3 shadow-[0_8px_30px_rgba(30,35,48,0.08)] sm:h-16 sm:px-5 lg:px-8">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Sections">
           {anchors.map((a) => (
@@ -32,22 +32,22 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {signedIn ? (
-            <Button asChild>
-              <Link to="/dashboard">Go to my dashboard</Link>
+            <Button asChild size="sm" className="h-11 shrink-0 whitespace-nowrap px-4 text-sm">
+              <Link to="/dashboard" aria-label="Go to my dashboard">Dashboard</Link>
             </Button>
           ) : (
             <>
-              <Link to="/auth" className="hidden h-11 items-center rounded-full px-3 text-base font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex">
+              <Link to="/auth" className="flex h-11 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground sm:px-3 sm:text-base">
                 Log in
               </Link>
-              <Button asChild className="hidden sm:inline-flex">
-                <Link to="/auth">Create your free page</Link>
+              <Button asChild size="sm" className="h-11 shrink-0 whitespace-nowrap px-4 text-sm">
+                <Link to="/auth" aria-label="Create your free page"><span className="sm:hidden">Get started</span><span className="hidden sm:inline">Create your free page</span></Link>
               </Button>
             </>
           )}
-          <button onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center rounded-full border border-input bg-card md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+          <button onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-input bg-card md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
