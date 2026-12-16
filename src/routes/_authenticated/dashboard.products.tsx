@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ShoppingBag, Search, Images, Eye } from "lucide-react";
+import { ShoppingBag, Search, Images, Eye, Camera } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { DashboardLinkItem, reorderSubset, type LinkRow } from "@/components/DashboardLinkItem";
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
 import { BulkCataloguePopup } from "@/components/BulkCataloguePopup";
+import { MenuPhotoPopup, type MenuPhotoPublishDish } from "@/components/MenuPhotoPopup";
 import {
   hasOptionFields,
   isMissingOptionColumnError,
@@ -96,6 +97,7 @@ export function ProductsPage() {
     null,
   );
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [menuPhotoOpen, setMenuPhotoOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "live" | "drafts">("all");
 
@@ -292,6 +294,49 @@ export function ProductsPage() {
     }
   }
 
+  // Photo se Menu publish (single restaurant): owner-checked draft
+  // dishes become live menu rows with no photo — they render in
+  // clean list format until dish photos are added. Veg rides in the
+  // description prefix (no veg column); options save when present.
+  async function publishMenuPhotoDishes(dishes: MenuPhotoPublishDish[]) {
+    let published = 0;
+    for (const [index, dish] of dishes.entries()) {
+      if (!canAddLink(itemCount + published, acc.isPro)) break;
+      const vegLabel = dish.veg === "veg" ? "Veg" : dish.veg === "non-veg" ? "Non-veg" : dish.veg === "egg" ? "Egg" : "";
+      const description = [vegLabel, dish.description].filter(Boolean).join(" · ");
+      const { error } = await supabase.from("links").insert({
+        user_id: acc.user.id,
+        kind: "product",
+        title: dish.title,
+        url: "",
+        position: nextPosition(links) + index,
+        enabled: true,
+        price: dish.price,
+        description: description || null,
+        image_urls: dish.imageUrls ?? [],
+        category: dish.category || null,
+        ...(dish.options.length
+          ? { option_label: dish.optionLabel || "Size", options: dish.options, option_prices: dish.optionPrices }
+          : {}),
+      });
+      if (error) {
+        return { published, error: "Could not publish every dish. Please try again." };
+      }
+      published += 1;
+    }
+    if (published > 0) {
+      setQuery("");
+      setStatusFilter("all");
+      void qc.invalidateQueries({ queryKey: linksQuery(acc.user.id).queryKey });
+    }
+    return {
+      published,
+      ...(published < dishes.length
+        ? { error: `Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited dishes.` }
+        : {}),
+    };
+  }
+
   // Franchise head office: this tab manages the shared master
   // menu, not the head-office account's own catalogue.
   if (franchiseQuery.isPending) return <DashboardLoading />;
@@ -331,6 +376,16 @@ export function ProductsPage() {
         >
           <Images className="h-4 w-4" /> Upload photos in bulk
         </Button>
+        {menuMode && (
+          <Button
+            variant="outline"
+            onClick={() => setMenuPhotoOpen(true)}
+            aria-haspopup="dialog"
+            className="mt-3 min-h-[52px] w-full text-base font-semibold"
+          >
+            <Camera className="h-4 w-4" /> Create menu from photo
+          </Button>
+        )}
         <Button asChild variant="outline" className="mt-3 min-h-[52px] w-full text-base font-semibold">
           <a href={`/${p.username}`} target="_blank" rel="noreferrer">
             <Eye className="h-4 w-4" /> Preview {words.place}
@@ -493,6 +548,14 @@ export function ProductsPage() {
           void qc.invalidateQueries({ queryKey: linksQuery(acc.user.id).queryKey });
         }}
       />
+      {menuMode && (
+        <MenuPhotoPopup
+          open={menuPhotoOpen}
+          onOpenChange={setMenuPhotoOpen}
+          userId={acc.user.id}
+          onPublish={publishMenuPhotoDishes}
+        />
+      )}
     </div>
   );
 }

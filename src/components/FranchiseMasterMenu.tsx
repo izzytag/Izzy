@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Images, Pencil, Search, ShoppingBag, Trash2 } from "lucide-react";
+import { Camera, Images, Pencil, Search, ShoppingBag, Trash2 } from "lucide-react";
 import {
+  addFranchiseDishesBulk,
   deleteFranchiseDish,
   deleteFranchiseMenu,
   publishFranchiseMenu,
@@ -13,6 +14,7 @@ import {
 import { dishPhotoUrls } from "@/lib/franchise";
 import { ProductFormPopup, type ProductFormData } from "@/components/ProductFormPopup";
 import { FranchiseBulkMenuPopup } from "@/components/FranchiseBulkMenu";
+import { MenuPhotoPopup, type MenuPhotoPublishDish } from "@/components/MenuPhotoPopup";
 import type { LinkRow } from "@/components/DashboardLinkItem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -232,6 +234,7 @@ function MenuSection({
   const [popupDish, setPopupDish] = useState<FranchiseDishView | "new" | null>(null);
   /** Bulk upload + AI pop-up — same as a single restaurant's. */
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [menuPhotoOpen, setMenuPhotoOpen] = useState(false);
   const [confirmingDeleteMenu, setConfirmingDeleteMenu] = useState(false);
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -312,6 +315,43 @@ function MenuSection({
     onError: () => toast.error("Could not delete the menu. Please try again."),
   });
 
+  // Photo se Menu publish (Multiple): draft dishes join the master
+  // menu with no photo (list format on outlets) and publish to all
+  // outlets in the same tap, like the bulk photo flow.
+  async function publishMenuPhotoDishes(dishes: MenuPhotoPublishDish[]) {
+    try {
+      const added = await addFranchiseDishesBulk({
+        data: {
+          franchiseId,
+          dishes: dishes.map((dish) => {
+            const vegLabel = dish.veg === "veg" ? "Veg" : dish.veg === "non-veg" ? "Non-veg" : dish.veg === "egg" ? "Egg" : "";
+            return {
+              name: dish.title,
+              description: [vegLabel, dish.description].filter(Boolean).join(" · "),
+              price: dish.price,
+              imageUrls: dish.imageUrls ?? [],
+              category: dish.category,
+            };
+          }),
+        },
+      });
+      if (!added.ok) {
+        return { published: 0, error: "error" in added ? added.error : "Could not add the dishes." };
+      }
+      const published = await publishFranchiseMenu({ data: { franchiseId } });
+      onChanged();
+      if (!published.ok) {
+        return {
+          published: dishes.length,
+          error: "Dishes added to the master menu, but publishing to outlets did not finish. Publish again from this tab.",
+        };
+      }
+      return { published: dishes.length };
+    } catch {
+      return { published: 0, error: "Could not add the dishes. Check your connection and try again." };
+    }
+  }
+
   return (
     <>
       <div>
@@ -341,6 +381,14 @@ function MenuSection({
           className="mt-3 min-h-[52px] w-full text-base font-semibold"
         >
           <Images className="h-4 w-4" /> Upload photos in bulk
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => setMenuPhotoOpen(true)}
+          aria-haspopup="dialog"
+          className="mt-3 min-h-[52px] w-full text-base font-semibold"
+        >
+          <Camera className="h-4 w-4" /> Create menu from photo
         </Button>
         <p className="mt-2 text-sm text-muted-foreground">
           Tap any dish to edit or delete it. Upload up to 20 dish photos at once and let AI draft
@@ -450,6 +498,12 @@ function MenuSection({
         userId={userId}
         existingTitles={dishes.map((d) => d.name)}
         onDishesAdded={() => onChanged()}
+      />
+      <MenuPhotoPopup
+        open={menuPhotoOpen}
+        onOpenChange={setMenuPhotoOpen}
+        userId={userId}
+        onPublish={publishMenuPhotoDishes}
       />
     </>
   );

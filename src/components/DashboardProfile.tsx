@@ -6,10 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
 import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import {
+  menuLookOf,
   showCategoryTabsOf,
   showTagOf,
+  withMenuLook,
   withShowCategoryTabs,
   withShowTag,
+  type MenuLook,
 } from "@/lib/profile-identity";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,6 +80,7 @@ export function DashboardProfile({
   const [tag, setTag] = useState(category ?? "");
   const [showTag, setShowTag] = useState(showTagOf(socials));
   const [showCategoryTabs, setShowCategoryTabs] = useState(showCategoryTabsOf(socials));
+  const [menuLook, setMenuLook] = useState<MenuLook>(menuLookOf(socials));
   const [logo, setLogo] = useState<string | null>(avatarUrl ?? null);
   const [identityError, setIdentityError] = useState<string | null>(null);
   const [savingIdentity, setSavingIdentity] = useState(false);
@@ -87,6 +91,7 @@ export function DashboardProfile({
       setTag(category ?? "");
       setShowTag(showTagOf(socials));
       setShowCategoryTabs(showCategoryTabsOf(socials));
+      setMenuLook(menuLookOf(socials));
       setLogo(avatarUrl ?? null);
       setIdentityError(null);
     }
@@ -141,7 +146,7 @@ export function DashboardProfile({
           display_name: cleanName,
           category: tag || null,
           avatar_url: logo,
-          socials: withShowCategoryTabs(withShowTag(socials, showTag), showCategoryTabs),
+          socials: withMenuLook(withShowCategoryTabs(withShowTag(socials, showTag), showCategoryTabs), menuLook),
         })
         .eq("id", userId);
       if (error) throw error;
@@ -154,6 +159,7 @@ export function DashboardProfile({
       setTag(category ?? "");
       setShowTag(showTagOf(socials));
       setShowCategoryTabs(showCategoryTabsOf(socials));
+      setMenuLook(menuLookOf(socials));
       setLogo(avatarUrl ?? null);
       setIdentityError(
         e instanceof Error
@@ -327,6 +333,27 @@ export function DashboardProfile({
                 aria-label="Show category tabs on my menu"
               />
             </div>
+            {shopType === "menu" && (
+              <div className="space-y-2">
+                <Label>Menu look</Label>
+                <p className="text-sm text-muted-foreground">
+                  Photo cards, or a clean list. Dishes without a photo always show in list format.
+                </p>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Menu look">
+                  {([["photo", "Photo"], ["list", "List"]] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={menuLook === value}
+                      onClick={() => { setMenuLook(value); setIdentityError(null); }}
+                      className={`min-h-[48px] rounded-full border px-4 text-base font-semibold ${menuLook === value ? "border-[#1E2330] bg-[#1E2330] text-[#D2E823]" : "bg-card text-muted-foreground"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {identityError && (
               <p role="alert" className="text-sm font-medium text-destructive">{identityError}</p>
             )}

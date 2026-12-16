@@ -7,7 +7,7 @@ import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[]; option_prices?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart, priority = false }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart, priority = false, hidePin = false }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
   /**
    * Menu Card mode (shop_type 'menu'): the dish keeps its price
@@ -28,6 +28,9 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   /** All shop products in display order, for prev/next + "More from this shop" inside the full-screen view. */
   siblings?: CatalogueItem[];
   onNavigate?: (item: CatalogueItem) => void;
+  /** List-format rows render their own row; this card then only
+   *  provides the dish dialog when the row is tapped. */
+  hidePin?: boolean;
 }) {
   const [selected, setSelected] = useState(0);
   const [pinImgFailed, setPinImgFailed] = useState(false);
@@ -193,9 +196,11 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
       </div>
     </>);
   if (!interactive) {
+    if (hidePin) return null;
     return <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">{pinBody}</article>;
   }
-  return <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">
+  return <article id={`item-${item.id}`} className={hidePin ? "" : "mb-2 break-inside-avoid"}>
+    {!hidePin && (<>
     <Button ref={pinRef} variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-transparent hover:text-page-fg active:scale-[0.99]" onClick={() => { setSelected(0); setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
       {pinBody}
     </Button>
@@ -206,6 +211,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
         {justAdded ? <><Check className="h-4 w-4" strokeWidth={3} /> Added</> : <><Plus className="h-4 w-4" strokeWidth={3} /> Add</>}
       </button>
     )}
+    </>)}
     {open && (
       <div role="dialog" aria-modal="true" aria-label={item.title} className="fixed inset-0 z-50 flex animate-in fade-in-0 zoom-in-95 flex-col bg-page-bg text-page-fg duration-200">
         <div className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">

@@ -146,7 +146,7 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
         expect.objectContaining({
           display_name: "Being Foods",
           category: "Cafe",
-          socials: { instagram: "being", show_tag: "0", show_category_tabs: "1" },
+          socials: { instagram: "being", show_tag: "0", show_category_tabs: "1", menu_look: "photo" },
         }),
       ),
     );

@@ -67,3 +67,25 @@ export function visibleTag(
   if (!tag || !showTagOf(socials)) return null;
   return tag;
 }
+
+/** Menu look (Mukesh, 2026-12-15): "photo" cards or clean "list"
+ *  rows on the customer menu. Socials-JSON, no migration. Dishes
+ *  without a photo always render as list rows either way. */
+export const MENU_LOOK_KEY = "menu_look";
+export type MenuLook = "photo" | "list";
+
+export function menuLookOf(socials: SocialsLike): MenuLook {
+  return socials?.[MENU_LOOK_KEY] === "list" ? "list" : "photo";
+}
+
+export function withMenuLook(
+  socials: SocialsLike,
+  look: MenuLook,
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(socials ?? {})) {
+    if (typeof v === "string") next[k] = v;
+  }
+  next[MENU_LOOK_KEY] = look;
+  return next;
+}

@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, SOCIALS, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
-import { showCategoryTabsOf, visibleTag } from "@/lib/profile-identity";
+import { menuLookOf, showCategoryTabsOf, visibleTag } from "@/lib/profile-identity";
 import { brandColorStyle, effectiveBrandColor } from "@/lib/brand-color";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { ordersEnabled } from "@/lib/whatsapp-orders";
 import { isMenu } from "@/lib/shop-type";
 import { deriveCategories, filterByCategory } from "@/lib/category-tabs";
 import { addToCart, cartStorageKey, parseCart, removeFromCart, serializeCart, setCartQuantity, type CartEntry } from "@/lib/cart";
-import { optionPriceFor } from "@/lib/option-prices";
+import { cardPriceLabel, optionPriceFor } from "@/lib/option-prices";
 import { CatalogueCard, type CatalogueItem } from "@/components/CatalogueCard";
 import { ReportShopButton } from "@/components/ReportShopButton";
 import { CartButton, CartSheet } from "@/components/WhatsAppCart";
@@ -91,6 +91,13 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
     (!compact || categoryTabsInPreview);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const visibleItems = showCategoryTabs ? filterByCategory(items, activeCategory) : items;
+  // Menu look (Mukesh, 2026-12-15): List look renders every dish as
+  // a clean row; Photo look keeps cards for dishes with a photo and
+  // rows for dishes without one, so a photo-less menu never looks
+  // empty. Shop pages keep today's cards untouched.
+  const listLook = menuMode && menuLookOf(data.socials) === "list";
+  const photoItems = listLook ? [] : visibleItems.filter((l) => !menuMode || (l.image_urls?.length ?? 0) > 0);
+  const listItems = listLook ? visibleItems : menuMode ? visibleItems.filter((l) => (l.image_urls?.length ?? 0) === 0) : [];
   const categoryTabs = showCategoryTabs ? (
     <div className="mt-3 flex w-full gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Categories">
       {[null, ...categories].map((category) => {
@@ -259,11 +266,37 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           // the live page widens to 3/4 columns on bigger screens.
           <>
             {shopNameHeading && <h2 className="sr-only">{menuMode ? "Menu" : "Products"}</h2>}
-            <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
-              {visibleItems.map((l, itemIndex) => (
-                <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
-              ))}
-            </div>
+            {photoItems.length > 0 && (
+              <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
+                {photoItems.map((l, itemIndex) => (
+                  <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+                ))}
+              </div>
+            )}
+            {listItems.length > 0 && (
+              <ul aria-label="Menu list" className="mt-6 w-full divide-y divide-page-border overflow-hidden rounded-3xl border border-page-border bg-page-btn text-page-btn-fg shadow-sm">
+                {listItems.map((l) => {
+                  const price = cardPriceLabel(l);
+                  const firstOption = (l.options ?? []).find((o) => o.trim()) ?? "";
+                  return (
+                    <li key={l.id} className="flex min-h-[72px] items-center gap-3 px-4 py-3">
+                      <button type="button" aria-label={`View ${l.title}`} disabled={compact} onClick={() => { setOpenItemId(l.id); onProductView?.(l.id); }} className="min-w-0 flex-1 text-left">
+                        <p className="break-words text-base font-bold leading-snug">{l.title}</p>
+                        {l.description && <p className="mt-0.5 line-clamp-2 break-words text-sm leading-relaxed text-page-card-muted">{l.description}</p>}
+                        {l.category && <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-page-card-muted">{l.category}</p>}
+                      </button>
+                      <CatalogueCard hidePin key={`list-${l.id}`} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+                      {price && <p className="shrink-0 text-base font-extrabold">{price}</p>}
+                      {cartEnabled ? (
+                        <button type="button" aria-label={`Add ${l.title}`} onClick={() => handleAddToCart(l, firstOption, 1)} className="min-h-[44px] shrink-0 rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg transition active:scale-95">+ Add</button>
+                      ) : (
+                        <span className="flex min-h-[44px] shrink-0 items-center rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg">+ Add</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </>
         )}
 
