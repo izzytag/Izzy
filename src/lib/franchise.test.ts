@@ -548,9 +548,12 @@ describe("validateBulkFranchiseDishes", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("rejects an empty batch and a batch over the 20-photo limit", () => {
+  it("accepts a full menu over 20 dishes, rejects empty and over the 200 safety cap", () => {
+    // Mukesh 2026-12-16: no 20-dish limit for Create menu from photo.
+    const fullMenu = Array.from({ length: 60 }, (_, i) => dish(`Dish ${i + 1}`));
+    expect(validateBulkFranchiseDishes(fullMenu).ok).toBe(true);
     expect(validateBulkFranchiseDishes([]).ok).toBe(false);
-    const tooMany = Array.from({ length: 21 }, (_, i) => dish(`Dish ${i + 1}`));
+    const tooMany = Array.from({ length: 201 }, (_, i) => dish(`Dish ${i + 1}`));
     expect(validateBulkFranchiseDishes(tooMany).ok).toBe(false);
   });
 });

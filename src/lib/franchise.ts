@@ -323,10 +323,13 @@ export function validateFranchiseDish(input: FranchiseDishInput): FranchiseDishV
   };
 }
 
-/** Most dishes one bulk-upload publish can add — the same
- *  20-photo batch the single-restaurant bulk catalogue accepts,
- *  so a batch can never draft more dishes than photos. */
-export const MAX_BULK_FRANCHISE_DISHES = 20;
+/** Most dishes one bulk publish can add. Mukesh 2026-12-16:
+ *  "Remove the 20 dish for Create menu from photo" — a full
+ *  printed menu read from 1–4 photos can hold far more than 20
+ *  dishes, so the publish cap matches the menu-photo draft cap
+ *  (MENU_PHOTO_MAX_DISHES, 200) instead of the old 20-photo
+ *  bulk-upload batch. 200 stays as a safety bound only. */
+export const MAX_BULK_FRANCHISE_DISHES = 200;
 
 /**
  * Validate a bulk-upload batch of master-menu dishes: every dish
