@@ -266,7 +266,7 @@ describe("seoHead", () => {
       title: "izzy",
       description: "Shop.",
       path: "/",
-      ogImage: "https://izzytag.shop/examples/spice-veg-biryani.webp",
+      ogImage: "https://izzytag.shop/examples/spice-veg-biryani-800.webp",
     });
     expect(withWebp.meta).toContainEqual({ property: "og:image:type", content: "image/webp" });
 
@@ -364,10 +364,10 @@ describe("articleJsonLd", () => {
         title: "Guide",
         description: "A practical guide.",
         path: "/guides/how-to-sell-online-in-india",
-        image: "https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp",
+        image: "https://izzytag.shop/guides/how-to-sell-online-in-india-hero-800.webp",
       }),
     ) as { image?: string };
-    expect(withImage.image).toBe("https://izzytag.shop/guides/how-to-sell-online-in-india-hero.webp");
+    expect(withImage.image).toBe("https://izzytag.shop/guides/how-to-sell-online-in-india-hero-800.webp");
 
     const withoutImage = JSON.parse(
       articleJsonLd({ title: "Guide", description: "A practical guide.", path: "/guides/sell-on-whatsapp", image: "/local.webp" }),

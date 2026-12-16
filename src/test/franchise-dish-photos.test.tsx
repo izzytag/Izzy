@@ -134,7 +134,7 @@ describe("signed photo URL storage (Mukesh broken Burger photo, 2026-12-13)", ()
       path: "11111111-2222-3333-4444-555555555555/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.webp",
     });
     expect(supabaseStorageObjectPath("https://example.com/dish.jpg")).toBeNull();
-    expect(supabaseStorageObjectPath("/examples/spice-veg-biryani.webp")).toBeNull();
+    expect(supabaseStorageObjectPath("/examples/spice-veg-biryani-800.webp")).toBeNull();
   });
 
   it("shows the letter placeholder, never a broken image, when the photo fails to load", () => {

@@ -29,14 +29,14 @@ function renderDemoPage() {
   return render(<RouterProvider router={router} />);
 }
 
-const ITEM = { id: "1", title: "Chocolate cake", url: "#", kind: "product", price: "₹499", description: "Rich Belgian chocolate.", image_urls: ["/examples/chocolate-cake.webp"], category: null };
+const ITEM = { id: "1", title: "Chocolate cake", url: "#", kind: "product", price: "₹499", description: "Rich Belgian chocolate.", image_urls: ["/examples/chocolate-cake-800.webp"], category: null };
 
 const SHOP: PublicData = {
   display_name: "Test Shop",
   username: "testshop",
   bio: "A shop for testing.",
   category: "Bakery",
-  avatar_url: "/examples/chocolate-cake.webp",
+  avatar_url: "/examples/chocolate-cake-800.webp",
   socials: { instagram: "testshop" },
   whatsapp: "919999999999",
   upi_id: null,
@@ -156,6 +156,6 @@ describe("Mobile shop fixes", () => {
     const dialog = document.querySelector('[role="dialog"]');
 
     expect(dialog?.classList.contains("max-w-[calc(100vw-2rem)]")).toBe(true);
-    expect(dialog?.classList.contains("rounded-2xl")).toBe(true);
+    expect(dialog?.classList.contains("rounded-[24px]")).toBe(true);
   });
 });

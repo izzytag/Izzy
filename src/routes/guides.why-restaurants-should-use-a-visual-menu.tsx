@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/spice-paneer-butter-masala.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/spice-paneer-butter-masala-800.webp";
 
 export const Route = createFileRoute("/guides/why-restaurants-should-use-a-visual-menu")({
   head: () => ({
@@ -52,7 +52,7 @@ function WhyVisualMenu() {
       intro="People eat with their eyes first. A customer decides what to order in the first few seconds of seeing your menu. A plain list of names and prices gives them nothing to imagine. A visual menu — every dish with a clear photo, a short description, and the price — lets them see the food before it reaches the table."
     >
       <img
-        src="/examples/spice-paneer-butter-masala.webp"
+        src="/examples/spice-paneer-butter-masala-800.webp"
         width={1024}
         height={1024}
         alt="Visual menu for restaurants — paneer butter masala dish photo on a digital menu card"
@@ -85,7 +85,7 @@ function WhyVisualMenu() {
 
       <GuideH2>Visual menu, zero photography budget</GuideH2>
       <img
-        src="/examples/spice-dal-makhani.webp"
+        src="/examples/spice-dal-makhani-800.webp"
         width={1000}
         height={1000}
         alt="QR menu for restaurants in India — dal makhani photo taken on a phone for a visual menu"
@@ -113,7 +113,7 @@ function WhyVisualMenu() {
 
       <GuideH2>Start today</GuideH2>
       <img
-        src="/examples/spice-gulab-jamun.webp"
+        src="/examples/spice-gulab-jamun-800.webp"
         width={500}
         height={500}
         alt="Restaurant menu design — gulab jamun dessert photo on a visual digital menu"

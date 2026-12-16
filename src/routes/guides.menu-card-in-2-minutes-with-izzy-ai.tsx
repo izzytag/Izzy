@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/spice-butter-chicken.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/spice-butter-chicken-800.webp";
 
 export const Route = createFileRoute("/guides/menu-card-in-2-minutes-with-izzy-ai")({
   head: () => ({
@@ -52,7 +52,7 @@ function MenuCardIn2Minutes() {
       intro="Your menu changes. Prices change. New dishes arrive. But your printed menu card stays the same, and reprinting costs money every time. A digital menu card solves this — and with Izzy AI, setting one up takes about two minutes: upload your dish photos, add prices, and publish."
     >
       <img
-        src="/examples/spice-butter-chicken.webp"
+        src="/examples/spice-butter-chicken-800.webp"
         width={1200}
         height={1200}
         alt="Digital menu card for a restaurant in India — butter chicken dish photo on an Izzy menu"
@@ -84,7 +84,7 @@ function MenuCardIn2Minutes() {
 
       <GuideH2>Step 2 — Upload your dish photos (30 seconds)</GuideH2>
       <img
-        src="/examples/spice-paneer-tikka.webp"
+        src="/examples/spice-paneer-tikka-800.webp"
         width={527}
         height={703}
         alt="Upload dish photos from your phone — paneer tikka starter for a restaurant menu card"
@@ -105,7 +105,7 @@ function MenuCardIn2Minutes() {
 
       <GuideH2>Step 4 — Publish and print your QR (30 seconds)</GuideH2>
       <img
-        src="/examples/spice-chicken-biryani.webp"
+        src="/examples/spice-chicken-biryani-800.webp"
         width={1024}
         height={1024}
         alt="QR code menu for restaurants — chicken biryani on a published Izzy menu card"

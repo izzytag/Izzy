@@ -287,8 +287,8 @@ describe("price overrides and publish rows", () => {
       name: "Veg Biryani",
       description: "",
       price: "₹229",
-      image: "/examples/spice-veg-biryani.webp",
-      imageUrls: ["/examples/spice-veg-biryani.webp"],
+      image: "/examples/spice-veg-biryani-800.webp",
+      imageUrls: ["/examples/spice-veg-biryani-800.webp"],
       category: "Breads & Rice",
       optionLabel: "Size",
       options: ["Half", "Full"],
@@ -322,7 +322,7 @@ describe("price overrides and publish rows", () => {
     const rows = publishRowsForOutlet(dishes, overrides, "u-plaza");
     expect(rows.map((r) => r.title)).toEqual(["Butter Naan", "Veg Biryani"]);
     expect(rows[1].price).toBe("₹238");
-    expect(rows[1].imageUrls).toEqual(["/examples/spice-veg-biryani.webp"]);
+    expect(rows[1].imageUrls).toEqual(["/examples/spice-veg-biryani-800.webp"]);
     expect(rows[0].imageUrls).toEqual([]);
     expect(rows[1].optionLabel).toBe("Size");
     expect(rows[1].options).toEqual(["Half", "Full"]);

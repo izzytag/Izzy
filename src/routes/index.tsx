@@ -35,7 +35,7 @@ export const Route = createFileRoute("/")({
       // the same mockup renders eager, so React preloads it itself.
       // Showcase photos below the fold are loading="lazy" so React
       // no longer preloads them (optimization audit 2026-12-07).
-      links: [...seo.links, { rel: "preload", as: "image", href: "/examples/spice-paneer-tikka.webp" }],
+      links: [...seo.links, { rel: "preload", as: "image", href: "/examples/spice-paneer-tikka-800.webp" }],
     // Structured data: only facts — the platform's name, URL and
     // logo, plus the FAQ content rendered on this page. No ratings
     // or reviews are claimed anywhere.
@@ -76,11 +76,11 @@ function demoShop(name: string, username: string, bio: string, avatar: string, i
   };
 }
 
-export const HERO_SHOP = demoShop("Cake Factory", "priya", "Homemade cakes and tiffins in Pune. Order by 10am for lunch.", "/examples/priya-logo.webp", [
-  ["Chocolate cake", "₹499", "Rich Belgian chocolate, baked fresh to order.", "/examples/chocolate-cake.webp"],
-  ["Sourdough loaf", "₹199", "Slow-fermented, crusty and fresh every morning.", "/examples/sourdough-loaf.webp"],
-  ["Chocolate cake (1 kg)", "₹899", "The same Belgian chocolate cake, baked as a 1 kg celebration cake.", "/examples/priya-cake-1kg.webp"],
-  ["Sourdough loaf (pack of 2)", "₹349", "Two slow-fermented loaves, baked fresh every morning.", "/examples/priya-sourdough-two.webp"],
+export const HERO_SHOP = demoShop("Cake Factory", "priya", "Homemade cakes and tiffins in Pune. Order by 10am for lunch.", "/examples/priya-logo-800.webp", [
+  ["Chocolate cake", "₹499", "Rich Belgian chocolate, baked fresh to order.", "/examples/chocolate-cake-800.webp"],
+  ["Sourdough loaf", "₹199", "Slow-fermented, crusty and fresh every morning.", "/examples/sourdough-loaf-800.webp"],
+  ["Chocolate cake (1 kg)", "₹899", "The same Belgian chocolate cake, baked as a 1 kg celebration cake.", "/examples/priya-cake-1kg-800.webp"],
+  ["Sourdough loaf (pack of 2)", "₹349", "Two slow-fermented loaves, baked fresh every morning.", "/examples/priya-sourdough-two-800.webp"],
 ]);
 
 export const SHOWCASE: { label: string; theme: ThemeId; data: PublicData; demoPath: string }[] = [
@@ -265,7 +265,20 @@ export function Landing() {
               return (
                 <Reveal key={s.label} delay={i * 90} className="h-full">
                   <Link to={s.demoPath} className="block h-full overflow-hidden rounded-3xl border border-border bg-card shadow-pin transition-transform duration-300 hover:-translate-y-1">
-                    <img src={photo} alt={photoAlt} width={800} height={600} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+                    <img
+                      src={photo}
+                      alt={photoAlt}
+                      width={800}
+                      height={600}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-[4/3] w-full bg-primary-soft object-cover"
+                      onError={(e) => {
+                        // Never show a broken-image icon on the homepage:
+                        // hide the photo, the card text still works.
+                        e.currentTarget.style.visibility = "hidden";
+                      }}
+                    />
                     <div className="p-6">
                       <h3 className="text-xl font-semibold">{s.data.display_name}</h3>
                       <p className="mt-1 text-sm font-medium text-muted-foreground">{s.label}</p>

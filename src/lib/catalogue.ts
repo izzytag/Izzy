@@ -2,15 +2,31 @@ export const CATALOGUE_PHOTO_LIMIT = 4;
 export const CATALOGUE_IMAGE_BYTES = 2 * 1024 * 1024;
 
 /** Longest side a processed catalogue photo is allowed to keep. */
-export const CATALOGUE_MAX_DIMENSION = 1200;
+export const CATALOGUE_MAX_DIMENSION = 800;
 
 /**
- * Target size for a compressed catalogue photo (~150–300 KB). Photos
- * already under this size (and within the dimension cap) are uploaded
- * untouched; larger ones are re-encoded down toward it. Keeps roughly
- * 8x more shops inside the free storage tier and buyer pages fast.
+ * Target size for a compressed catalogue photo (~150 KB). Dish cards
+ * show ~170-360 px on phone, so 800 px / 150 KB is enough and halves
+ * customer QR-menu photo bytes vs the old 1200 px / 300 KB
+ * (cleaner-faster audit 2026-12-16). Photos already under this size
+ * (and within the dimension cap) are uploaded untouched.
  */
-export const CATALOGUE_TARGET_BYTES = 300 * 1024;
+export const CATALOGUE_TARGET_BYTES = 150 * 1024;
+
+/** Logos show at 40-64 px, so they are stored far smaller. */
+export const LOGO_MAX_DIMENSION = 256;
+export const LOGO_TARGET_BYTES = 30 * 1024;
+
+export type PhotoProcessOptions = {
+  maxDimension?: number;
+  targetBytes?: number;
+};
+
+/** Options for logo/avatar uploads (Profile + onboarding). */
+export const LOGO_PHOTO_OPTIONS: PhotoProcessOptions = {
+  maxDimension: LOGO_MAX_DIMENSION,
+  targetBytes: LOGO_TARGET_BYTES,
+};
 
 /** Storage path extension + content type for a processed photo blob. */
 export function photoUploadMeta(blob: Blob): { ext: string; contentType: string } {
@@ -87,13 +103,15 @@ async function decodeCatalogueImage(file: File): Promise<DecodedImage> {
  * original file so a seller is never blocked; only a photo the browser
  * cannot decode at all (e.g. HEIC without support) still errors.
  */
-export async function processCataloguePhoto(file: File): Promise<Blob> {
+export async function processCataloguePhoto(file: File, options: PhotoProcessOptions = {}): Promise<Blob> {
+  const maxDimension = options.maxDimension ?? CATALOGUE_MAX_DIMENSION;
+  const targetBytes = options.targetBytes ?? CATALOGUE_TARGET_BYTES;
   const decoded = await decodeCatalogueImage(file);
   try {
     if (!decoded.width || !decoded.height) throw new Error(UNREADABLE_PHOTO_ERROR);
-    const withinCap = Math.max(decoded.width, decoded.height) <= CATALOGUE_MAX_DIMENSION;
-    if (withinCap && file.size <= CATALOGUE_TARGET_BYTES) return file;
-    let scale = Math.min(1, CATALOGUE_MAX_DIMENSION / Math.max(decoded.width, decoded.height));
+    const withinCap = Math.max(decoded.width, decoded.height) <= maxDimension;
+    if (withinCap && file.size <= targetBytes) return file;
+    let scale = Math.min(1, maxDimension / Math.max(decoded.width, decoded.height));
     let quality = 0.8;
     let best: Blob | null = null;
     for (let attempt = 0; attempt < 10; attempt++) {
@@ -114,7 +132,7 @@ export async function processCataloguePhoto(file: File): Promise<Blob> {
       }
       if (blob) {
         if (!best || blob.size < best.size) best = blob;
-        if (blob.size <= CATALOGUE_TARGET_BYTES) return blob.size < file.size ? blob : file;
+        if (blob.size <= targetBytes) return blob.size < file.size ? blob : file;
       }
       if (quality > 0.45) quality = Math.max(0.4, quality - 0.15);
       else scale *= 0.75;

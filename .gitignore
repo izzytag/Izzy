@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated at build time by scripts/compress-public-images.mjs
+public/examples/*-800.webp
+public/guides/*-800.webp

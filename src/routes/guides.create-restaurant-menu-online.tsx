@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/spice-butter-chicken.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/spice-butter-chicken-800.webp";
 
 /** The "Common questions about creating a digital menu" Q&A rendered
  *  below, word for word, for FAQPage structured data. Keep the two
@@ -78,7 +78,7 @@ function CreateRestaurantMenuOnline() {
       intro="Creating a digital menu used to mean hiring a designer, building a website, or paying for a PDF that goes out of date with the next price change. Today you can create a restaurant menu online from the dish photos already on your phone: upload the photos, let AI draft the menu, add your prices, publish, and print one QR code for every table. This guide walks through each step. It takes about two minutes, and it is free to start."
     >
       <img
-        src="/examples/spice-butter-chicken.webp"
+        src="/examples/spice-butter-chicken-800.webp"
         width={1200}
         height={1200}
         alt="How to create a digital menu for free — butter chicken dish photo on an online restaurant menu"
@@ -111,7 +111,7 @@ function CreateRestaurantMenuOnline() {
 
       <GuideH2>Step 3 — Let AI draft the menu</GuideH2>
       <img
-        src="/examples/spice-paneer-tikka.webp"
+        src="/examples/spice-paneer-tikka-800.webp"
         width={527}
         height={703}
         alt="Create a restaurant menu online — paneer tikka photo turned into a menu draft by AI"
@@ -184,7 +184,7 @@ function CreateRestaurantMenuOnline() {
 
       <GuideH2>Create your digital menu now</GuideH2>
       <img
-        src="/examples/spice-chicken-biryani.webp"
+        src="/examples/spice-chicken-biryani-800.webp"
         width={1024}
         height={1024}
         alt="Digital menu created online for free — chicken biryani with Half and Full portion prices"

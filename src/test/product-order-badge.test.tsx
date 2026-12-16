@@ -13,7 +13,7 @@ const LINK: LinkRow = {
   url: "",
   price: "₹999",
   description: "Soft cotton.",
-  image_urls: ["/examples/kurti.webp"],
+  image_urls: ["/examples/kurti-800.webp"],
   category: "Clothes",
   option_label: null,
   options: [],

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { CatalogueCard } from "@/components/CatalogueCard";
 
-const ITEM = { id: "1", title: "Chocolate cake", kind: "product", price: "₹499", description: "Rich Belgian chocolate.", image_urls: ["/examples/chocolate-cake.webp"], category: null };
+const ITEM = { id: "1", title: "Chocolate cake", kind: "product", price: "₹499", description: "Rich Belgian chocolate.", image_urls: ["/examples/chocolate-cake-800.webp"], category: null };
 
 function renderCard(props: Partial<React.ComponentProps<typeof CatalogueCard>> = {}) {
   return render(

@@ -9,7 +9,7 @@ const ITEM = {
   kind: "product",
   price: "₹999",
   description: "Soft cotton.",
-  image_urls: ["/examples/kurti.webp"],
+  image_urls: ["/examples/kurti-800.webp"],
   category: "Clothes",
   option_label: "Size",
   options: ["S", "M", "L", "XL"],

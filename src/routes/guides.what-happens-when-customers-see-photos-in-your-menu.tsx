@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/spice-chicken-65.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/spice-chicken-65-800.webp";
 
 export const Route = createFileRoute("/guides/what-happens-when-customers-see-photos-in-your-menu")({
   head: () => ({
@@ -52,7 +52,7 @@ function MenuPhotosEffect() {
       intro="The first three seconds decide the order. When a customer opens your menu, they do not read it like a book — they scan. Their eyes jump from image to image, and the dishes with photos are the ones that get noticed, remembered, and ordered."
     >
       <img
-        src="/examples/spice-chicken-65.webp"
+        src="/examples/spice-chicken-65-800.webp"
         width={1200}
         height={900}
         alt="Why menu photos increase sales — chicken 65 starter photo customers notice first"
@@ -76,7 +76,7 @@ function MenuPhotosEffect() {
 
       <GuideH2>Good photos are already in your pocket</GuideH2>
       <img
-        src="/examples/spice-masala-papad.webp"
+        src="/examples/spice-masala-papad-800.webp"
         width={1200}
         height={1800}
         alt="Food photos menu psychology — masala papad close-up phone photo on a digital menu"
@@ -110,7 +110,7 @@ function MenuPhotosEffect() {
 
       <GuideH2>Give your food the menu it deserves</GuideH2>
       <img
-        src="/examples/spice-brownie-ice-cream.webp"
+        src="/examples/spice-brownie-ice-cream-800.webp"
         width={900}
         height={541}
         alt="Visual menu benefits — brownie with ice cream dessert photo that sells the second item"

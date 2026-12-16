@@ -17,6 +17,7 @@ vi.mock("sonner", () => {
 });
 vi.mock("@/lib/franchise.functions", () => ({ removeFranchiseOutlet, updateFranchise }));
 vi.mock("@/lib/catalogue", () => ({
+  LOGO_PHOTO_OPTIONS: { maxDimension: 256, targetBytes: 30 * 1024 },
   processCataloguePhoto: vi.fn(async (f: File) => f),
   photoUploadMeta: vi.fn(() => ({ ext: "jpg", contentType: "image/jpeg" })),
 }));

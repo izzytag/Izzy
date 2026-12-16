@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/spice-cold-coffee.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/spice-cold-coffee-800.webp";
 
 /** The "Common questions about cafe digital menus" Q&A rendered
  *  below, word for word, for FAQPage structured data. Keep the two
@@ -78,7 +78,7 @@ function DigitalMenuForCafes() {
       intro="A digital menu for cafes replaces the printed menu card with one QR code at the counter and on every table. The customer scans it with their phone camera and your full menu opens — coffee, cold drinks, cakes, and bakes, every item with a photo and a price. No app to download, no menu card to reprint when the day's special changes. This guide explains how a cafe menu works on a QR code, what customers see, and how to set one up for your cafe in about two minutes."
     >
       <img
-        src="/examples/spice-cold-coffee.webp"
+        src="/examples/spice-cold-coffee-800.webp"
         width={1200}
         height={1033}
         alt="Digital menu for cafes — cold coffee photo on a cafe menu card customers open by scanning a counter QR code"
@@ -121,7 +121,7 @@ function DigitalMenuForCafes() {
 
       <GuideH2>Create your cafe menu with Izzy in 2 minutes</GuideH2>
       <img
-        src="/examples/chocolate-cake.webp"
+        src="/examples/chocolate-cake-800.webp"
         width={1920}
         height={1280}
         alt="Create a digital menu for your cafe — chocolate cake photo uploaded from a phone"
@@ -176,7 +176,7 @@ function DigitalMenuForCafes() {
 
       <GuideH2>Start your cafe menu today</GuideH2>
       <img
-        src="/examples/sourdough-loaf.webp"
+        src="/examples/sourdough-loaf-800.webp"
         width={1920}
         height={1280}
         alt="Cafe QR menu card — sourdough loaf on a digital menu opened from a counter QR code"

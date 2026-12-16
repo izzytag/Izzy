@@ -18,7 +18,7 @@ import { clearReferralCapture, readReferralCapture } from "@/lib/referral";
 import { claimReferralAttribution } from "@/lib/referral.functions";
 import { clearPartnerCapture, readPartnerCapture } from "@/lib/partners";
 import { claimPartnerAttribution } from "@/lib/partners.functions";
-import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
+import { photoUploadMeta, LOGO_PHOTO_OPTIONS, processCataloguePhoto } from "@/lib/catalogue";
 import { validateUsername } from "@/lib/themes";
 import {
   MENU_CATEGORIES,
@@ -670,7 +670,7 @@ export function OnboardingPage() {
     // photos: big phone photos are shrunk and re-encoded as JPEG
     // instead of being rejected for being over 2MB.
     try {
-      const processed = await processCataloguePhoto(f);
+      const processed = await processCataloguePhoto(f, LOGO_PHOTO_OPTIONS);
       const meta = photoUploadMeta(processed);
       const path = `${acc.user.id}/avatar-${Date.now()}.${meta.ext}`;
       const { error } = await supabase.storage

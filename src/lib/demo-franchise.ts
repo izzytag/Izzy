@@ -93,7 +93,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Paneer Tikka",
     price: "₹249",
     description: "Char-grilled cottage cheese, mint chutney on the side.",
-    image: "/examples/spice-paneer-tikka.webp",
+    image: "/examples/spice-paneer-tikka-800.webp",
     category: "Starters",
   },
   {
@@ -101,7 +101,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Chicken 65",
     price: "₹299",
     description: "Fiery South Indian chicken, curry leaves and lemon.",
-    image: "/examples/spice-chicken-65.webp",
+    image: "/examples/spice-chicken-65-800.webp",
     category: "Starters",
   },
   {
@@ -109,7 +109,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Butter Chicken",
     price: "₹349",
     description: "Tandoor chicken simmered in tomato-butter gravy.",
-    image: "/examples/spice-butter-chicken.webp",
+    image: "/examples/spice-butter-chicken-800.webp",
     category: "Main Course",
   },
   {
@@ -117,7 +117,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Veg Biryani",
     price: "₹229",
     description: "Seasonal vegetables layered with basmati, served with raita.",
-    image: "/examples/spice-veg-biryani.webp",
+    image: "/examples/spice-veg-biryani-800.webp",
     category: "Breads & Rice",
   },
   {
@@ -125,7 +125,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Butter Naan",
     price: "₹59",
     description: "Tandoor-baked naan brushed with butter.",
-    image: "/examples/spice-butter-naan.webp",
+    image: "/examples/spice-butter-naan-800.webp",
     category: "Breads & Rice",
   },
   {
@@ -133,7 +133,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Gulab Jamun",
     price: "₹129",
     description: "Warm khoya dumplings in rose syrup.",
-    image: "/examples/spice-gulab-jamun.webp",
+    image: "/examples/spice-gulab-jamun-800.webp",
     category: "Desserts",
   },
   {
@@ -141,7 +141,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Cold Coffee",
     price: "₹149",
     description: "Blended cold coffee with vanilla ice cream.",
-    image: "/examples/spice-cold-coffee.webp",
+    image: "/examples/spice-cold-coffee-800.webp",
     category: "Drinks",
   },
   {
@@ -149,7 +149,7 @@ export const FRANCHISE_MASTER_MENU: FranchiseDish[] = [
     name: "Masala Chaas",
     price: "₹79",
     description: "Spiced buttermilk with curry leaf tempering.",
-    image: "/examples/spice-masala-chaas.webp",
+    image: "/examples/spice-masala-chaas-800.webp",
     category: "Drinks",
   },
 ];

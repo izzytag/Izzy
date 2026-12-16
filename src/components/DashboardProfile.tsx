@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { updateFranchise } from "@/lib/franchise.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
-import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
+import { photoUploadMeta, LOGO_PHOTO_OPTIONS, processCataloguePhoto } from "@/lib/catalogue";
 import {
   menuLookOf,
   showCategoryTabsOf,
@@ -101,7 +101,7 @@ export function DashboardProfile({
   async function pickLogo(f: File) {
     if (!userId) return;
     try {
-      const processed = await processCataloguePhoto(f);
+      const processed = await processCataloguePhoto(f, LOGO_PHOTO_OPTIONS);
       const meta = photoUploadMeta(processed);
       const path = `${userId}/avatar-${Date.now()}.${meta.ext}`;
       const { error } = await supabase.storage

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, faqPageJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/spice-veg-biryani.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/spice-veg-biryani-800.webp";
 
 /** The "Common questions about QR menus" Q&A rendered below, word
  *  for word, for FAQPage structured data. Keep the two in step. */
@@ -81,7 +81,7 @@ function QrMenuForRestaurants() {
       intro="A QR menu for restaurants replaces the printed menu card with one QR code on every table. The customer scans it with their phone camera and your full menu opens — every dish with a photo and a price. No app to download, no menu card to reprint when a price changes. This guide explains how a QR menu works, what customers see, and how to set one up for your restaurant in about two minutes."
     >
       <img
-        src="/examples/spice-veg-biryani.webp"
+        src="/examples/spice-veg-biryani-800.webp"
         width={960}
         height={1200}
         alt="QR menu for restaurants in India — veg biryani dish photo on a digital menu customers open by scanning a table QR code"
@@ -124,7 +124,7 @@ function QrMenuForRestaurants() {
 
       <GuideH2>Set up your QR menu with Izzy in 2 minutes</GuideH2>
       <img
-        src="/examples/spice-chicken-65.webp"
+        src="/examples/spice-chicken-65-800.webp"
         width={1200}
         height={900}
         alt="Set up a QR code menu for your restaurant — chicken 65 starter photo uploaded from a phone"
@@ -184,7 +184,7 @@ function QrMenuForRestaurants() {
 
       <GuideH2>Start your QR menu today</GuideH2>
       <img
-        src="/examples/spice-garlic-naan.webp"
+        src="/examples/spice-garlic-naan-800.webp"
         width={500}
         height={500}
         alt="Restaurant QR menu in India — garlic naan on a digital menu card opened from a table QR code"

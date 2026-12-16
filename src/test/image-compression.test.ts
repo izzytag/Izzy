@@ -2,15 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CATALOGUE_MAX_DIMENSION,
   CATALOGUE_TARGET_BYTES,
+  LOGO_MAX_DIMENSION,
+  LOGO_PHOTO_OPTIONS,
   photoUploadMeta,
   processCataloguePhoto,
 } from "@/lib/catalogue";
 
 /**
- * Auto image compression (2026-12-03): photos are capped at 1200px and
- * re-encoded (WebP, JPEG fallback) toward ~300 KB before upload, so
- * roughly 8x more shops fit in free storage. Small photos pass through
- * untouched; any compression failure falls back to the original file.
+ * Auto image compression: dish photos are capped at 800px and
+ * re-encoded (WebP, JPEG fallback) toward ~150 KB before upload;
+ * logos at 256px / ~30 KB (cleaner-faster audit 2026-12-16). Small
+ * photos pass through untouched; any compression failure falls back
+ * to the original file.
  */
 
 function makeFile(bytes: number, type = "image/jpeg"): File {
@@ -50,20 +53,20 @@ afterEach(() => {
 });
 
 describe("processCataloguePhoto compression", () => {
-  it("caps the longest side at 1200px and encodes WebP", async () => {
+  it("caps the longest side at 800px and encodes WebP", async () => {
     mockBitmap(4000, 3000);
-    const sizes = mockCanvas((cb, type) => cb(new Blob([new Uint8Array(200 * 1024)], { type: type ?? "image/webp" })));
+    const sizes = mockCanvas((cb, type) => cb(new Blob([new Uint8Array(120 * 1024)], { type: type ?? "image/webp" })));
     const out = await processCataloguePhoto(makeFile(3 * 1024 * 1024));
     expect(out.type).toBe("image/webp");
     expect(out.size).toBeLessThanOrEqual(CATALOGUE_TARGET_BYTES);
     expect(sizes[0].w).toBe(CATALOGUE_MAX_DIMENSION);
-    expect(sizes[0].h).toBe(900);
+    expect(sizes[0].h).toBe(600);
   });
 
   it("skips compression for already-small photos within the cap", async () => {
-    mockBitmap(1000, 800);
+    mockBitmap(700, 500);
     const createSpy = vi.spyOn(document, "createElement");
-    const file = makeFile(200 * 1024);
+    const file = makeFile(100 * 1024);
     const out = await processCataloguePhoto(file);
     expect(out).toBe(file);
     expect(createSpy).not.toHaveBeenCalled();
@@ -73,7 +76,7 @@ describe("processCataloguePhoto compression", () => {
     mockBitmap(2400, 1600);
     mockCanvas((cb, type) => {
       // Safari-style: WebP request returns a PNG-typed blob.
-      cb(new Blob([new Uint8Array(180 * 1024)], { type: type === "image/webp" ? "image/png" : "image/jpeg" }));
+      cb(new Blob([new Uint8Array(120 * 1024)], { type: type === "image/webp" ? "image/png" : "image/jpeg" }));
     });
     const out = await processCataloguePhoto(makeFile(2 * 1024 * 1024));
     expect(out.type).toBe("image/jpeg");
@@ -101,6 +104,17 @@ describe("processCataloguePhoto compression", () => {
     const file = makeFile(400 * 1024);
     const out = await processCataloguePhoto(file);
     expect(out).toBe(file);
+  });
+});
+
+describe("logo photo options", () => {
+  it("caps logos at 256px", async () => {
+    mockBitmap(2000, 2000);
+    const sizes = mockCanvas((cb, type) => cb(new Blob([new Uint8Array(20 * 1024)], { type: type ?? "image/webp" })));
+    const out = await processCataloguePhoto(makeFile(2 * 1024 * 1024), LOGO_PHOTO_OPTIONS);
+    expect(out.type).toBe("image/webp");
+    expect(sizes[0].w).toBe(LOGO_MAX_DIMENSION);
+    expect(sizes[0].h).toBe(LOGO_MAX_DIMENSION);
   });
 });
 

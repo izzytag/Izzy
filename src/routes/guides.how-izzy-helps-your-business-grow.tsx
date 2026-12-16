@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GuideArticle, GuideH2, GuideList, GuideP, GuideRelated } from "@/components/GuideArticle";
 import { articleJsonLd, breadcrumbJsonLd, seoHead } from "@/lib/seo";
 
-const HERO_IMAGE = "https://izzytag.shop/examples/chocolate-cake.webp";
+const HERO_IMAGE = "https://izzytag.shop/examples/chocolate-cake-800.webp";
 
 export const Route = createFileRoute("/guides/how-izzy-helps-your-business-grow")({
   head: () => ({
@@ -52,7 +52,7 @@ function HowIzzyHelpsGrow() {
       intro="Your business deserves to be seen. Most small businesses in India — home bakers, handmade sellers, cafes, local stores — sell through Instagram posts and WhatsApp chats. It works, but it has a ceiling. Izzy gives your business one link with all your products or dishes, photos, and prices — ready to share anywhere."
     >
       <img
-        src="/examples/chocolate-cake.webp"
+        src="/examples/chocolate-cake-800.webp"
         width={1920}
         height={1280}
         alt="Grow your small business online in India — home baker's chocolate cake on an Izzy shop page"
@@ -92,7 +92,7 @@ function HowIzzyHelpsGrow() {
 
       <GuideH2>Built for how India sells</GuideH2>
       <img
-        src="/examples/sourdough-loaf.webp"
+        src="/examples/sourdough-loaf-800.webp"
         width={1920}
         height={1280}
         alt="Online shop for small business — sourdough loaf product photo with price on one link"
@@ -116,7 +116,7 @@ function HowIzzyHelpsGrow() {
 
       <GuideH2>Your next customer is already looking</GuideH2>
       <img
-        src="/examples/handmade-candle.webp"
+        src="/examples/handmade-candle-800.webp"
         width={1600}
         height={1600}
         alt="Sell on WhatsApp in India — handmade candle listed with photo and price on an Izzy shop"
