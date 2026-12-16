@@ -680,6 +680,25 @@ describe("addFranchiseDishesBulkCore", () => {
     expect(added[0].image_urls).toEqual(["https://example.com/dish.jpg"]);
   });
 
+  it("keeps Half/Full option prices read from the menu photo", async () => {
+    const { admin, tables } = makeFakeAdmin();
+    const result = await addFranchiseDishesBulkCore(admin as never, "fr-1", [
+      {
+        ...bulkDish("Dal Makhani"),
+        price: "₹349",
+        optionLabel: "Size",
+        options: ["Half", "Full"],
+        optionPrices: ["₹199", "₹349"],
+      },
+    ]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const added = tables.franchise_dishes.find((d) => d.id === result.dishIds[0]);
+    expect(added?.option_label).toBe("Size");
+    expect(added?.options).toEqual(["Half", "Full"]);
+    expect(added?.option_prices).toEqual(["₹199", "₹349"]);
+  });
+
   it("adds nothing when one dish in the batch is invalid", async () => {
     const { admin, tables } = makeFakeAdmin();
     const result = await addFranchiseDishesBulkCore(admin as never, "fr-1", [

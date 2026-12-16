@@ -331,6 +331,9 @@ function MenuSection({
               price: dish.price,
               imageUrls: dish.imageUrls ?? [],
               category: dish.category,
+              optionLabel: dish.options.length ? dish.optionLabel || "Size" : "",
+              options: dish.options,
+              optionPrices: dish.optionPrices,
             };
           }),
         },

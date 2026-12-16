@@ -1269,6 +1269,9 @@ export async function addFranchiseDishesBulkCore(
     price: string;
     imageUrls: string[];
     category: string;
+    optionLabel?: string;
+    options?: string[];
+    optionPrices?: string[];
   }[],
 ): Promise<AddFranchiseDishesBulkOutcome> {
   const batch = validateBulkFranchiseDishes(
@@ -1279,6 +1282,9 @@ export async function addFranchiseDishesBulkCore(
       image: d.imageUrls[0] ?? "",
       imageUrls: d.imageUrls,
       category: d.category,
+      optionLabel: d.optionLabel ?? "",
+      options: d.options ?? [],
+      optionPrices: d.optionPrices ?? [],
     })),
   );
   if (!batch.ok) return { ok: false, error: batch.error };
@@ -1347,6 +1353,9 @@ export const addFranchiseDishesBulk = createServerFn({ method: "POST" })
         price: string;
         imageUrls: string[];
         category: string;
+        optionLabel?: string;
+        options?: string[];
+        optionPrices?: string[];
       }[];
     }) => ({
       franchiseId: String(d.franchiseId ?? ""),
@@ -1356,6 +1365,11 @@ export const addFranchiseDishesBulk = createServerFn({ method: "POST" })
         price: String(dish?.price ?? ""),
         imageUrls: Array.isArray(dish?.imageUrls) ? dish.imageUrls.map((u) => String(u ?? "")) : [],
         category: String(dish?.category ?? ""),
+        optionLabel: String(dish?.optionLabel ?? ""),
+        options: Array.isArray(dish?.options) ? dish.options.map((u) => String(u ?? "")) : [],
+        optionPrices: Array.isArray(dish?.optionPrices)
+          ? dish.optionPrices.map((u) => String(u ?? ""))
+          : [],
       })),
     }),
   )
