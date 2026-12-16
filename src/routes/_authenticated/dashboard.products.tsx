@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountQuery, linksQuery } from "@/lib/account";
 import { franchiseDashboard } from "@/lib/franchise.functions";
 import { FranchiseMasterMenu } from "@/components/FranchiseMasterMenu";
-import { canAddLink, FREE_LINK_LIMIT } from "@/lib/themes";
+import { FREE_LINK_LIMIT } from "@/lib/themes";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { proPriceLine } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
@@ -143,12 +143,9 @@ export function ProductsPage() {
   const orderById = new Map(storeRows.map((l, i) => [l.id, i + 1]));
 
   function openAdd() {
-    // The free-item limit is enforced by this UI check (the database
-    // trigger currently enforces no limit). Checked again on save.
-    if (!canAddLink(itemCount, acc.isPro))
-      return void toast.error(
-        `Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited.`,
-      );
+    // Unlimited saves on every plan (2026-12-16 gating): Free
+    // customers see the first 5 items; the rest stay hidden
+    // until Pro. No add cap here.
     setPopup({ mode: "new" });
   }
 
@@ -156,10 +153,6 @@ export function ProductsPage() {
   // Buyer options go through updateLink afterwards so the pre-0011
   // fallback (save everything else, honest toast) still applies.
   async function createProduct(data: ProductFormData) {
-    if (!canAddLink(itemCount, acc.isPro))
-      return void toast.error(
-        `Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited.`,
-      );
     const { data: row, error } = await supabase
       .from("links")
       .insert({
@@ -180,7 +173,7 @@ export function ProductsPage() {
       const hitLimit = /limit|maximum|free plan/i.test(error.message);
       return void toast.error(
         hitLimit
-          ? `You've reached the free plan limit of ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited items.`
+          ? `Could not save that item. Please try again.`
           : "Couldn't add that item — please try again.",
       );
     }
@@ -301,7 +294,6 @@ export function ProductsPage() {
   async function publishMenuPhotoDishes(dishes: MenuPhotoPublishDish[]) {
     let published = 0;
     for (const [index, dish] of dishes.entries()) {
-      if (!canAddLink(itemCount + published, acc.isPro)) break;
       const vegLabel = dish.veg === "veg" ? "Veg" : dish.veg === "non-veg" ? "Non-veg" : dish.veg === "egg" ? "Egg" : "";
       const description = [vegLabel, dish.description].filter(Boolean).join(" · ");
       const { error } = await supabase.from("links").insert({
@@ -332,7 +324,7 @@ export function ProductsPage() {
     return {
       published,
       ...(published < dishes.length
-        ? { error: `Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited dishes.` }
+        ? { error: "Some dishes could not be saved. Please try again." }
         : {}),
     };
   }
@@ -360,7 +352,7 @@ export function ProductsPage() {
             : "Create and upload products, edit or delete them, then preview your catalogue before customers see it. "}
           {acc.isPro
             ? `${itemCount} items.`
-            : `${itemCount} of ${FREE_LINK_LIMIT} free items used.`}
+            : `${itemCount} items saved. Customers see your first ${FREE_LINK_LIMIT} on the Free plan.`}
         </p>
       </div>
 
@@ -404,13 +396,16 @@ export function ProductsPage() {
             , so visitors can order on WhatsApp.
           </p>
         )}
-        {!canAddLink(itemCount, acc.isPro) && (
+        {!acc.isPro && liveCount > FREE_LINK_LIMIT && (
           <p className="mt-3 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground">
-            You've used all {FREE_LINK_LIMIT} free items.{" "}
+            {liveCount - FREE_LINK_LIMIT}{" "}
+            {liveCount - FREE_LINK_LIMIT === 1 ? "item is" : "items are"} saved but hidden
+            from customers. On the Free plan customers see your first {FREE_LINK_LIMIT}{" "}
+            items.{" "}
             <Link to="/dashboard/upgrade" className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2">
               Go Pro ({proPriceLine(region)})
             </Link>{" "}
-            for unlimited items.
+            to show every item.
           </p>
         )}
         {storeRows.length > 0 && liveCount === 0 && (

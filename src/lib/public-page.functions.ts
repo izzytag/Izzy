@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { overlayFranchiseDishOptions } from "@/lib/option-prices";
+import { gatePublicItems, isOutletLive } from "@/lib/plan-gating";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"]!;
@@ -137,6 +138,10 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // display_name, so resolve the brand here on read. Best
     // effort: any failure keeps the saved display_name and
     // never takes the menu down.
+    // Subscription gating: which outlet is this, in creation
+    // order? First outlet = free live link; later outlets stay
+    // locked until that outlet is Pro (see plan-gating.ts).
+    let outletIndex: number | null = null;
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: outletRow } = await supabaseAdmin
@@ -146,6 +151,15 @@ export const getPublicPage = createServerFn({ method: "GET" })
         .maybeSingle();
       const franchiseId = (outletRow as { franchise_id?: string } | null)?.franchise_id;
       if (franchiseId) {
+        const { data: outletRows } = await supabaseAdmin
+          .from("franchise_outlets")
+          .select("outlet_user_id, created_at")
+          .eq("franchise_id", franchiseId)
+          .order("created_at");
+        const idx = (outletRows ?? []).findIndex(
+          (o) => (o as { outlet_user_id?: string }).outlet_user_id === profile.id,
+        );
+        if (idx >= 0) outletIndex = idx;
         const { data: brandRow } = await supabaseAdmin
           .from("franchises")
           .select("name, owner_user_id")
@@ -195,7 +209,20 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // WhatsApp, no tracking — just the state. Only the flag leaves the
     // server; none of the shop's data is returned.
     if (profile.suspended) {
-      return { suspended: true as const, username: profile.username, displayName: profile.display_name };
+      return { suspended: true as const, locked: false as const, username: profile.username, displayName: profile.display_name };
+    }
+    const { data: isProData } = await sb.rpc("is_pro", { _uid: profile.id });
+    const isPro = !!isProData;
+    // Locked outlet: registered in the database, not live until
+    // this outlet's Pro subscription is active. No menu, no
+    // WhatsApp, no items leave the server.
+    if (!isOutletLive(outletIndex, isPro)) {
+      return {
+        suspended: false as const,
+        locked: true as const,
+        username: profile.username,
+        displayName: profile.display_name,
+      };
     }
     // Product options (migration 0011) may not exist yet. Try the
     // full select first; on error retry without the option columns
@@ -248,6 +275,16 @@ export const getPublicPage = createServerFn({ method: "GET" })
     } catch {
       // Dish repair is best effort; the menu must still load.
     }
-    const { data: isPro } = await sb.rpc("is_pro", { _uid: profile.id });
-    return { suspended: false as const, profile, links: links ?? [], isPro: !!isPro };
+    // Free plan: customers see the first 5 items only; the rest
+    // stay saved and hidden. Enforced here on the server, so
+    // hidden items never reach the browser.
+    const gated = gatePublicItems(links ?? [], isPro);
+    return {
+      suspended: false as const,
+      locked: false as const,
+      profile,
+      links: gated.visible,
+      hiddenCount: gated.hiddenCount,
+      isPro,
+    };
   });

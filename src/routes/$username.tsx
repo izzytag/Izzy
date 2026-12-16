@@ -30,6 +30,7 @@ export const Route = createFileRoute("/$username")({
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Page not found — izzy" }, { name: "robots", content: "noindex" }] };
     if (loaderData.suspended) return { meta: [{ title: "Page unavailable — izzy" }, { name: "robots", content: "noindex" }] };
+    if (loaderData.locked) return { meta: [{ title: "Menu coming soon — izzy" }, { name: "robots", content: "noindex" }] };
     const p = loaderData.profile;
     const name = p.display_name || p.username;
     const menuMode = shopTypeOf(p) === "menu";
@@ -154,10 +155,21 @@ function PublicPage() {
       </div>
     );
   }
+  if (data.locked) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="text-3xl font-bold">{data.displayName || "This outlet"} — menu coming soon</h1>
+        <p className="max-w-md text-muted-foreground">
+          This outlet&apos;s menu is not live yet. Please visit our other outlet, or check back soon.
+        </p>
+        <Link to="/" className="flex min-h-[52px] items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground">Go to izzy</Link>
+      </div>
+    );
+  }
   return <LiveShop data={data} />;
 }
 
-type LiveData = Extract<Awaited<ReturnType<typeof getPublicPage>>, { suspended: false }>;
+type LiveData = Extract<Awaited<ReturnType<typeof getPublicPage>>, { suspended: false; locked: false }>;
 
 function LiveShop({ data }: { data: LiveData }) {
   const { profile, links, isPro } = data;

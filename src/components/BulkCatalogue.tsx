@@ -493,7 +493,7 @@ export function useBulkCatalogue({
       : splitForPublish(readyNow, existingItemCount, isPro);
     if (toPublish.length === 0) {
       return void toast.error(
-        `Free plan allows ${FREE_LINK_LIMIT} items. Upgrade to Pro for unlimited items.`,
+        "Add a photo, a name and a price for each product first.",
       );
     }
     setPublishing(true);
@@ -530,7 +530,7 @@ export function useBulkCatalogue({
           const hitLimit = /limit|maximum|free plan/i.test(error.message);
           toast.error(
             hitLimit
-              ? "You've reached the free plan limit. Upgrade to Pro for unlimited items."
+              ? "You've reached the free plan limit. Upgrade to Pro to show every item to customers."
               : `Couldn't publish a ${words.item} — please try again.`,
           );
           break;
@@ -556,7 +556,7 @@ export function useBulkCatalogue({
       );
     if (heldBack.length > 0)
       parts.push(
-        `${heldBack.length} ${heldBack.length === 1 ? `${itemNoun} stays` : `${itemNoun}s stay`} as drafts — the Free plan allows ${FREE_LINK_LIMIT} items.`,
+        `${heldBack.length} ${heldBack.length === 1 ? `${itemNoun} stays` : `${itemNoun}s stay`} as drafts.`,
       );
     setHeldBackNote(parts.length ? parts.join(" ") : null);
   }
@@ -1059,7 +1059,7 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
             <p className="text-sm text-accent-foreground">
               {isPro || hasCustomPublishTarget
                 ? `${ready.length} of ${groups.length} ${groups.length === 1 ? `${itemNoun} is` : `${itemNoun}s are`} ready to publish.`
-                : `${existingItemCount} of ${FREE_LINK_LIMIT} free items used. ${publishable} ${publishable === 1 ? itemNoun : `${itemNoun}s`} can go live now — the rest stay as drafts.`}
+                : `${publishable} ${publishable === 1 ? itemNoun : `${itemNoun}s`} ready to save. Customers see your first ${FREE_LINK_LIMIT} items on the Free plan.`}
               {groups.length - ready.length > 0 &&
                 ` ${groups.length - ready.length} ${groups.length - ready.length === 1 ? `${itemNoun} still needs` : `${itemNoun}s still need`} a name and price.`}
             </p>
@@ -1079,7 +1079,7 @@ export function BulkCatalogueView({ state }: { state: BulkCatalogueState }) {
                 <Link to="/dashboard/upgrade" className="font-semibold underline">
                   Go Pro ({proPriceLine(region)})
                 </Link>{" "}
-                for unlimited items.
+                to show every item to customers.
               </p>
             )}
           </div>

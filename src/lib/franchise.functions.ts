@@ -209,6 +209,10 @@ export type FranchiseOutletView = {
       whatsapp_orders_enabled — false pauses ordering/saved
       order on that outlet's page. Absent = live. */
   live?: boolean;
+  /** Subscription gating (2026-12-16): outlet has active Pro. */
+  pro?: boolean;
+  /** Public link live: first outlet always, later outlets only when Pro. */
+  publicLive?: boolean;
 };
 
 export type FranchiseDishView = {
@@ -391,7 +395,7 @@ export const franchiseDashboard = createServerFn({ method: "GET" })
     // and whether the outlet is covered by the active franchise bill.
     const dishIds = dishes.map((d) => d.id);
     const outletViews: FranchiseOutletView[] = [];
-    for (const outlet of outlets) {
+    for (const [outletIndex, outlet] of outlets.entries()) {
       let outletTheme = "light";
       let outletLive = true;
       let outletBrandColor: string | null = null;
@@ -434,18 +438,27 @@ export const franchiseDashboard = createServerFn({ method: "GET" })
         liveDishCount = count ?? 0;
       }
       let covered = false;
-      if (billingActive) {
+      let outletPro = false;
+      {
         const { data: outletSub } = await admin
           .from("subscriptions")
-          .select("plan, status, razorpay_subscription_id")
+          .select("plan, status, razorpay_subscription_id, current_period_end")
           .eq("user_id", outlet.outlet_user_id)
           .maybeSingle();
+        const row = outletSub as {
+          plan?: string; status?: string;
+          razorpay_subscription_id?: string | null;
+          current_period_end?: string | null;
+        } | null;
+        outletPro =
+          row?.plan === "pro" &&
+          row?.status === "active" &&
+          (!row.current_period_end || new Date(row.current_period_end) > new Date());
         covered =
-          !!outletSub &&
-          outletSub.plan === "pro" &&
-          outletSub.status === "active" &&
+          billingActive &&
+          outletPro &&
           !!sub?.razorpay_subscription_id &&
-          outletSub.razorpay_subscription_id === sub.razorpay_subscription_id;
+          row?.razorpay_subscription_id === sub.razorpay_subscription_id;
       }
       outletViews.push({
         outletUserId: outlet.outlet_user_id,
@@ -456,6 +469,8 @@ export const franchiseDashboard = createServerFn({ method: "GET" })
         liveDishCount,
         coveredByFranchiseBill: covered,
         live: outletLive,
+        pro: outletPro,
+        publicLive: outletIndex === 0 || outletPro,
       });
     }
 

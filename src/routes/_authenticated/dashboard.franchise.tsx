@@ -356,6 +356,11 @@ function OutletList({
                       {outlet.landmark ? ` · ${outlet.landmark}` : ""} · {outlet.liveDishCount}{" "}
                       shared dish{outlet.liveDishCount === 1 ? "" : "es"} ·{" "}
                       {franchiseOutletStatusLabel(status)}
+                      {outlet.publicLive === false
+                        ? " · Link locked — Pro ₹99/month for this outlet makes it live"
+                        : outlet.pro
+                          ? " · Pro — all dishes live"
+                          : " · Free live link — customers see first 5 dishes"}
                     </span>
                   </span>
                   {/* Live toggle (Mukesh 2026-12-13): green dot +

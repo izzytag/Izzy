@@ -112,9 +112,11 @@ export function readyGroups(groups: BulkGroup[]): BulkGroup[] {
 }
 
 /** How many more products this seller can publish: unlimited on Pro. */
-export function freeSlots(existingItemCount: number, isPro: boolean): number {
-  if (isPro) return Number.POSITIVE_INFINITY;
-  return Math.max(0, FREE_LINK_LIMIT - existingItemCount);
+export function freeSlots(_existingItemCount: number, _isPro: boolean): number {
+  // Gating model (2026-12-16): owners save unlimited items on
+  // every plan; Free customers see only the first 5 publicly
+  // (plan-gating.ts, enforced on the public page server).
+  return Number.POSITIVE_INFINITY;
 }
 
 /**

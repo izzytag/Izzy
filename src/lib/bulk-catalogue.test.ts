@@ -120,23 +120,20 @@ describe("grouping", () => {
 });
 
 describe("free limit", () => {
-  it("Free with 3 items has 2 slots", () => {
-    expect(freeSlots(3, false)).toBe(2);
-  });
-
-  it("Free with 5 items has 0 slots", () => {
-    expect(freeSlots(5, false)).toBe(0);
+  it("Free saves unlimited items (public page shows first 5)", () => {
+    expect(freeSlots(3, false)).toBe(Number.POSITIVE_INFINITY);
+    expect(freeSlots(50, false)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it("Pro has unlimited slots", () => {
     expect(freeSlots(99, true)).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it("publishes the first groups and holds the rest back on Free", () => {
+  it("publishes every group on Free too (gating is public-only)", () => {
     const groups = [1, 2, 3, 4, 5].map((n) => `g${n}`);
     const { toPublish, heldBack } = splitForPublish(groups, 3, false);
-    expect(toPublish).toEqual(["g1", "g2"]);
-    expect(heldBack).toEqual(["g3", "g4", "g5"]);
+    expect(toPublish).toEqual(groups);
+    expect(heldBack).toEqual([]);
   });
 
   it("publishes everything on Pro", () => {
