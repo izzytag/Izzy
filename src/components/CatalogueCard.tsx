@@ -213,7 +213,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
     )}
     </>)}
     {open && (
-      <div role="dialog" aria-modal="true" aria-label={item.title} className="fixed inset-0 z-50 flex animate-in fade-in-0 zoom-in-95 flex-col bg-page-bg text-page-fg duration-200">
+      <div role="dialog" aria-modal="true" aria-label={item.title} className="fixed inset-x-0 bottom-0 top-6 z-50 flex animate-in fade-in-0 slide-in-from-bottom-4 flex-col overflow-hidden rounded-t-[28px] bg-page-bg text-page-fg shadow-2xl duration-200 sm:inset-6 sm:rounded-[28px]">
         <div className="flex items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <button ref={backRef} type="button" aria-label="Close" onClick={() => (ordering ? setOrdering(false) : close())} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm transition active:scale-95">
             <ArrowLeft className="h-5 w-5" />
