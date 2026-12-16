@@ -185,7 +185,7 @@ export function MenuPhotoPopup({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-24px)] max-w-[calc(100vw-24px)] overflow-y-auto rounded-[24px] p-5 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create menu from photo</DialogTitle>
         </DialogHeader>
