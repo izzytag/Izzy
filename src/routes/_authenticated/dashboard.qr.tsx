@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { Copy, Download, Eye, MessageCircle, Printer, Share2 } from "lucide-react";
+import { track } from "@/lib/posthog";
 import { accountQuery } from "@/lib/account";
 import { sanitizeSourceParam } from "@/lib/source";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
@@ -107,6 +108,7 @@ export function QrPage() {
   }
 
   function downloadPng() {
+    track("qr_share", { method: "download_png" });
     const canvas = canvasRef.current;
     if (!canvas) return;
     canvas.toBlob((blob) => {
@@ -160,6 +162,7 @@ export function QrPage() {
   }
 
   async function shareNative() {
+    track("qr_share", { method: "share" });
     if (typeof navigator !== "undefined" && "share" in navigator) {
       try {
         await navigator.share({

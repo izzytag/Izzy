@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import type { Region } from "./geo";
 import { createRazorpaySubscription, verifyRazorpayPayment, cancelProSubscription } from "./razorpay.functions";
+import { track } from "./posthog";
 
 export const PRO_PRICE_USD = 1;
 export const PRO_PRICE_INR = 99;
@@ -147,6 +148,7 @@ export async function startProSubscription(opts: {
             },
           });
           if (result.ok) {
+            track("payment_success", { plan: "pro" });
             onSuccess?.();
             toast.success("You're on Pro 🎉");
           } else {
@@ -162,6 +164,7 @@ export async function startProSubscription(opts: {
         },
       },
     });
+    track("checkout_start", { plan: "pro" });
     checkout.open();
   } catch (e) {
     toast.error(e instanceof Error ? e.message : "Could not start checkout. Please try again.");

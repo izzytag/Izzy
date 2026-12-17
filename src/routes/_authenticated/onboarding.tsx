@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
+import { track } from "@/lib/posthog";
 import { businessCategoriesFor } from "@/lib/categories";
 import { clearReferralCapture, readReferralCapture } from "@/lib/referral";
 import { claimReferralAttribution } from "@/lib/referral.functions";
@@ -711,6 +712,7 @@ export function OnboardingPage() {
     } else {
       qc.invalidateQueries({ queryKey: ["account"] });
     }
+    track("onboarding_choice", { choice: pageType });
     setStep(1);
   }
 
@@ -724,10 +726,12 @@ export function OnboardingPage() {
   // restaurant instead — the page never crashes.
 
   function chooseSingleRestaurant() {
+    track("onboarding_choice", { choice: "single" });
     setCountChoice("single");
   }
 
   function chooseMultipleRestaurants() {
+    track("onboarding_choice", { choice: "multi" });
     setCountChoice("multi");
     // The franchise name starts EMPTY: the profile's display
     // name is pre-filled by the signup trigger from the email

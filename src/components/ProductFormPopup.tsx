@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/posthog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -128,7 +129,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
     if (!form.title.trim()) return void toast.error("Add a title");
     const data = buildProductData(form);
     if (link) onSaveEdit(link.id, data);
-    else onSaveNew(data);
+    else { track("add_dish", { menu: Boolean(menuMode) }); onSaveNew(data); }
     onOpenChange(false);
   }
 

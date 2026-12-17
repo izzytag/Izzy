@@ -10,6 +10,7 @@ import {
   type MenuPhotoDish,
 } from "@/lib/menu-photo";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/posthog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -59,6 +60,7 @@ export function MenuPhotoPopup({
       toast.info(`Up to ${MENU_PHOTO_MAX} menu photos.`);
       return;
     }
+    track("menu_photo_start", { photos: picked.length });
     setUploading(true);
     try {
       const urls: string[] = [];
@@ -105,6 +107,7 @@ export function MenuPhotoPopup({
         );
         return;
       }
+      track("menu_photo_draft", { dishes: result.dishes.length });
       setDishes(result.dishes);
       const check = result.dishes.filter((d) => d.confidence === "check").length;
       setNote(
@@ -170,6 +173,7 @@ export function MenuPhotoPopup({
       );
       if (result.error) toast.error(result.error);
       if (result.published > 0) {
+        track("menu_photo_publish", { dishes: result.published });
         toast.success(
           `${result.published} ${result.published === 1 ? "dish is" : "dishes are"} now on your menu. Add dish photos any time — until then they show in list format.`,
         );

@@ -13,6 +13,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { hasStoredSession } from "@/lib/useSession";
+import { trackPageview } from "@/lib/posthog";
 // Toasts are dashboard feedback; public pages should not download
 // the toast library before first paint.
 const Toaster = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster })));
@@ -97,6 +98,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => { trackPageview(pathname); }, [pathname]);
   useEffect(() => {
     // Anonymous public visitors skip the Supabase client entirely;
     // signed-in devices load it after first paint.

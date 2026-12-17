@@ -10,6 +10,7 @@ import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Logo } from "@/components/Logo";
 import { authReturnPath, postAuthDestination, rememberPartnerIntent } from "@/lib/auth-redirect";
 import { seoHead } from "@/lib/seo";
+import { track } from "@/lib/posthog";
 
 export const Route = createFileRoute("/auth")({
   // Only one safe return target exists today: the partner
@@ -146,7 +147,7 @@ function AuthPage() {
       // the dashboard. Only show "Check your email" when no session
       // was returned — i.e. confirmation is actually required.
       const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authReturnUrl() } });
-      if (error) { const msg = friendlyError(error.message, true); setFormError(msg); toast.error(msg); } else if (!data.session) setSent(true);
+      if (error) { const msg = friendlyError(error.message, true); setFormError(msg); toast.error(msg); } else { track("signup", { method: "email" }); if (!data.session) setSent(true); }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) { const msg = friendlyError(error.message, false); setFormError(msg); toast.error(msg); }

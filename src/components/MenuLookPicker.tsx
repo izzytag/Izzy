@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { MENU_LOOKS, menuLookOf, withMenuLook, type MenuLook } from "@/lib/profile-identity";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/posthog";
 
 /**
  * Menu look choice in Preview (Mukesh, 2026-12-17): the owner
@@ -51,6 +52,7 @@ export function MenuLookPicker({
         .update({ socials: withMenuLook(socials, draft) })
         .eq("id", userId);
       if (error) throw error;
+      track("preview_look_save", { look: draft });
       toast.success("Look saved. Customers now see this menu look.");
       onSaved?.();
     } catch {
