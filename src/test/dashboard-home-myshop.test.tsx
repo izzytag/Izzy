@@ -11,7 +11,7 @@ describe("Dashboard Home / My Shop change (2026-11-27)", () => {
 
   it("Home no longer shows the Your products grid", () => {
     expect(home).not.toContain(">Your products</h2>");
-    expect(home).toContain("<BusinessDetails");
+    expect(home).not.toContain("<BusinessDetails");
   });
 
   it("My Shop has Preview/Edit toggle with Preview selected by default", () => {

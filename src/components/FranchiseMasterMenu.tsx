@@ -359,45 +359,33 @@ function MenuSection({
     <>
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">Menu</h1>
-        <p className="mt-1 text-base text-muted-foreground">
-          Create and upload dishes, edit or delete them. {dishes.length} dish
-          {dishes.length === 1 ? "" : "es"} in the shared menu.
-        </p>
+        <p className="mt-1 text-base text-muted-foreground">{dishes.length} saved</p>
       </div>
       <section className="rounded-xl border bg-card p-5 sm:p-6">
-        <h2 className="font-bold">Shared menu for all outlets</h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Create and upload dishes once for the whole brand. Edit or delete a dish here and it
-          changes everywhere; manage each outlet&apos;s own menu and prices separately from that
-          outlet on your home page.
-        </p>
-        <Button
-          onClick={() => setPopupDish("new")}
-          className="mt-4 min-h-[52px] w-full text-base font-semibold"
-        >
-          <ShoppingBag className="h-4 w-4" /> Add Dish
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setBulkOpen(true)}
-          aria-haspopup="dialog"
-          className="mt-3 min-h-[52px] w-full text-base font-semibold"
-        >
-          <Images className="h-4 w-4" /> Upload photos in bulk
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setMenuPhotoOpen(true)}
-          aria-haspopup="dialog"
-          className="mt-3 min-h-[52px] w-full text-base font-semibold"
-        >
-          <Camera className="h-4 w-4" /> Create menu from photo
-        </Button>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Tap any dish to edit or delete it. Upload up to 20 dish photos at once and let AI draft
-          the dishes — check each one, add prices, then publish to every outlet.
-        </p>
-        {dishes.length > 0 && (
+        {dishes.length === 0 ? (
+          <Button onClick={() => setMenuPhotoOpen(true)} aria-haspopup="dialog" className="min-h-[52px] w-full text-base font-semibold">
+            <Camera className="h-4 w-4" /> Photo se Menu
+          </Button>
+        ) : (
+          <Button onClick={() => setPopupDish("new")} className="min-h-[52px] w-full text-base font-semibold">
+            <ShoppingBag className="h-4 w-4" /> Add
+          </Button>
+        )}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {dishes.length === 0 ? (
+            <Button variant="outline" onClick={() => setPopupDish("new")} className="min-h-[48px] font-semibold">
+              <ShoppingBag className="h-4 w-4" /> Add
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => setMenuPhotoOpen(true)} aria-haspopup="dialog" className="min-h-[48px] font-semibold">
+              <Camera className="h-4 w-4" /> Photo
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setBulkOpen(true)} aria-haspopup="dialog" className="min-h-[48px] font-semibold">
+            <Images className="h-4 w-4" /> Bulk
+          </Button>
+        </div>
+        {dishes.length > 10 && (
           <div className="relative mt-5">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -412,15 +400,12 @@ function MenuSection({
         {dishes.length === 0 ? (
           <div className="mt-6 text-center">
             <p className="text-base text-muted-foreground">No dishes yet.</p>
-            <p className="mx-auto mt-1 max-w-md text-base text-muted-foreground">
-              Add your first dish above — one menu for every outlet.
-            </p>
           </div>
         ) : visibleDishes.length === 0 ? (
           <div className="mt-6 text-center">
             <p className="text-base text-muted-foreground">No dishes match your search.</p>
             <Button variant="outline" className="mt-3" onClick={() => setQuery("")}>
-              Clear search
+              Clear
             </Button>
           </div>
         ) : (

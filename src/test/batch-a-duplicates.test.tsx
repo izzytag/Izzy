@@ -15,7 +15,7 @@ describe("Batch A duplicates removed", () => {
     expect(details).toContain("Short description");
     expect(details).toContain("WhatsApp number for orders");
     expect(details).toContain("Accept WhatsApp orders");
-    expect(read("src/components/DashboardProfile.tsx")).toContain("Business logo, name and tag");
+    expect(read("src/components/DashboardProfile.tsx")).toContain("Logo, name, tag");
   });
 
   it("2 WhatsApp number only in Business details, not Appearance", () => {

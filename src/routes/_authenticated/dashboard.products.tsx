@@ -161,7 +161,7 @@ export function ProductsPage() {
         title: data.title,
         url: "",
         position: nextPosition(links),
-        enabled: false,
+        enabled: true,
         price: data.price,
         description: data.description,
         image_urls: data.image_urls,
@@ -187,11 +187,7 @@ export function ProductsPage() {
         options: data.options,
         option_prices: data.option_prices,
       });
-    toast.success(
-      menuMode
-        ? "Dish saved as draft — switch it on to publish."
-        : "Product saved as draft — switch it on to publish.",
-    );
+    toast.success(menuMode ? "Dish live" : "Product live");
   }
 
   // Optimistic update with rollback: if the save fails, the card
@@ -347,46 +343,42 @@ export function ProductsPage() {
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{words.items}</h1>
         <p className="mt-1 text-base text-muted-foreground">
-          {menuMode
-            ? "Create and upload dishes, edit or delete them, then preview your menu before customers see it. "
-            : "Create and upload products, edit or delete them, then preview your catalogue before customers see it. "}
-          {acc.isPro
-            ? `${itemCount} items.`
-            : `${itemCount} items saved. Customers see your first ${FREE_LINK_LIMIT} on the Free plan.`}
+          {acc.isPro ? `${itemCount} saved · all shown` : `${itemCount} saved · ${Math.min(itemCount, FREE_LINK_LIMIT)} shown free`}
+          {!acc.isPro && itemCount > FREE_LINK_LIMIT && (
+            <> · <Link to="/dashboard/upgrade" className="font-semibold underline underline-offset-2">Go Pro</Link></>
+          )}
         </p>
       </div>
 
       <section className="rounded-xl border bg-card p-5 sm:p-6">
-        <Button onClick={openAdd} className="min-h-[52px] w-full text-base font-semibold">
-          <ShoppingBag className="h-4 w-4" /> {words.addItem}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setBulkOpen(true)}
-          aria-haspopup="dialog"
-          className="mt-3 min-h-[52px] w-full text-base font-semibold"
-        >
-          <Images className="h-4 w-4" /> Upload photos in bulk
-        </Button>
-        {menuMode && (
-          <Button
-            variant="outline"
-            onClick={() => setMenuPhotoOpen(true)}
-            aria-haspopup="dialog"
-            className="mt-3 min-h-[52px] w-full text-base font-semibold"
-          >
-            <Camera className="h-4 w-4" /> Create menu from photo
+        {menuMode && itemCount === 0 ? (
+          <Button onClick={() => setMenuPhotoOpen(true)} aria-haspopup="dialog" className="min-h-[52px] w-full text-base font-semibold">
+            <Camera className="h-4 w-4" /> Photo se Menu
+          </Button>
+        ) : (
+          <Button onClick={openAdd} className="min-h-[52px] w-full text-base font-semibold">
+            <ShoppingBag className="h-4 w-4" /> Add
           </Button>
         )}
-        <Button asChild variant="outline" className="mt-3 min-h-[52px] w-full text-base font-semibold">
-          <a href={`/${p.username}`} target="_blank" rel="noreferrer">
-            <Eye className="h-4 w-4" /> Preview {words.place}
-          </a>
-        </Button>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Tap any {words.item} to edit or delete it. New {words.itemsLower} start as drafts —
-          preview first, switch on to publish.
-        </p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {menuMode && itemCount === 0 ? (
+            <Button variant="outline" onClick={openAdd} className="min-h-[48px] font-semibold">
+              <ShoppingBag className="h-4 w-4" /> Add
+            </Button>
+          ) : menuMode ? (
+            <Button variant="outline" onClick={() => setMenuPhotoOpen(true)} aria-haspopup="dialog" className="min-h-[48px] font-semibold">
+              <Camera className="h-4 w-4" /> Photo
+            </Button>
+          ) : null}
+          <Button variant="outline" onClick={() => setBulkOpen(true)} aria-haspopup="dialog" className="min-h-[48px] font-semibold">
+            <Images className="h-4 w-4" /> Bulk
+          </Button>
+          <Button asChild variant="outline" className="min-h-[48px] font-semibold">
+            <a href={`/${p.username}`} target="_blank" rel="noreferrer">
+              <Eye className="h-4 w-4" /> Preview
+            </a>
+          </Button>
+        </div>
         {!menuMode && !p.whatsapp && storeRows.some((l) => l.enabled) && (
           <p className="mt-3 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground">
             Add your WhatsApp number in{" "}
@@ -396,29 +388,13 @@ export function ProductsPage() {
             , so visitors can order on WhatsApp.
           </p>
         )}
-        {!acc.isPro && liveCount > FREE_LINK_LIMIT && (
-          <p className="mt-3 rounded-xl bg-primary-soft p-3 text-sm text-accent-foreground">
-            {liveCount - FREE_LINK_LIMIT}{" "}
-            {liveCount - FREE_LINK_LIMIT === 1 ? "item is" : "items are"} saved but hidden
-            from customers. On the Free plan customers see your first {FREE_LINK_LIMIT}{" "}
-            items.{" "}
-            <Link to="/dashboard/upgrade" className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2">
-              Go Pro ({proPriceLine(region)})
-            </Link>{" "}
-            to show every item.
-          </p>
-        )}
         {storeRows.length > 0 && liveCount === 0 && (
           <div
             className="mt-3 rounded-xl border-2 border-primary/30 bg-primary-soft p-4"
             role="status"
           >
             <p className="font-semibold text-accent-foreground">
-              Your {words.place} is not published yet
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-accent-foreground/80">
-              All {words.itemsLower} below are drafts, and visitors see an empty {words.place}.
-              Preview it, then switch on your first {words.item} to publish.
+              Draft
             </p>
             <Button
               className="mt-3 min-h-[44px]"
@@ -433,11 +409,11 @@ export function ProductsPage() {
                 }
               }}
             >
-              Switch on your first {words.item}
+              Publish
             </Button>
           </div>
         )}
-        {storeRows.length > 0 && (
+        {storeRows.length > 10 && (
           <div className="mt-5 space-y-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -502,17 +478,13 @@ export function ProductsPage() {
                 setStatusFilter("all");
               }}
             >
-              Clear search &amp; filter
+              Clear
             </Button>
           </div>
         )}
         {storeRows.length === 0 && (
           <div className="mt-6 text-center">
             <p className="text-base text-muted-foreground">No {words.itemsLower} yet.</p>
-            <p className="mx-auto mt-1 max-w-md text-base text-muted-foreground">
-              Add your first {words.item} above — it starts switched off, so you can add its photo
-              and price before anyone sees it.
-            </p>
           </div>
         )}
       </section>

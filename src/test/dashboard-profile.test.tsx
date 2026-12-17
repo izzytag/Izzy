@@ -121,22 +121,22 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     expect(screen.queryByRole("link", { name: /help \/ support/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /log out/i })).not.toBeInTheDocument();
     // Identity stays in Profile.
-    expect(screen.getByLabelText(/show tag on my menu/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/show category tabs on my menu/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/show tag/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/category tabs/i)).toBeInTheDocument();
   });
 
   it("profile edits logo name tag and Show tag, saves all", async () => {
     renderProfile();
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     await screen.findByRole("dialog");
-    expect(screen.getByLabelText("Business name")).toHaveValue("Being");
+    expect(screen.getByLabelText("Name")).toHaveValue("Being");
     expect(screen.getByLabelText("Tag")).toHaveValue("Restaurant");
-    fireEvent.change(screen.getByLabelText("Business name"), {
+    fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Being Foods" },
     });
     fireEvent.change(screen.getByLabelText("Tag"), { target: { value: "Cafe" } });
     fireEvent.click(screen.getByRole("switch", { name: /show tag/i }));
-    fireEvent.click(screen.getByRole("button", { name: /save business profile/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
     await waitFor(() =>
       expect(updateFranchise).toHaveBeenCalledWith({
         data: { franchiseId: "fr-1", name: "Being Foods", city: "Mumbai" },
@@ -157,11 +157,11 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     renderProfile();
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     await screen.findByRole("dialog");
-    const toggle = screen.getByRole("switch", { name: /show category tabs/i });
+    const toggle = screen.getByRole("switch", { name: /category tabs/i });
     expect(toggle).toHaveAttribute("aria-checked", "true");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "false");
-    fireEvent.click(screen.getByRole("button", { name: /save business profile/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
     await waitFor(() =>
       expect(profileUpdate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -179,7 +179,7 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     await screen.findByRole("dialog");
     expect(screen.queryByRole("switch", { name: /show mascot/i })).toBeNull();
-    expect(screen.getByText(/Same profile for Shop, Single and Multiple/)).toBeTruthy();
+    expect(screen.getByText("Logo, name, tag")).toBeTruthy();
   });
 
   it("failed save rolls fields back, no false saved state", async () => {
@@ -187,15 +187,15 @@ describe("Dashboard profile replaces hamburger (Mukesh, 2026-12-13)", () => {
     renderProfile();
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     await screen.findByRole("dialog");
-    fireEvent.change(screen.getByLabelText("Business name"), {
+    fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Changed Name" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /save business profile/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Save failed");
-    expect(screen.getByLabelText("Business name")).toHaveValue("Being");
+    expect(screen.getByLabelText("Name")).toHaveValue("Being");
   });
 
-  it("same logo photo can be picked again after Remove logo (input value cleared)", async () => {
+  it("same logo photo can be picked again after Remove (input value cleared)", async () => {
     renderProfile();
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     await screen.findByRole("dialog");

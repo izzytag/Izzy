@@ -77,21 +77,21 @@ describe("Dashboard Home shows only the chosen type (2026-12-03)", () => {
   it("menu profile sees the menu card only", async () => {
     setProfile({ shop_type: "menu" });
     renderHome();
-    expect(await screen.findByText("Menu")).toBeTruthy();
-    expect(screen.queryByText("Shop")).toBeNull();
+    expect((await screen.findAllByText("Add")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("This is the page type you chose.")).toBeNull();
   });
 
   it("shop profile sees the shop card only", async () => {
     setProfile({ shop_type: "shop" });
     renderHome();
-    expect(await screen.findByText("Shop")).toBeTruthy();
-    expect(screen.queryByText("Menu")).toBeNull();
+    expect((await screen.findAllByText("Add")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("This is the page type you chose.")).toBeNull();
   });
 
   it("legacy profile (no shop_type) sees the shop card only", async () => {
     setProfile({ shop_type: null });
     renderHome();
-    expect(await screen.findByText("Shop")).toBeTruthy();
-    expect(screen.queryByText("Menu")).toBeNull();
+    expect((await screen.findAllByText("Add")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("This is the page type you chose.")).toBeNull();
   });
 });

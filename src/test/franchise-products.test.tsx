@@ -135,11 +135,11 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
     expect(
-      screen.getByText(/Create and upload dishes once for the whole brand\./),
+      screen.getByText(/saved/),
     ).toBeInTheDocument();
     expect(screen.getByText("Veg Biryani")).toBeInTheDocument();
     // Mukesh 2026-12-13: no Price per outlet and no preview on
@@ -147,8 +147,8 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     expect(screen.queryByText("Price per outlet")).not.toBeInTheDocument();
     expect(screen.queryByText("Preview before you publish")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /preview menu/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Dish" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Search dishes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Search dishes")).toBeNull(); // search only after 10
     expect(
       screen.getByRole("button", { name: /publish menu to all outlets/i }),
     ).toBeInTheDocument();
@@ -157,17 +157,17 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     // the head-office catalogue. Bulk upload + AI IS offered,
     // pointed at the master menu like a single restaurant's.
     expect(screen.queryByRole("heading", { name: "Menu items" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /upload photos in bulk/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /bulk/i })).toBeInTheDocument();
   });
 
   it("can add a dish to the master menu", async () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.change(await screen.findByLabelText("Dish name"), {
       target: { value: "Paneer Tikka" },
     });
@@ -187,7 +187,7 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
     fireEvent.click(screen.getByRole("button", { name: "Edit Veg Biryani" }));
@@ -204,7 +204,7 @@ describe("Menu items tab — franchise owner sees the master menu (2026-12-08)",
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
     fireEvent.click(screen.getByRole("button", { name: /publish menu to all outlets/i }));
@@ -226,7 +226,7 @@ describe("Menu items tab — no preview section (2026-12-13)", () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByTestId("franchise-menu-preview")).not.toBeInTheDocument();
@@ -237,10 +237,10 @@ describe("Menu items tab — no preview section (2026-12-13)", () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     // Photos are uploaded, not pasted as a link; name, price,
     // category chips (optional, with a custom category), and
     // description — exactly the single-restaurant form.
@@ -266,10 +266,10 @@ describe("Menu items tab — no preview section (2026-12-13)", () => {
     renderPage();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Shared menu for all outlets" }),
+        screen.getByRole("heading", { name: "Menu" }),
       ).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add Dish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.change(await screen.findByLabelText("Dish name"), {
       target: { value: "Paneer Tikka" },
     });
@@ -330,9 +330,9 @@ describe("Menu items tab — single restaurant keeps its own dishes", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Menu items" })).toBeInTheDocument(),
     );
-    expect(screen.getByRole("button", { name: "Add Dish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Shared menu for all outlets" }),
+      screen.queryByRole("heading", { name: "Menu" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /publish menu to all outlets/i }),

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Share2 } from "lucide-react";
+import { ArrowRight, Copy, Share2 } from "lucide-react";
 import { referralStats } from "@/lib/referral.functions";
 import { buildReferralLink } from "@/lib/referral";
 import { Button } from "@/components/ui/button";
@@ -55,22 +55,26 @@ export function ReferralCard({ username }: { username: string | null }) {
   }
 
   const showCounts = stats?.available === true;
+  const [open, setOpen] = useState(false);
 
   return (
-    <section className="rounded-xl border bg-card p-5 sm:p-6">
-      <h2 className="text-xl font-bold">Invite businesses, earn free Pro</h2>
-      <p className="mt-1 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        Share your referral link. When a referred menu or shop becomes active — page link claimed,
-        WhatsApp number set, and at least one live item — you receive one month of Pro at no cost. The
-        annual limit is six months.
+    <section className="rounded-xl border bg-card">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="flex min-h-[56px] w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-muted/60">
+        <Share2 className="h-5 w-5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1 font-semibold">Refer &amp; earn</span>
+        <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      </button>
+      {open && (<div className="border-t px-5 pb-5">
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        Referred business becomes active, you get 1 month Pro free. Limit 6/year.
       </p>
-
       <div className="mt-4">
         <p className="text-sm font-medium text-muted-foreground">Your referral link</p>
         <p className="mt-1 select-all break-all text-base font-medium text-primary">{link.replace(/^https?:\/\//, "")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" onClick={copyLink} className="min-h-[44px]">
-            <Copy className="h-4 w-4" /> Copy link
+<Copy className="h-4 w-4" /> Copy
           </Button>
           <Button onClick={shareLink} className="min-h-[44px]">
             <Share2 className="h-4 w-4" /> Share
@@ -94,6 +98,7 @@ export function ReferralCard({ username }: { username: string | null }) {
           </div>
         </div>
       )}
+      </div>)}
     </section>
   );
 }

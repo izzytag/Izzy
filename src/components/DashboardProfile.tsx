@@ -229,15 +229,12 @@ export function DashboardProfile({
 
           <section aria-label="Business identity" className="space-y-4 rounded-3xl border border-black/5 bg-card p-4 shadow-[0_6px_24px_rgba(30,35,48,0.06)]">
             <div>
-              <h3 className="font-bold">Business logo, name and tag</h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Same profile for Shop, Single and Multiple. Shown at the top of your page.
-              </p>
+              <h3 className="font-bold">Logo, name, tag</h3>
             </div>
             <div className="flex items-center gap-4">
               <button
                 type="button"
-                aria-label="Upload business logo"
+                aria-label="Upload logo"
                 onClick={() => logoFileRef.current?.click()}
                 className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-muted"
               >
@@ -261,9 +258,6 @@ export function DashboardProfile({
               />
               <div className="min-w-0 space-y-2">
                 <p className="font-semibold">Logo</p>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Tap the logo to add or change it. Optional.
-                </p>
                 {logo && (
                   <Button
                     type="button"
@@ -277,13 +271,13 @@ export function DashboardProfile({
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="profile-business-name">Business name</Label>
+              <Label htmlFor="profile-business-name">Name</Label>
               <Input
                 id="profile-business-name"
                 value={bizName}
                 maxLength={60}
                 onChange={(e) => { setBizName(e.target.value); setIdentityError(null); }}
-                placeholder="Business name"
+                placeholder="Name"
                 className="min-h-[48px] text-base"
               />
             </div>
@@ -306,39 +300,29 @@ export function DashboardProfile({
             </div>
             <div className="flex min-h-[44px] items-center justify-between gap-3">
               <div className="min-w-0">
-                <Label htmlFor="profile-show-tag">Show tag on my menu</Label>
-                <p className="text-sm text-muted-foreground">
-                  When off, customers see only your logo and business name.
-                </p>
+                <Label htmlFor="profile-show-tag">Show tag</Label>
               </div>
               <Switch
                 id="profile-show-tag"
                 checked={showTag}
                 onCheckedChange={(v) => { setShowTag(v); setIdentityError(null); }}
-                aria-label="Show tag on my menu"
+                aria-label="Show tag"
               />
             </div>
             <div className="flex min-h-[44px] items-center justify-between gap-3">
               <div className="min-w-0">
-                <Label htmlFor="profile-show-category-tabs">Show category tabs on my menu</Label>
-                <p className="text-sm text-muted-foreground">
-                  All, Starters, Main Course pills customers tap to filter your menu.
-                  When off, every dish shows in one list.
-                </p>
+                <Label htmlFor="profile-show-category-tabs">Category tabs</Label>
               </div>
               <Switch
                 id="profile-show-category-tabs"
                 checked={showCategoryTabs}
                 onCheckedChange={(v) => { setShowCategoryTabs(v); setIdentityError(null); }}
-                aria-label="Show category tabs on my menu"
+                aria-label="Category tabs"
               />
             </div>
             {shopType === "menu" && (
               <div className="space-y-2">
                 <Label>Menu look</Label>
-                <p className="text-sm text-muted-foreground">
-                  Photo cards, or a clean list. Dishes without a photo always show in list format.
-                </p>
                 <div className="grid grid-cols-2 gap-2" role="group" aria-label="Menu look">
                   {([["photo", "Photo"], ["list", "List"]] as const).map(([value, label]) => (
                     <button
@@ -363,7 +347,7 @@ export function DashboardProfile({
               disabled={savingIdentity}
               onClick={() => void saveIdentity()}
             >
-              {savingIdentity ? "Saving…" : "Save business profile"}
+              {savingIdentity ? "Saving…" : "Save"}
             </Button>
           </section>
 
