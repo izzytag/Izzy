@@ -10,9 +10,10 @@ import {
 } from "@/lib/franchise.functions";
 import { outletMenuPreviewDishes } from "@/lib/franchise";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
-import { menuLookOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
 import { gatePublicItems, isOutletLive } from "@/lib/plan-gating";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
+import { MenuLookPicker, useMenuLookDraft } from "@/components/MenuLookPicker";
 import { OutletAppearanceSection } from "@/components/FranchiseOutletView";
 import { Button } from "@/components/ui/button";
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -145,6 +146,8 @@ function OutletPreviewAndLook({
     queryKey: accountQuery.queryKey,
     queryFn: accountQuery.queryFn,
   });
+  const qc = useQueryClient();
+  const look = useMenuLookDraft(acc?.profile.socials as Record<string, string> | null);
   const { data: menuState } = useQuery({
     queryKey: ["franchise-outlet-menu-state", outlet?.franchiseId, outletUserId],
     queryFn: () =>
@@ -192,6 +195,17 @@ function OutletPreviewAndLook({
 
   return (
     <>
+      <MenuLookPicker
+        draft={look.draft}
+        saved={look.saved}
+        onChange={look.setDraft}
+        userId={acc?.user.id}
+        socials={acc?.profile.socials as Record<string, string> | null}
+        onSaved={() => {
+          void qc.invalidateQueries({ queryKey: accountQuery.queryKey });
+          onChanged();
+        }}
+      />
       {/* Menu card first — the hero of Preview (Mukesh
           2026-12-13); redesign-look controls below it. */}
       <FranchiseMenuPreview
@@ -204,7 +218,7 @@ function OutletPreviewAndLook({
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
-        menuLook={menuLookOf(acc?.profile.socials as Record<string, string> | null)}
+        menuLook={look.draft}
         theme={outlet.theme}
         brandColor={outlet.brandColor}
         isPro={outlet.isPro}

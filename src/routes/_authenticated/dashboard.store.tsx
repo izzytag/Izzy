@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Eye, Pencil } from "lucide-react";
 import { accountQuery, linksQuery } from "@/lib/account";
@@ -10,6 +10,7 @@ import { BusinessDetails } from "@/components/BusinessDetails";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
 import { gatePublicItems } from "@/lib/plan-gating";
 import { PhonePreview } from "@/components/PhonePreview";
+import { MenuLookPicker, useMenuLookDraft } from "@/components/MenuLookPicker";
 import { DashboardLoading } from "@/components/DashboardLoading";
 
 export const Route = createFileRoute("/_authenticated/dashboard/store")({
@@ -38,10 +39,12 @@ function MyShopPage() {
   const words = typeWords(shopTypeOf(p));
   const pro = effectiveIsPro(acc.isPro);
   const [mode, setMode] = useState<"preview" | "edit">("preview");
+  const qc = useQueryClient();
+  const look = useMenuLookDraft(p.socials as Record<string, string> | null);
 
   const preview = {
     ...p,
-    socials: (p.socials as Record<string, string>) ?? {},
+    socials: { ...((p.socials as Record<string, string>) ?? {}), menu_look: look.draft },
     links: gatePublicItems(links.filter((l) => l.enabled && l.kind !== "link"), pro).visible,
   };
 
@@ -79,7 +82,16 @@ function MyShopPage() {
       )}
 
       {mode === "preview" ? (
-        <div className="mx-auto w-full max-w-[420px]">
+        <div className="mx-auto w-full max-w-[420px] space-y-4">
+          <MenuLookPicker
+            draft={look.draft}
+            saved={look.saved}
+            onChange={look.setDraft}
+            userId={acc.user.id}
+            socials={p.socials as Record<string, string> | null}
+            label={words.place === "menu" ? "Menu look" : "Shop look"}
+            onSaved={() => void qc.invalidateQueries({ queryKey: accountQuery.queryKey })}
+          />
           <PhonePreview data={preview} theme={effectiveTheme(p.theme, pro)} showBranding={!pro} isPro={pro} />
         </div>
       ) : (

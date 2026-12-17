@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { businessCategoriesFor } from "@/lib/categories";
 import { photoUploadMeta, LOGO_PHOTO_OPTIONS, processCataloguePhoto } from "@/lib/catalogue";
 import {
+  MENU_LOOKS,
   menuLookOf,
   showCategoryTabsOf,
   showTagOf,
@@ -320,11 +321,11 @@ export function DashboardProfile({
                 aria-label="Category tabs"
               />
             </div>
-            {shopType === "menu" && (
+            {(
               <div className="space-y-2">
-                <Label>Menu look</Label>
+                <Label>{shopType === "menu" ? "Menu look" : "Shop look"}</Label>
                 <div className="grid grid-cols-2 gap-2" role="group" aria-label="Menu look">
-                  {([["photo", "Photo"], ["list", "List"]] as const).map(([value, label]) => (
+                  {MENU_LOOKS.map(({ value, label }) => (
                     <button
                       key={value}
                       type="button"

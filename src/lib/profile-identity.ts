@@ -68,14 +68,25 @@ export function visibleTag(
   return tag;
 }
 
-/** Menu look (Mukesh, 2026-12-15): "photo" cards or clean "list"
- *  rows on the customer menu. Socials-JSON, no migration. Dishes
- *  without a photo always render as list rows either way. */
+/** Menu look (Mukesh, 2026-12-15; choice in Preview
+ *  2026-12-17): owner picks how customers see the menu —
+ *  "photo" (current cards, default), "pinterest" (masonry,
+ *  varied photo heights), "grid" (equal cards) or "list"
+ *  (clean rows). Socials-JSON, no migration. Items without a
+ *  photo render as list rows in every look except List, where
+ *  everything is a row. */
 export const MENU_LOOK_KEY = "menu_look";
-export type MenuLook = "photo" | "list";
+export type MenuLook = "photo" | "pinterest" | "grid" | "list";
+export const MENU_LOOKS: readonly { value: MenuLook; label: string }[] = [
+  { value: "photo", label: "Photo" },
+  { value: "pinterest", label: "Pinterest" },
+  { value: "grid", label: "Grid" },
+  { value: "list", label: "List" },
+];
 
 export function menuLookOf(socials: SocialsLike): MenuLook {
-  return socials?.[MENU_LOOK_KEY] === "list" ? "list" : "photo";
+  const v = socials?.[MENU_LOOK_KEY];
+  return v === "pinterest" || v === "grid" || v === "list" ? v : "photo";
 }
 
 export function withMenuLook(

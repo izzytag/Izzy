@@ -7,7 +7,7 @@ import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[]; option_prices?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart, priority = false, hidePin = false, previewAdd = false }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart, priority = false, hidePin = false, previewAdd = false, layout = "photo", layoutIndex = 0 }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
   /**
    * Menu Card mode (shop_type 'menu'): the dish keeps its price
@@ -33,6 +33,10 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   hidePin?: boolean;
   /** Static Add pill in dashboard Preview, matching live card. */
   previewAdd?: boolean;
+  /** Owner-chosen menu look: photo = natural photo height,
+      pinterest = varied crop heights, grid = equal cards. */
+  layout?: "photo" | "pinterest" | "grid";
+  layoutIndex?: number;
 }) {
   const [selected, setSelected] = useState(0);
   const [pinImgFailed, setPinImgFailed] = useState(false);
@@ -189,8 +193,14 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // no box or border — with the title and price written below it
   // on the shop background. The photo fades in over a placeholder
   // colour while it loads.
+  const pinAspect =
+    layout === "grid"
+      ? "aspect-[4/5]"
+      : layout === "pinterest"
+        ? ["aspect-[3/4]", "aspect-square", "aspect-[4/5]", "aspect-[2/3]"][layoutIndex % 4]
+        : "";
   const pinBody = (<>
-      {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "low"} decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
+      {photos[0] && !pinImgFailed ? <div data-pin-layout={layout} className={`${pinAspect} min-h-[120px] overflow-hidden rounded-2xl bg-page-btn`}><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "low"} decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`${layout === "photo" ? "h-auto max-h-[600px]" : "h-full"} w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div data-pin-layout={layout} className={`flex ${pinAspect || "aspect-[4/5]"} items-center justify-center rounded-2xl bg-page-btn`}><Icon className="h-12 w-12 text-page-muted" /></div>}
       <div className="space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
         {pinPrice && <p className="break-words text-base font-bold tracking-tight text-page-fg">{pinPrice}</p>}
@@ -200,7 +210,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   if (!interactive) {
     if (hidePin) return null;
     return (
-      <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">
+      <article id={`item-${item.id}`} className={layout === "grid" ? "" : "mb-2 break-inside-avoid"}>
         {pinBody}
         {previewAdd && !ordersPaused && (
           <span className="mt-2 flex min-h-[44px] w-fit items-center gap-1 rounded-full bg-[#D2E823] px-4 text-sm font-bold text-[#1E2330] shadow-sm">
@@ -210,7 +220,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
       </article>
     );
   }
-  return <article id={`item-${item.id}`} className={hidePin ? "" : "mb-2 break-inside-avoid"}>
+  return <article id={`item-${item.id}`} className={hidePin || layout === "grid" ? "" : "mb-2 break-inside-avoid"}>
     {!hidePin && (<>
     <Button ref={pinRef} variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-transparent hover:text-page-fg active:scale-[0.99]" onClick={() => { setSelected(0); setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
       {pinBody}

@@ -95,9 +95,10 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   // a clean row; Photo look keeps cards for dishes with a photo and
   // rows for dishes without one, so a photo-less menu never looks
   // empty. Shop pages keep today's cards untouched.
-  const listLook = menuMode && menuLookOf(data.socials) === "list";
-  const photoItems = listLook ? [] : visibleItems.filter((l) => !menuMode || (l.image_urls?.length ?? 0) > 0);
-  const listItems = listLook ? visibleItems : menuMode ? visibleItems.filter((l) => (l.image_urls?.length ?? 0) === 0) : [];
+  const menuLook = menuLookOf(data.socials);
+  const listLook = menuLook === "list";
+  const photoItems = listLook ? [] : visibleItems.filter((l) => (l.image_urls?.length ?? 0) > 0 || (!menuMode && menuLook === "photo"));
+  const listItems = listLook ? visibleItems : visibleItems.filter((l) => (l.image_urls?.length ?? 0) === 0 && (menuMode || menuLook !== "photo"));
   const categoryTabs = showCategoryTabs ? (
     <div className="mt-3 flex w-full gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Categories">
       {[null, ...categories].map((category) => {
@@ -252,9 +253,9 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           <>
             {shopNameHeading && <h2 className="sr-only">{menuMode ? "Menu" : "Products"}</h2>}
             {photoItems.length > 0 && (
-              <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
+              <div data-menu-look={menuLook} className={menuLook === "grid" ? `mt-8 grid w-full grid-cols-2 gap-2 ${compact ? "" : "sm:grid-cols-3 lg:grid-cols-4"}` : `mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
                 {photoItems.map((l, itemIndex) => (
-                  <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} previewAdd={!!compact && acceptingOrders} />
+                  <CatalogueCard layout={menuLook === "list" ? "photo" : menuLook} layoutIndex={itemIndex} priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} previewAdd={!!compact && acceptingOrders} />
                 ))}
               </div>
             )}
