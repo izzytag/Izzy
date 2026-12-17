@@ -197,6 +197,9 @@ export const getPublicPage = createServerFn({ method: "GET" })
                 ...(owner.socials?.show_category_tabs !== undefined
                   ? { show_category_tabs: owner.socials.show_category_tabs }
                   : {}),
+                ...(owner.socials?.menu_look !== undefined
+                  ? { menu_look: owner.socials.menu_look }
+                  : {}),
               },
             } as ProfileRow;
           }

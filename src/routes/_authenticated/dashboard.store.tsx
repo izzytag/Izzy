@@ -8,6 +8,7 @@ import { TESTING_FREE, testingBanner, effectiveIsPro } from "@/lib/billing";
 import { useRegion } from "@/lib/useRegion";
 import { BusinessDetails } from "@/components/BusinessDetails";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
+import { gatePublicItems } from "@/lib/plan-gating";
 import { PhonePreview } from "@/components/PhonePreview";
 import { DashboardLoading } from "@/components/DashboardLoading";
 
@@ -41,7 +42,7 @@ function MyShopPage() {
   const preview = {
     ...p,
     socials: (p.socials as Record<string, string>) ?? {},
-    links: links.filter((l) => l.enabled && l.kind !== "link"),
+    links: gatePublicItems(links.filter((l) => l.enabled && l.kind !== "link"), pro).visible,
   };
 
   return (

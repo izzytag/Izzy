@@ -7,7 +7,7 @@ import { OrderForm } from "@/components/OrderForm";
 
 export type CatalogueItem = { id: string; title: string; kind?: string; price?: string | null; description?: string | null; image_urls?: string[]; category?: string | null; option_label?: string | null; options?: string[]; option_prices?: string[] };
 
-export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart, priority = false, hidePin = false }: {
+export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, onProductView, demoMode, menuMode, ordersPaused, interactive = true, open: openProp, onOpenChange, siblings, onNavigate, onAddToCart, priority = false, hidePin = false, previewAdd = false }: {
   item: CatalogueItem; whatsapp: string | null; shopName?: string | null; pageUrl: string; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; demoMode?: boolean | undefined;
   /**
    * Menu Card mode (shop_type 'menu'): the dish keeps its price
@@ -31,6 +31,8 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   /** List-format rows render their own row; this card then only
    *  provides the dish dialog when the row is tapped. */
   hidePin?: boolean;
+  /** Static Add pill in dashboard Preview, matching live card. */
+  previewAdd?: boolean;
 }) {
   const [selected, setSelected] = useState(0);
   const [pinImgFailed, setPinImgFailed] = useState(false);
@@ -197,7 +199,16 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
     </>);
   if (!interactive) {
     if (hidePin) return null;
-    return <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">{pinBody}</article>;
+    return (
+      <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">
+        {pinBody}
+        {previewAdd && !ordersPaused && (
+          <span className="mt-2 flex min-h-[44px] w-fit items-center gap-1 rounded-full bg-[#D2E823] px-4 text-sm font-bold text-[#1E2330] shadow-sm">
+            <Plus className="h-4 w-4" strokeWidth={3} /> Add
+          </span>
+        )}
+      </article>
+    );
   }
   return <article id={`item-${item.id}`} className={hidePin ? "" : "mb-2 break-inside-avoid"}>
     {!hidePin && (<>

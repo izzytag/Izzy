@@ -33,8 +33,8 @@ describe("Preview — menu card look (Mukesh 2026-12-13)", () => {
     expect(screen.queryByText(/Andheri West/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/Curry House Co\./).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Paneer Tikka/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Saved order")).toBeInTheDocument();
-    expect(screen.getByText("Show at counter")).toBeInTheDocument();
+    expect(screen.getByText("Add")).toBeInTheDocument();
+    expect(screen.queryByText("Saved order")).not.toBeInTheDocument();
     // One category only: no tab row, exactly as customers see it.
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
@@ -101,6 +101,19 @@ describe("Preview — menu card look (Mukesh 2026-12-13)", () => {
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(screen.getByText(/Paneer Tikka/)).toBeInTheDocument();
     expect(screen.getByText(/Butter Chicken/)).toBeInTheDocument();
+  });
+
+  it("List look, locked outlet and hidden free items match live", () => {
+    const { rerender } = render(
+      <FranchiseMenuPreview hero brandName="Being" franchiseName="Being2" dishes={[DISH]} menuLook="list" username="being2" hiddenCount={3} />,
+    );
+    expect(screen.getByLabelText("Menu list")).toBeInTheDocument();
+    expect(screen.getByText(/customers see the first 5 items/)).toBeInTheDocument();
+    rerender(
+      <FranchiseMenuPreview hero brandName="Being" franchiseName="Being2" dishes={[DISH]} locked />,
+    );
+    expect(screen.getAllByText(/menu coming soon/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Paneer Tikka/)).not.toBeInTheDocument();
   });
 
   it("empty menu card explains where to add dishes", () => {

@@ -1654,6 +1654,16 @@ export type FranchiseOutletDetailData =
         /** This outlet's menu appearance (its own profile row). */
         theme: string;
         brandColor: string | null;
+        outletIndex: number;
+        isPro: boolean;
+        profile: {
+          avatarUrl: string | null;
+          bio: string | null;
+          socials: Record<string, string>;
+          whatsapp: string | null;
+          whatsappOrdersEnabled: boolean | null;
+          upiId: string | null;
+        };
       };
     };
 
@@ -1707,7 +1717,7 @@ export const franchiseOutletDetail = createServerFn({ method: "GET" })
       // "Outlet is not set up yet" (Mukesh, 2026-12-13).
       admin
         .from("profiles")
-        .select("theme, brand_color")
+        .select("theme, brand_color, avatar_url, bio, socials, whatsapp, whatsapp_orders_enabled, upi_id")
         .eq("id", outlet.outlet_user_id)
         .maybeSingle(),
     ]);
@@ -1727,6 +1737,10 @@ export const franchiseOutletDetail = createServerFn({ method: "GET" })
         outletTheme = (legacy.data as { theme?: string | null }).theme ?? "light";
       }
     }
+    const outletProfileRow = (!profileRes.error ? profileRes.data : null) as {
+      avatar_url?: string | null; bio?: string | null; socials?: Record<string, string> | null;
+      whatsapp?: string | null; whatsapp_orders_enabled?: boolean | null; upi_id?: string | null;
+    } | null;
     for (const res of [dishesRes, overridesRes, ownRes, subRes]) {
       if (res.error) {
         if (isMissingFranchiseTableError(res.error)) return { available: false };
@@ -1798,6 +1812,18 @@ export const franchiseOutletDetail = createServerFn({ method: "GET" })
         outletSub.razorpay_subscription_id === sub.razorpay_subscription_id;
     }
 
+    const { data: outletRows } = await admin
+      .from("franchise_outlets")
+      .select("outlet_user_id, created_at")
+      .eq("franchise_id", franchise.id)
+      .order("created_at", { ascending: true });
+    const outletIndex = Math.max(0, (outletRows ?? []).findIndex((o) => (o as { outlet_user_id?: string }).outlet_user_id === outlet.outlet_user_id));
+    const { data: ownSub } = await admin
+      .from("subscriptions")
+      .select("plan, status")
+      .eq("user_id", outlet.outlet_user_id)
+      .maybeSingle();
+    const ownPro = !!ownSub && (ownSub as { plan?: string }).plan === "pro" && (ownSub as { status?: string }).status === "active";
     return {
       available: true,
       outlet: {
@@ -1815,6 +1841,16 @@ export const franchiseOutletDetail = createServerFn({ method: "GET" })
         ownDishes,
         theme: outletTheme,
         brandColor: outletBrandColor,
+        outletIndex,
+        isPro: ownPro || covered,
+        profile: {
+          avatarUrl: outletProfileRow?.avatar_url ?? null,
+          bio: outletProfileRow?.bio ?? null,
+          socials: outletProfileRow?.socials ?? {},
+          whatsapp: outletProfileRow?.whatsapp ?? null,
+          whatsappOrdersEnabled: outletProfileRow?.whatsapp_orders_enabled ?? null,
+          upiId: outletProfileRow?.upi_id ?? null,
+        },
       },
     };
   });

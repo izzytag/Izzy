@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag } from "lucide-react";
+import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag, ShoppingCart } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, SOCIALS, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
 import { menuLookOf, showCategoryTabsOf, visibleTag } from "@/lib/profile-identity";
@@ -160,7 +160,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
       className={`theme-${theme} bg-page-bg text-page-fg ${compact ? "min-h-full" : "min-h-screen"}`}
       style={brandColorStyle(effectiveBrandColor(data.brand_color, !!isPro))}
     >
-      <div className={`mx-auto flex w-full max-w-5xl flex-col px-4 ${compact ? "py-8" : "pt-4 pb-12 sm:px-5"}`}>
+      <div className={`mx-auto flex w-full max-w-5xl flex-col px-4 pt-4 pb-12 ${compact ? "" : "sm:px-5"}`}>
         {/* Store header. Live shops use the compact homepage-style
             bar: small round logo + shop name in one pill row (like
             the site header), with the cart button at the right end.
@@ -169,29 +169,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
             viewport breakpoints can't be trusted there, since the
             frame is narrow even on a desktop-width viewport. No
             @username anywhere — the username stays in the URL. */}
-        {compact ? (
-          <div className="flex w-full flex-col items-center gap-3 text-center">
-            {data.avatar_url && !avatarFailed ? (
-              <img src={data.avatar_url} alt={`${name} logo`} width={64} height={64} decoding="async" onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
-            ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-page-btn text-2xl font-bold text-page-btn-fg shadow-pin ring-4 ring-white/70">{name.charAt(0).toUpperCase() || "?"}</div>
-            )}
-            <div className="w-full min-w-0">
-              {shopNameHeading ? (
-                <h1 className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</h1>
-              ) : (
-                <div className="text-balance text-[28px] font-bold leading-[1.15] tracking-tight">{name}</div>
-              )}
-              {tag && (
-                <p className="mt-2">
-                  <span className="inline-flex items-center rounded-full border border-page-border bg-page-btn px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-page-btn-fg">{tag}</span>
-                </p>
-              )}
-              {data.bio && <p className="mt-2 text-pretty text-[15px] leading-relaxed text-page-muted">{data.bio}</p>}
-            </div>
-          </div>
-        ) : (
-          <>
+        <>
             <header className="sticky top-3 z-40">
               <div className="flex h-16 w-full items-center gap-3 rounded-full border border-page-border bg-page-btn px-3 py-2 text-page-btn-fg shadow-sm sm:px-4">
                 {data.avatar_url && !avatarFailed ? (
@@ -199,8 +177,18 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                 ) : (
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page-fg text-base font-bold text-page-bg">{name.charAt(0).toUpperCase() || "?"}</div>
                 )}
-                <h1 className="min-w-0 flex-1 break-words text-lg font-bold leading-tight tracking-tight line-clamp-2">{name}</h1>
-                {cartEnabled && <CartButton entries={cart} onOpen={() => setCartOpen(true)} menuMode={menuMode} />}
+                {shopNameHeading ? (
+                  <h1 className="min-w-0 flex-1 break-words text-lg font-bold leading-tight tracking-tight line-clamp-2">{name}</h1>
+                ) : (
+                  <div className="min-w-0 flex-1 break-words text-lg font-bold leading-tight tracking-tight line-clamp-2">{name}</div>
+                )}
+                {cartEnabled ? (
+                  <CartButton entries={cart} onOpen={() => setCartOpen(true)} menuMode={menuMode} />
+                ) : compact && data.username && acceptingOrders ? (
+                  <span aria-label={menuMode ? "View order" : "View cart"} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg shadow-sm">
+                    <ShoppingCart className="h-5 w-5" />
+                  </span>
+                ) : null}
               </div>
               {categoryTabs}
             </header>
@@ -213,9 +201,6 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
               </div>
             )}
           </>
-        )}
-
-        {compact ? categoryTabs : null}
 
         {socials.length > 0 && (
           <div className={`mt-6 flex gap-3 ${compact ? "self-center" : "self-center sm:self-start"}`}>
@@ -269,7 +254,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
             {photoItems.length > 0 && (
               <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
                 {photoItems.map((l, itemIndex) => (
-                  <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+                  <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} previewAdd={!!compact && acceptingOrders} />
                 ))}
               </div>
             )}

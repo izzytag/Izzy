@@ -29,7 +29,8 @@ import {
 } from "@/lib/brand-color";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { accountQuery } from "@/lib/account";
-import { showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { menuLookOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { gatePublicItems, isOutletLive } from "@/lib/plan-gating";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,12 +83,15 @@ export function FranchiseOutletView({
           .map((it) => dishById.get(it.dishId))
           .filter((d): d is NonNullable<typeof d> => !!d)
       : outlet.dishes;
-  const previewDishes = outletMenuPreviewDishes(
+  const allPreviewDishes = outletMenuPreviewDishes(
     servingDishes,
     outlet.overrides,
     outlet.outletUserId,
     outlet.ownDishes,
   );
+  const gatedPreview = gatePublicItems(allPreviewDishes, outlet.isPro);
+  const previewDishes = gatedPreview.visible;
+  const previewLocked = !isOutletLive(outlet.outletIndex, outlet.isPro);
 
   async function copyLink() {
     try {
@@ -129,10 +133,22 @@ export function FranchiseOutletView({
         franchiseName={outlet.name}
         dishes={previewDishes}
         heading={`Menu — ${outlet.franchiseName}, as customers see it`}
-        logoUrl={acc?.profile.avatar_url}
+        logoUrl={acc?.profile.avatar_url ?? outlet.profile.avatarUrl}
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
+        menuLook={menuLookOf(acc?.profile.socials as Record<string, string> | null)}
+        theme={outlet.theme}
+        brandColor={outlet.brandColor}
+        isPro={outlet.isPro}
+        bio={outlet.profile.bio}
+        socials={outlet.profile.socials}
+        username={outlet.outletUsername}
+        whatsapp={outlet.profile.whatsapp}
+        upiId={outlet.profile.upiId}
+        ordersEnabled={outlet.profile.whatsappOrdersEnabled ?? true}
+        locked={previewLocked}
+        hiddenCount={gatedPreview.hiddenCount}
       />
       {/* Menu look changes ONLY in the Preview tab (Mukesh,
           2026-12-13) — no appearance controls on Edit. */}

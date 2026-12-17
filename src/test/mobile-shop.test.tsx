@@ -86,15 +86,13 @@ describe("Mobile shop fixes", () => {
     expect(container.querySelector("button[aria-label='Share this shop']")).toBeNull();
   });
 
-  it("always centers the header in compact mode, with no share button", () => {
+  it("uses the same live pill header in compact Preview mode, with no share button", () => {
     const { container } = render(<PublicProfile data={SHOP} theme="light" showBranding compact />);
 
     const heading = screen.getByRole("heading", { name: "Test Shop" });
-    const header = heading.parentElement?.parentElement;
-
-    expect(header?.classList.contains("flex-col")).toBe(true);
-    expect(header?.classList.contains("items-center")).toBe(true);
-    expect(header?.classList.contains("sm:flex-row")).toBe(false);
+    const bar = heading.parentElement;
+    expect(bar?.classList.contains("rounded-full")).toBe(true);
+    expect(bar?.classList.contains("h-16")).toBe(true);
     expect(screen.queryByText("Share this shop")).toBeNull();
     expect(container.querySelector("button[aria-label='Share this shop']")).toBeNull();
   });

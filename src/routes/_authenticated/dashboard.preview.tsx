@@ -10,7 +10,8 @@ import {
 } from "@/lib/franchise.functions";
 import { outletMenuPreviewDishes } from "@/lib/franchise";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
-import { showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { menuLookOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { gatePublicItems, isOutletLive } from "@/lib/plan-gating";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { OutletAppearanceSection } from "@/components/FranchiseOutletView";
 import { Button } from "@/components/ui/button";
@@ -179,12 +180,15 @@ function OutletPreviewAndLook({
   // to the full shared menu — that is what the outlet starts
   // with (Mukesh, 2026-12-13: "preview page nothing showing").
   const servingDishes = arrangedDishes ?? outlet.dishes;
-  const previewDishes = outletMenuPreviewDishes(
+  const allPreviewDishes = outletMenuPreviewDishes(
     servingDishes,
     outlet.overrides,
     outlet.outletUserId,
     outlet.ownDishes,
   );
+  const gatedPreview = gatePublicItems(allPreviewDishes, outlet.isPro);
+  const previewDishes = gatedPreview.visible;
+  const previewLocked = !isOutletLive(outlet.outletIndex, outlet.isPro);
 
   return (
     <>
@@ -196,10 +200,22 @@ function OutletPreviewAndLook({
         franchiseName={outlet.name}
         dishes={previewDishes}
         heading={`Menu card — ${brandName}, as customers see it`}
-        logoUrl={acc?.profile.avatar_url}
+        logoUrl={acc?.profile.avatar_url ?? outlet.profile.avatarUrl}
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
+        menuLook={menuLookOf(acc?.profile.socials as Record<string, string> | null)}
+        theme={outlet.theme}
+        brandColor={outlet.brandColor}
+        isPro={outlet.isPro}
+        bio={outlet.profile.bio}
+        socials={outlet.profile.socials}
+        username={outlet.outletUsername}
+        whatsapp={outlet.profile.whatsapp}
+        upiId={outlet.profile.upiId}
+        ordersEnabled={outlet.profile.whatsappOrdersEnabled ?? true}
+        locked={previewLocked}
+        hiddenCount={gatedPreview.hiddenCount}
       />
       <OutletAppearanceSection outlet={outlet} onChanged={onChanged} />
       <p className="text-sm">

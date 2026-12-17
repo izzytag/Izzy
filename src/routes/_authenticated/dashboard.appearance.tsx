@@ -21,6 +21,7 @@ import { useRegion } from "@/lib/useRegion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { gatePublicItems } from "@/lib/plan-gating";
 import { PhonePreview } from "@/components/PhonePreview";
 
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -131,7 +132,7 @@ export function AppearancePage() {
     whatsapp: p.whatsapp ?? null,
     upi_id: upi || null,
     brand_color: custom ? serializeBrandColors(custom) : null,
-    links: links.filter((l) => l.enabled),
+    links: gatePublicItems(links.filter((l) => l.enabled), pro).visible,
   };
 
   return (

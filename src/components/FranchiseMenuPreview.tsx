@@ -1,6 +1,8 @@
 import { dishPhotoUrls, type MenuPreviewDish } from "@/lib/franchise";
 import { PhonePreview } from "@/components/PhonePreview";
 import { Badge } from "@/components/ui/badge";
+import { effectiveTheme, type ThemeId } from "@/lib/themes";
+import type { MenuLook } from "@/lib/profile-identity";
 
 /**
  * Live preview of a menu, exactly as a customer sees it.
@@ -22,6 +24,18 @@ export function FranchiseMenuPreview({
   tag,
   showTag = true,
   showCategoryTabs = true,
+  menuLook = "photo",
+  theme = "light",
+  brandColor = null,
+  isPro = false,
+  bio = null,
+  socials = {},
+  username = null,
+  whatsapp = null,
+  upiId = null,
+  ordersEnabled = true,
+  locked = false,
+  hiddenCount = 0,
 }: {
   /** Business logo from Profile; letter placeholder when unset. */
   logoUrl?: string | null;
@@ -32,6 +46,18 @@ export function FranchiseMenuPreview({
   /** Category tabs switch from Profile; off hides the
       All / Starters / Main Course pills, as on the QR menu. */
   showCategoryTabs?: boolean;
+  menuLook?: MenuLook;
+  theme?: string | null;
+  brandColor?: string | null;
+  isPro?: boolean;
+  bio?: string | null;
+  socials?: Record<string, string>;
+  username?: string | null;
+  whatsapp?: string | null;
+  upiId?: string | null;
+  ordersEnabled?: boolean;
+  locked?: boolean;
+  hiddenCount?: number;
   franchiseName: string;
   dishes: MenuPreviewDish[];
   heading?: string;
@@ -55,9 +81,19 @@ export function FranchiseMenuPreview({
       <h2 className="font-bold">{heading}</h2>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         {hero
-          ? `This is the menu card customers see${brandName ? ` for ${brandName}` : ""}, with dish photos, prices and the saved-order bar. Redesign its look below.`
+          ? `This is the menu card customers see${brandName ? ` for ${brandName}` : ""}, with dish photos, prices and Add buttons. Redesign its look below.`
           : "Live preview — the same menu page customers see on the live website. It updates as you add, edit or remove dishes."}
       </p>
+      {locked && (
+        <p className="mt-3 rounded-xl bg-muted/50 p-4 text-sm font-medium leading-relaxed">
+          This outlet link is locked on Free. Customers see “menu coming soon” until this outlet is Pro.
+        </p>
+      )}
+      {!locked && hiddenCount > 0 && (
+        <p className="mt-3 rounded-xl bg-muted/50 p-4 text-sm font-medium leading-relaxed">
+          Free plan: customers see the first 5 items. {hiddenCount} saved item{hiddenCount === 1 ? " is" : "s are"} hidden until Pro.
+        </p>
+      )}
       {(outletOnly.length > 0 || drafts.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {outletOnly.map((d) => (
@@ -79,27 +115,37 @@ export function FranchiseMenuPreview({
         </p>
       ) : null}
       <div className="mt-4">
+        {locked ? (
+          <div className={`mx-auto flex w-full ${hero ? "max-w-[360px]" : "max-w-[300px]"} flex-col items-center justify-center gap-4 rounded-[2.5rem] border-8 border-foreground bg-background px-6 py-16 text-center shadow-soft`}>
+            <div className="text-2xl font-bold">{brandName || franchiseName} — menu coming soon</div>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              This outlet&apos;s menu is not live yet. Please visit our other outlet, or check back soon.
+            </p>
+          </div>
+        ) : (
         <PhonePreview
           large={hero}
-          savedOrderBar={hero}
           shopNameHeading={false}
-          theme="light"
-          showBranding={false}
+          theme={effectiveTheme(theme, isPro) as ThemeId}
+          showBranding={!isPro}
+          isPro={isPro}
           data={{
-            // Brand name only at the top of every menu — never
-            // the outlet name (Mukesh, 2026-12-13).
             display_name: brandName || franchiseName,
-            username: null,
-            bio: null,
+            username,
+            bio,
             category: tag ?? null,
             avatar_url: logoUrl ?? null,
+            brand_color: brandColor,
+            whatsapp_orders_enabled: ordersEnabled,
             socials: {
+              ...socials,
+              menu_look: menuLook,
               ...(showTag ? {} : { show_tag: "0" }),
               ...(showCategoryTabs ? {} : { show_category_tabs: "0" }),
             },
-            whatsapp: null,
+            whatsapp,
             shop_type: "menu",
-            upi_id: null,
+            upi_id: upiId,
             links: dishes.map((d) => ({
               id: d.id,
               title: d.name,
@@ -118,6 +164,7 @@ export function FranchiseMenuPreview({
             })),
           }}
         />
+        )}
       </div>
     </section>
   );
