@@ -634,6 +634,9 @@ function AddOutletPopup({
                     }}
                     placeholder="shivaji_nagar"
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                   />
                   <p className="text-sm text-muted-foreground">
                     Suggested from the outlet name — you can change it. This will be the
@@ -656,6 +659,9 @@ function AddOutletPopup({
                     }}
                     placeholder="sunrise_bandra"
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     autoFocus
                   />
                   <p className="text-sm text-muted-foreground">

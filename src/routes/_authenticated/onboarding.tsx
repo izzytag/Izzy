@@ -1767,6 +1767,9 @@ export function OnboardingPage() {
                     maxLength={30}
                     className="min-h-[52px] text-base"
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                   />
                   <p className="text-sm text-muted-foreground">
                     Suggested from the outlet name — you can change it. The page name is this
