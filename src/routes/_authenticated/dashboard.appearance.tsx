@@ -290,6 +290,11 @@ export function AppearancePage() {
               value={upi}
               onChange={(e) => setUpi(e.target.value)}
               placeholder="yourname@okaxis"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
+              autoComplete="off"
             />
             <p className="text-xs text-muted-foreground">
               Buyers enter the amount themselves in their UPI app.
