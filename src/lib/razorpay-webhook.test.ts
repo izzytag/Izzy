@@ -238,7 +238,7 @@ describe("handleRazorpayWebhook", () => {
       },
     ]);
   });
-  it("does not write when there is no period end at all and no existing row", async () => {
+  it("does not write and asks Razorpay to retry when there is no period end at all and no existing row", async () => {
     const deps = fakeDeps();
     deps.fetched.current_end = null;
     const body = chargedBody();
@@ -246,7 +246,7 @@ describe("handleRazorpayWebhook", () => {
       { rawBody: body, signature: sign(body), env: ENV },
       deps,
     );
-    expect(out).toMatchObject({ httpStatus: 200, action: "ignored" });
+    expect(out).toMatchObject({ httpStatus: 500, action: "retry" });
     expect(deps.calls.upserts).toEqual([]);
   });
   it("does not write when the fetched subscription has no Izzy user in notes", async () => {

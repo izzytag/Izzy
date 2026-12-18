@@ -69,7 +69,7 @@ export async function resolveFranchiseBrandName(
  * never appear on the public page.
  */
 export const getPublicPage = createServerFn({ method: "GET" })
-  .inputValidator((d: { username: string }) => ({ username: String(d.username).toLowerCase().slice(0, 30) }))
+  .inputValidator((d: { username: string }) => ({ username: String(d?.username ?? "").toLowerCase() }))
   .handler(async ({ data }) => {
     const sb = publicClient();
     // The full select includes the Step 02/06 columns (category,
@@ -142,24 +142,31 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // order? First outlet = free live link; later outlets stay
     // locked until that outlet is Pro (see plan-gating.ts).
     let outletIndex: number | null = null;
+    // Fail closed (backend audit 2026-12-18): if we cannot prove
+    // this page is not a locked later outlet, serve the locked
+    // page, never the menu. Brand cosmetics stay best-effort.
+    let outletLookupFailed = false;
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: outletRow } = await supabaseAdmin
+      const { data: outletRow, error: outletError } = await supabaseAdmin
         .from("franchise_outlets")
         .select("franchise_id")
         .eq("outlet_user_id", profile.id)
         .maybeSingle();
+      if (outletError && !["42P01","PGRST205"].includes(outletError.code ?? "")) outletLookupFailed = true;
       const franchiseId = (outletRow as { franchise_id?: string } | null)?.franchise_id;
       if (franchiseId) {
-        const { data: outletRows } = await supabaseAdmin
+        const { data: outletRows, error: outletRowsError } = await supabaseAdmin
           .from("franchise_outlets")
           .select("outlet_user_id, created_at")
           .eq("franchise_id", franchiseId)
           .order("created_at");
+        if (outletRowsError && !["42P01","PGRST205"].includes(outletRowsError.code ?? "")) outletLookupFailed = true;
         const idx = (outletRows ?? []).findIndex(
           (o) => (o as { outlet_user_id?: string }).outlet_user_id === profile.id,
         );
         if (idx >= 0) outletIndex = idx;
+        else outletLookupFailed = true;
         const { data: brandRow } = await supabaseAdmin
           .from("franchises")
           .select("name, owner_user_id")
@@ -206,7 +213,9 @@ export const getPublicPage = createServerFn({ method: "GET" })
         }
       }
     } catch {
-      // Brand lookup is cosmetic; the menu must still load.
+      // Brand lookup is cosmetic, but outlet gating is not:
+      // unknown outlet status must not leak a locked menu.
+      outletLookupFailed = true;
     }
     // Suspended shops (Step 06) render as unavailable: no products, no
     // WhatsApp, no tracking — just the state. Only the flag leaves the
@@ -214,12 +223,13 @@ export const getPublicPage = createServerFn({ method: "GET" })
     if (profile.suspended) {
       return { suspended: true as const, locked: false as const, username: profile.username, displayName: profile.display_name };
     }
-    const { data: isProData } = await sb.rpc("is_pro", { _uid: profile.id });
-    const isPro = !!isProData;
+    const { data: isProData, error: isProError } = await sb.rpc("is_pro", { _uid: profile.id });
+    if (isProError) outletLookupFailed = true;
+    const isPro = !isProError && !!isProData;
     // Locked outlet: registered in the database, not live until
     // this outlet's Pro subscription is active. No menu, no
     // WhatsApp, no items leave the server.
-    if (!isOutletLive(outletIndex, isPro)) {
+    if (outletLookupFailed || !isOutletLive(outletIndex, isPro)) {
       return {
         suspended: false as const,
         locked: true as const,
@@ -281,7 +291,9 @@ export const getPublicPage = createServerFn({ method: "GET" })
     // Free plan: customers see the first 5 items only; the rest
     // stay saved and hidden. Enforced here on the server, so
     // hidden items never reach the browser.
-    const gated = gatePublicItems(links ?? [], isPro);
+    // Internal dish ids never leave the server.
+    const publicLinks = (links ?? []).map(({ franchise_dish_id: _fd, ...rest }) => rest);
+    const gated = gatePublicItems(publicLinks, isPro);
     return {
       suspended: false as const,
       locked: false as const,

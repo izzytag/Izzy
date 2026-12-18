@@ -13,8 +13,9 @@ export const getVisitorCountry = createServerFn({ method: "GET" }).handler(async
     const request = getRequest();
     const headers = request?.headers;
     if (!headers) return { country: null as string | null };
-    const country = headers.get("x-vercel-ip-country") ?? headers.get("cf-ipcountry");
-    return { country: country ? country.toUpperCase() : null };
+    const raw = headers.get("x-vercel-ip-country") ?? "";
+    const country = /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : null;
+    return { country };
   } catch {
     return { country: null as string | null };
   }

@@ -57,10 +57,37 @@ function supabaseOrigin(): string | null {
   }
 }
 
+
+const AI_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+/** Only the caller's own catalogue uploads may be fetched. */
+function ownCataloguePath(parsed: URL, userId: string): boolean {
+  const prefix = `/storage/v1/object/sign/catalogue/${userId}/`;
+  return parsed.pathname.startsWith(prefix) && parsed.pathname.length > prefix.length;
+}
+
+async function readCapped(res: Response, cap: number): Promise<Buffer | null> {
+  const declared = Number(res.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > cap) return null;
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > cap) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  return total === 0 ? null : Buffer.concat(chunks);
+}
+
 async function fetchPhoto(
   url: string,
   origin: string,
   index: number,
+  userId: string,
 ): Promise<AiImageInput | null> {
   let parsed: URL;
   try {
@@ -69,24 +96,26 @@ async function fetchPhoto(
     console.error(`AI draft: photo ${index} URL did not parse`);
     return null;
   }
-  if (parsed.origin !== origin) {
-    console.error(`AI draft: photo ${index} origin ${parsed.origin} is not the Supabase origin`);
+  if (parsed.origin !== origin || !ownCataloguePath(parsed, userId)) {
+    console.error(`AI draft: photo ${index} is not the caller's own catalogue upload`);
     return null;
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PHOTO_FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, { signal: controller.signal, redirect: "error" });
     if (!res.ok) {
       console.error(`AI draft: photo ${index} fetch failed with HTTP ${res.status}`);
       return null;
     }
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length === 0 || buf.length > CATALOGUE_IMAGE_BYTES) {
-      console.error(`AI draft: photo ${index} size ${buf.length} bytes is unusable`);
+    const mimeType = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+    if (!AI_IMAGE_MIME.has(mimeType)) return null;
+    const buf = await readCapped(res, CATALOGUE_IMAGE_BYTES);
+    if (!buf) {
+      console.error(`AI draft: photo ${index} size is unusable`);
       return null;
     }
-    return { mimeType: "image/jpeg", base64: buf.toString("base64") };
+    return { mimeType, base64: buf.toString("base64") };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`AI draft: photo ${index} fetch failed: ${message}`);
@@ -113,7 +142,7 @@ export const createAiCatalogueDraft = createServerFn({ method: "POST" })
           .slice(0, 10)
       : [],
   }))
-  .handler(async ({ data }): Promise<AiCatalogueResult> => {
+  .handler(async ({ context, data }): Promise<AiCatalogueResult> => {
     const startedAt = Date.now();
     const apiKey = process.env["GEMINI_API_KEY"];
     if (!apiKey) return { ok: false, reason: "not_configured" };
@@ -128,7 +157,7 @@ export const createAiCatalogueDraft = createServerFn({ method: "POST" })
     // Fetch in parallel (order preserved) — fetching up to 20 photos
     // one-by-one added seconds before the Gemini call even started.
     const results = await Promise.all(
-      data.photoUrls.map((url, i) => fetchPhoto(url, origin, i)),
+      data.photoUrls.map((url, i) => fetchPhoto(url, origin, i, context.userId)),
     );
     const fetched: AiImageInput[] = [];
     for (const img of results) {

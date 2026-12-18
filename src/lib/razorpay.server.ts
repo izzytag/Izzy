@@ -12,6 +12,8 @@ export type RazorpaySubscription = {
   id: string;
   status: string;
   notes?: Record<string, unknown> | null;
+  plan_id?: string;
+  quantity?: number;
   /** Current billing period end, Unix seconds (webhook use only). */
   current_end?: number | null;
 };
@@ -25,6 +27,7 @@ export function verifyRazorpaySignature(args: {
 }): boolean {
   const { paymentId, subscriptionId, signature, secret } = args;
   if (!paymentId || !subscriptionId || !signature || !secret) return false;
+  if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
   const expected = createHmac("sha256", secret).update(`${paymentId}|${subscriptionId}`).digest();
   let actual: Buffer;
   try {
@@ -52,6 +55,7 @@ async function razorpayRequest<T>(
 ): Promise<T> {
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
     ...init,
+    signal: init?.signal ?? AbortSignal.timeout(10_000),
     headers: {
       Authorization: razorpayAuth(keyId, keySecret),
       "Content-Type": "application/json",
@@ -84,9 +88,9 @@ export async function createRazorpaySubscription(args: {
     body: JSON.stringify({
       plan_id: args.planId,
       total_count: 120,
-      quantity: Math.max(1, Math.floor(args.quantity ?? 1)),
+      quantity: Math.min(100, Math.max(1, Math.floor(Number.isFinite(args.quantity) ? (args.quantity as number) : 1))),
       customer_notify: 1,
-      notes: { user_id: args.userId, ...(args.notes ?? {}) },
+      notes: { ...(args.notes ?? {}), user_id: args.userId },
     }),
   });
 }

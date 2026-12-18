@@ -619,7 +619,12 @@ export const adminGrantPro = createServerFn({ method: "POST" })
     if (subIsActivePro(existing ?? null) && existing?.razorpay_subscription_id) {
       throw new Error("This business already has an active Razorpay Pro subscription — a manual grant would clash with it.");
     }
-    const periodEnd = grantPeriodEnd(data.months);
+    // Extend from the existing paid-through date, never shorten.
+    const base =
+      existing?.current_period_end && new Date(existing.current_period_end).getTime() > Date.now()
+        ? new Date(existing.current_period_end)
+        : new Date();
+    const periodEnd = grantPeriodEnd(data.months, base);
     // Same row shape the verified-payment activation writes
     // (razorpay.functions.ts): plan pro / status active / period end.
     // An existing Razorpay reference is preserved, never clobbered.
@@ -628,7 +633,9 @@ export const adminGrantPro = createServerFn({ method: "POST" })
         user_id: data.userId,
         plan: "pro",
         status: "active",
-        razorpay_subscription_id: existing?.razorpay_subscription_id ?? null,
+        // Manual grant: clear any stale Razorpay id so a dead
+        // subscription's webhook cannot cancel this grant.
+        razorpay_subscription_id: null,
         current_period_end: periodEnd,
       },
       { onConflict: "user_id" },
