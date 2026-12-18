@@ -2196,7 +2196,9 @@ export function OnboardingPage() {
                     value={national}
                     onChange={(e) => setNational(e.target.value)}
                     placeholder="98765 43210"
+                    type="tel"
                     inputMode="tel"
+                    autoComplete="tel-national"
                     className="min-h-[52px] flex-1 text-base"
                     autoFocus
                   />

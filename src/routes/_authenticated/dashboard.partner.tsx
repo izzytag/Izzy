@@ -109,6 +109,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
           <Label htmlFor="partner-whatsapp">WhatsApp number</Label>
           <Input
             id="partner-whatsapp"
+            type="tel"
             value={whatsapp}
             onChange={(e) => setWhatsapp(e.target.value)}
             inputMode="tel"
