@@ -52,6 +52,8 @@ import { Route as GuidesSellOnWhatsappRouteImport } from './routes/guides.sell-o
 import { Route as GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRouteImport } from './routes/guides.what-happens-when-customers-see-photos-in-your-menu'
 import { Route as GuidesWhyRestaurantsShouldUseAVisualMenuRouteImport } from './routes/guides.why-restaurants-should-use-a-visual-menu'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
+import { Route as MustVisitRestaurants2027IndexRouteImport } from './routes/must-visit-restaurants-2027.index'
+import { Route as MustVisitRestaurants2027CityRouteImport } from './routes/must-visit-restaurants-2027.$city'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAppearanceRouteImport } from './routes/_authenticated/dashboard.appearance'
@@ -292,6 +294,18 @@ const JoinCodeRoute = JoinCodeRouteImport.update({
   path: '/join/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MustVisitRestaurants2027IndexRoute =
+  MustVisitRestaurants2027IndexRouteImport.update({
+    id: '/must-visit-restaurants-2027/',
+    path: '/must-visit-restaurants-2027/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const MustVisitRestaurants2027CityRoute =
+  MustVisitRestaurants2027CityRouteImport.update({
+    id: '/must-visit-restaurants-2027/$city',
+    path: '/must-visit-restaurants-2027/$city',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
@@ -422,9 +436,11 @@ export interface FileRoutesByFullPath {
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   '/join/$code': typeof JoinCodeRoute
+  '/must-visit-restaurants-2027/$city': typeof MustVisitRestaurants2027CityRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
+  '/must-visit-restaurants-2027/': typeof MustVisitRestaurants2027IndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
   '/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
@@ -477,9 +493,11 @@ export interface FileRoutesByTo {
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   '/join/$code': typeof JoinCodeRoute
+  '/must-visit-restaurants-2027/$city': typeof MustVisitRestaurants2027CityRoute
   '/admin': typeof AdminIndexRoute
   '/demo': typeof DemoIndexRoute
   '/guides': typeof GuidesIndexRoute
+  '/must-visit-restaurants-2027': typeof MustVisitRestaurants2027IndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
   '/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
@@ -538,9 +556,11 @@ export interface FileRoutesById {
   '/guides/what-happens-when-customers-see-photos-in-your-menu': typeof GuidesWhatHappensWhenCustomersSeePhotosInYourMenuRoute
   '/guides/why-restaurants-should-use-a-visual-menu': typeof GuidesWhyRestaurantsShouldUseAVisualMenuRoute
   '/join/$code': typeof JoinCodeRoute
+  '/must-visit-restaurants-2027/$city': typeof MustVisitRestaurants2027CityRoute
   '/admin/': typeof AdminIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/guides/': typeof GuidesIndexRoute
+  '/must-visit-restaurants-2027/': typeof MustVisitRestaurants2027IndexRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
   '/_authenticated/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
@@ -599,9 +619,11 @@ export interface FileRouteTypes {
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
     | '/join/$code'
+    | '/must-visit-restaurants-2027/$city'
     | '/admin/'
     | '/demo/'
     | '/guides/'
+    | '/must-visit-restaurants-2027/'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
     | '/dashboard/franchise'
@@ -654,9 +676,11 @@ export interface FileRouteTypes {
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
     | '/join/$code'
+    | '/must-visit-restaurants-2027/$city'
     | '/admin'
     | '/demo'
     | '/guides'
+    | '/must-visit-restaurants-2027'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
     | '/dashboard/franchise'
@@ -714,9 +738,11 @@ export interface FileRouteTypes {
     | '/guides/what-happens-when-customers-see-photos-in-your-menu'
     | '/guides/why-restaurants-should-use-a-visual-menu'
     | '/join/$code'
+    | '/must-visit-restaurants-2027/$city'
     | '/admin/'
     | '/demo/'
     | '/guides/'
+    | '/must-visit-restaurants-2027/'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/appearance'
     | '/_authenticated/dashboard/franchise'
@@ -749,6 +775,8 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   UsernameShopRoute: typeof UsernameShopRoute
   JoinCodeRoute: typeof JoinCodeRoute
+  MustVisitRestaurants2027CityRoute: typeof MustVisitRestaurants2027CityRoute
+  MustVisitRestaurants2027IndexRoute: typeof MustVisitRestaurants2027IndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1054,6 +1082,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/must-visit-restaurants-2027/': {
+      id: '/must-visit-restaurants-2027/'
+      path: '/must-visit-restaurants-2027'
+      fullPath: '/must-visit-restaurants-2027/'
+      preLoaderRoute: typeof MustVisitRestaurants2027IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/must-visit-restaurants-2027/$city': {
+      id: '/must-visit-restaurants-2027/$city'
+      path: '/must-visit-restaurants-2027/$city'
+      fullPath: '/must-visit-restaurants-2027/$city'
+      preLoaderRoute: typeof MustVisitRestaurants2027CityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
       path: '/'
@@ -1330,6 +1372,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   UsernameShopRoute: UsernameShopRoute,
   JoinCodeRoute: JoinCodeRoute,
+  MustVisitRestaurants2027CityRoute: MustVisitRestaurants2027CityRoute,
+  MustVisitRestaurants2027IndexRoute: MustVisitRestaurants2027IndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

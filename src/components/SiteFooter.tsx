@@ -20,6 +20,7 @@ export function SiteFooter() {
             <ul className="space-y-1 text-muted-foreground">
               <li><Link to="/pricing" className="block py-2 transition-colors duration-200 hover:text-foreground">Pricing</Link></li>
               <li><Link to="/guides" className="block py-2 transition-colors duration-200 hover:text-foreground">Guides</Link></li>
+              <li><Link to="/must-visit-restaurants-2027" className="block py-2 transition-colors duration-200 hover:text-foreground">Must Visit Restaurants 2027</Link></li>
               <li><Link to="/partners" className="block py-2 transition-colors duration-200 hover:text-foreground">Become a Partner</Link></li>
               <li><Link to="/contact" className="block py-2 transition-colors duration-200 hover:text-foreground">Contact</Link></li>
               <li><Link to="/privacy" className="block py-2 transition-colors duration-200 hover:text-foreground">Privacy</Link></li>
