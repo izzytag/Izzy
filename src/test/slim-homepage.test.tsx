@@ -57,25 +57,27 @@ describe("slimmed homepage", () => {
     expect(screen.queryByText("Orders through WhatsApp")).toBeNull();
     // The merged link + QR block and the catalog block remain.
     expect(screen.getByText("One link and a QR code")).toBeInTheDocument();
-    expect(screen.getByText("A catalogue that sells for you")).toBeInTheDocument();
+    expect(screen.getByText("A menu that sells for you")).toBeInTheDocument();
   });
 
-  it("keeps the WhatsApp conversation mockup but drops the numbered steps", async () => {
+  it("drops the WhatsApp cake conversation section", async () => {
     await renderPage("/", Landing);
 
-    expect(screen.getByText("You and your customer talk directly.")).toBeInTheDocument();
-    expect(screen.queryByText("Customer discovers a product")).toBeNull();
-    expect(screen.queryByText("WhatsApp opens, message ready")).toBeNull();
-    expect(screen.queryByText("You take it from there")).toBeNull();
+    expect(screen.queryByText("You and your customer talk directly.")).toBeNull();
+    expect(screen.queryByText("Your customers are already on WhatsApp. Meet them there.")).toBeNull();
   });
 
-  it("renders the Two ways to use Izzy section with Shop and Menu Card", async () => {
+  it("is menu-first with Shop as one small secondary card", async () => {
     await renderPage("/", Landing);
 
-    expect(screen.getByText("Two ways to use Izzy")).toBeInTheDocument();
-    expect(screen.getByText("Choose the page that fits your business.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Shop" })).toBeInTheDocument();
+    expect(screen.queryByText("Two ways to use Izzy")).toBeNull();
+    expect(screen.getByText("Built for restaurants first")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Menu Card" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Also selling products?" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Shop" })).toBeNull();
+    expect(screen.getByText("See a live menu.")).toBeInTheDocument();
+    expect(screen.queryByText("Thread Studio")).toBeNull();
+    expect(screen.queryByText("Glow Lab")).toBeNull();
   });
 
   it("has no language switcher and a single footer tagline", async () => {

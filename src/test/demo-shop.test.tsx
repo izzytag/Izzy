@@ -240,9 +240,7 @@ describe("Homepage showcase demo links", () => {
   it("sends each showcase card to its own demo store", () => {
     const byName = new Map(SHOWCASE.map((s) => [s.data.display_name, s.demoPath]));
 
-    expect(byName.get("Thread Studio")).toBe("/demo/thread-studio");
-    expect(byName.get("Cake Factory")).toBe("/demo");
-    expect(byName.get("Glow Lab")).toBe("/demo/glow-lab");
+    expect(byName.size).toBe(1);
     expect(byName.get("Spice Route")).toBe("/demo/spice-route");
   });
 });
