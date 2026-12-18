@@ -290,6 +290,9 @@ function PayoutDetailsSection({
               id="payout-ifsc"
               value={ifsc}
               onChange={(e) => setIfsc(e.target.value.toUpperCase())}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
               autoComplete="off"
               placeholder="HDFC0001234"
               className="min-h-[48px]"
@@ -311,6 +314,10 @@ function PayoutDetailsSection({
               id="payout-upi"
               value={upiId}
               onChange={(e) => setUpiId(e.target.value)}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
               autoComplete="off"
               placeholder="name@okhdfcbank"
               className="min-h-[48px]"
