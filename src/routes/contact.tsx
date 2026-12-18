@@ -87,7 +87,7 @@ function ContactPage() {
           <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl border bg-card p-6 shadow-soft">
             <div className="space-y-1.5">
               <Label htmlFor="c-email">Your email</Label>
-              <Input id="c-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-11" />
+              <Input id="c-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" className="h-11" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="c-msg">Message</Label>

@@ -92,6 +92,11 @@ export function ReportShopButton({ username }: { username: string }) {
                   maxLength={120}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="email"
                   placeholder="Only if you'd like us to follow up"
                   className="min-h-[44px]"
                 />
