@@ -337,6 +337,9 @@ describe("Franchise onboarding question", () => {
     const stickyActions = screen.getByTestId("outlet-sticky-actions");
     expect(stickyActions.className).toMatch(/sticky/);
     expect(stickyActions.className).toMatch(/bottom-0/);
+    // Bottom padding clears the phone home indicator, like the
+    // cart and dashboard bottom bars.
+    expect(stickyActions.className).toContain("env(safe-area-inset-bottom)");
     expect(stickyActions.textContent).toMatch(/Create (my first|this) outlet/);
     fireEvent.click(screen.getByRole("button", { name: "Continue to the menu" }));
 

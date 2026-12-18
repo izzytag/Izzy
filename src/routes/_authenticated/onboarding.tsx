@@ -1816,7 +1816,7 @@ export function OnboardingPage() {
                     before. */}
                 <div
                   data-testid="outlet-sticky-actions"
-                  className="sticky bottom-0 -mx-6 border-t border-border bg-card px-6 py-3 sm:-mx-8 sm:px-8"
+                  className="sticky bottom-0 -mx-6 border-t border-border bg-card px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-8 sm:px-8"
                 >
                   <Button
                     type="submit"
