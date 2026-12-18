@@ -233,6 +233,10 @@ export function AppearancePage() {
                         value={hexTexts[key]}
                         onChange={(e) => typeHex(key, e.target.value)}
                         placeholder="#1E2330"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        autoComplete="off"
                         className="max-w-[160px] font-mono uppercase"
                       />
                     </div>
