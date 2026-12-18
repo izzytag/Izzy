@@ -65,15 +65,15 @@ function ContactPage() {
         </p>
         <div className="mt-6 space-y-2 rounded-3xl border bg-card p-6 shadow-soft">
           <h2 className="text-base font-bold">Reach us directly</h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
             Phone:{" "}
-            <a href="tel:+917900106473" className="font-semibold text-primary underline underline-offset-2">
+            <a href="tel:+917900106473" className="inline-flex min-h-[44px] items-center font-semibold text-primary underline underline-offset-2">
               +91 79001 06473
             </a>
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
             Email:{" "}
-            <a href="mailto:izzytag.shop@gmail.com" className="font-semibold text-primary underline underline-offset-2">
+            <a href="mailto:izzytag.shop@gmail.com" className="inline-flex min-h-[44px] items-center break-all font-semibold text-primary underline underline-offset-2">
               izzytag.shop@gmail.com
             </a>
           </p>
