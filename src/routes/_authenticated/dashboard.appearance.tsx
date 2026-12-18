@@ -311,6 +311,10 @@ export function AppearancePage() {
                 value={socials[s.key] ?? ""}
                 onChange={(e) => setSocials({ ...socials, [s.key]: e.target.value })}
                 placeholder="username or full link"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="url"
               />
             </div>
           ))}
