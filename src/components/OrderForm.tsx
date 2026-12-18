@@ -149,6 +149,8 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
           <label htmlFor="order-address" className="block text-sm font-semibold">Delivery address</label>
           <textarea
             id="order-address"
+            name="address"
+            autoComplete="street-address"
             rows={2}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
