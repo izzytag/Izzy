@@ -719,6 +719,8 @@ function BulkProductCard({
             onChange={(e) => updateGroup(group.id, { price: e.target.value })}
             placeholder="Price, e.g. ₹499"
             maxLength={30}
+            inputMode="numeric"
+            autoComplete="off"
           />
         </div>
         <div className="space-y-1.5">

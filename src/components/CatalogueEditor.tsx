@@ -241,7 +241,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
               <div key={choice} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 line-clamp-2 break-words text-sm font-semibold leading-tight">{choice}</span>
                 <Input value={prices[i] ?? ""} onChange={(e) => setPrices(options.map((_, j) => (j === i ? e.target.value : prices[j] ?? "")))}
-                  placeholder={basePrice || "₹499"} aria-label={`Price for ${choice}`} maxLength={30} className="min-h-[44px] w-32 shrink-0" />
+                  placeholder={basePrice || "₹499"} aria-label={`Price for ${choice}`} maxLength={30} inputMode="numeric" autoComplete="off" className="min-h-[44px] w-32 shrink-0" />
                 <button type="button" aria-label={`Remove ${choice}`} onClick={() => changeOptions(removeOptionChoice(options, choice))}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
                   <X className="h-4 w-4" />

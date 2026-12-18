@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/posthog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -128,7 +129,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
     if (!form.title.trim()) return void toast.error("Add a title");
     const data = buildProductData(form);
     if (link) onSaveEdit(link.id, data);
-    else onSaveNew(data);
+    else { track("add_dish", { menu: Boolean(menuMode) }); onSaveNew(data); }
     onOpenChange(false);
   }
 
@@ -162,7 +163,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="product-price">Price</Label>
-        <Input id="product-price" value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="Price, e.g. ₹499" maxLength={30} />
+        <Input id="product-price" value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="Price, e.g. ₹499" maxLength={30} inputMode="numeric" autoComplete="off" />
         {!form.price.trim() && (
           <p className="text-sm text-muted-foreground">Add a price — {menuMode ? "dishes" : "products"} without a price get fewer orders.</p>
         )}
