@@ -40,6 +40,24 @@ export const createRazorpaySubscription = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const env = razorpayEnv();
     if (!env) return { configured: false as const };
+    // Duplicate-billing guard: never create a second live
+    // subscription for an account already Pro via Razorpay.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from("subscriptions")
+      .select("plan, status, razorpay_subscription_id, current_period_end")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (existingError) throw new Error("Could not start Razorpay checkout. Please try again.");
+    if (
+      existing?.plan === "pro" &&
+      existing?.status === "active" &&
+      existing?.razorpay_subscription_id &&
+      existing?.current_period_end &&
+      new Date(existing.current_period_end).getTime() > Date.now()
+    ) {
+      throw new Error("You are already on Pro. No new subscription was created.");
+    }
     const { createRazorpaySubscription: create } = await import("./razorpay.server");
     try {
       const subscription = await create({
@@ -58,9 +76,9 @@ export const createRazorpaySubscription = createServerFn({ method: "POST" })
 export const verifyRazorpayPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { paymentId: string; subscriptionId: string; signature: string }) => ({
-    paymentId: String(d.paymentId ?? ""),
-    subscriptionId: String(d.subscriptionId ?? ""),
-    signature: String(d.signature ?? ""),
+    paymentId: String(d?.paymentId ?? "").slice(0, 64),
+    subscriptionId: String(d?.subscriptionId ?? "").slice(0, 64),
+    signature: String(d?.signature ?? "").slice(0, 128),
   }))
   .handler(async ({ context, data }) => {
     const env = razorpayEnv();
@@ -83,6 +101,13 @@ export const verifyRazorpayPayment = createServerFn({ method: "POST" })
     if (subscription.notes?.user_id !== context.userId) {
       return { ok: false as const, error: "This payment does not belong to your account." };
     }
+    if (
+      subscription.notes?.["franchise_id"] ||
+      (subscription.plan_id && subscription.plan_id !== env.planId) ||
+      (subscription.quantity !== undefined && subscription.quantity !== 1)
+    ) {
+      return { ok: false as const, error: "This payment does not belong to your account." };
+    }
     if (subscription.status !== "active" && subscription.status !== "authenticated") {
       return { ok: false as const, error: "This subscription is not active yet." };
     }
@@ -101,14 +126,38 @@ export const verifyRazorpayPayment = createServerFn({ method: "POST" })
     // only reached after auth + ownership + signature checks above.
     // SUPABASE_SERVICE_ROLE_KEY is therefore a required server env var.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    // Replay guard: period end comes from Razorpay's own
+    // current_end, and never moves backwards / re-extends for
+    // the same subscription on a replayed verification.
+    const periodEnd =
+      typeof subscription.current_end === "number" && Number.isFinite(subscription.current_end)
+        ? new Date(subscription.current_end * 1000).toISOString()
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: existingRow } = await supabaseAdmin
+      .from("subscriptions")
+      .select("razorpay_subscription_id, current_period_end, status")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (
+      existingRow?.razorpay_subscription_id === data.subscriptionId &&
+      existingRow?.current_period_end &&
+      new Date(existingRow.current_period_end).getTime() >= new Date(periodEnd).getTime()
+    ) {
+      return { ok: true as const };
+    }
+    // Never shorten a longer existing period (e.g. admin grant).
+    const finalPeriodEnd =
+      existingRow?.current_period_end &&
+      new Date(existingRow.current_period_end).getTime() > new Date(periodEnd).getTime()
+        ? existingRow.current_period_end
+        : periodEnd;
     const { error } = await supabaseAdmin.from("subscriptions").upsert(
       {
         user_id: context.userId,
         plan: "pro",
         status: "active",
         razorpay_subscription_id: data.subscriptionId,
-        current_period_end: periodEnd,
+        current_period_end: finalPeriodEnd,
       },
       { onConflict: "user_id" },
     );
@@ -145,11 +194,14 @@ export const cancelProSubscription = createServerFn({ method: "POST" })
       };
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
+    const { data: row, error: rowError } = await supabaseAdmin
       .from("subscriptions")
       .select("plan, status, razorpay_subscription_id, current_period_end")
       .eq("user_id", context.userId)
       .maybeSingle();
+    if (rowError) {
+      return { ok: false as const, configured: true as const, error: "Could not load your subscription. Please try again." };
+    }
     if (!row || row.plan !== "pro" || !row.razorpay_subscription_id) {
       return {
         ok: false as const,
@@ -180,6 +232,13 @@ export const cancelProSubscription = createServerFn({ method: "POST" })
         ok: false as const,
         configured: true as const,
         error: "This subscription does not belong to your account.",
+      };
+    }
+    if (fetched.notes?.["franchise_id"]) {
+      return {
+        ok: false as const,
+        configured: true as const,
+        error: "This is your franchise combined bill. Cancel it from the franchise billing section.",
       };
     }
     const decision = cancellationDecision(fetched.status);

@@ -76,6 +76,7 @@ export function verifyWebhookSignature(args: {
 }): boolean {
   const { rawBody, signature, secret } = args;
   if (!rawBody || !signature || !secret) return false;
+  if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
   const expected = createHmac("sha256", secret).update(rawBody).digest();
   let actual: Buffer;
   try {
@@ -117,6 +118,7 @@ export function parseWebhookPayload(
   const record = payload as Record<string, unknown>;
   const event = record["event"];
   if (typeof event !== "string" || event.length === 0) return null;
+  if (webhookActionForEvent(event) === "ignore") return { event, subscriptionId: "" };
   const entity = (record["payload"] as Record<string, unknown> | undefined)?.["subscription"] as
     Record<string, unknown> | undefined;
   const id = (entity?.["entity"] as Record<string, unknown> | undefined)?.["id"];
@@ -201,8 +203,8 @@ export async function handleRazorpayWebhook(
       periodEnd = await deps.getExistingPeriodEnd(userId);
     }
     if (!periodEnd) {
-      console.warn("[razorpay-webhook] ignored: no period end available");
-      return { httpStatus: 200, action: "ignored", reason: "no_period_end" };
+      console.warn("[razorpay-webhook] retry: no period end available");
+      return rejected(500, "no_period_end");
     }
     try {
       await deps.upsertFranchiseActive({
@@ -251,8 +253,8 @@ export async function handleRazorpayWebhook(
       periodEnd = await deps.getExistingPeriodEnd(userId);
     }
     if (!periodEnd) {
-      console.warn("[razorpay-webhook] ignored: no period end available");
-      return { httpStatus: 200, action: "ignored", reason: "no_period_end" };
+      console.warn("[razorpay-webhook] retry: no period end available");
+      return rejected(500, "no_period_end");
     }
     try {
       await deps.upsertActive({ userId, subscriptionId: parsed.subscriptionId, periodEnd });
@@ -357,22 +359,34 @@ export function realWebhookDeps(env: { keyId: string; keySecret: string }): Webh
     },
     getExistingPeriodEnd: async (userId: string) => {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data } = await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from("subscriptions")
         .select("current_period_end")
         .eq("user_id", userId)
         .maybeSingle();
+      if (error) throw new Error("Supabase period-end read failed");
       return (data?.current_period_end as string | null) ?? null;
     },
     upsertActive: async ({ userId, subscriptionId, periodEnd }) => {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: existing, error: readError } = await supabaseAdmin
+        .from("subscriptions")
+        .select("current_period_end")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (readError) throw new Error("Supabase subscription read failed");
+      const finalPeriodEnd =
+        existing?.current_period_end &&
+        new Date(existing.current_period_end).getTime() > new Date(periodEnd).getTime()
+          ? existing.current_period_end
+          : periodEnd;
       const { error } = await supabaseAdmin.from("subscriptions").upsert(
         {
           user_id: userId,
           plan: "pro",
           status: "active",
           razorpay_subscription_id: subscriptionId,
-          current_period_end: periodEnd,
+          current_period_end: finalPeriodEnd,
         },
         { onConflict: "user_id" },
       );

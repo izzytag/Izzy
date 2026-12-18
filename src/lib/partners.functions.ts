@@ -875,8 +875,10 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
       // The code stays on the row: the rejected status stops the
       // link attributing, and keeping the code means it can never
       // be reissued to a different partner.
-      const { error: updateError } = await admin.from("partners").update({ status: "rejected" }).eq("id", partner.id);
+      const { data: rejectedRows, error: updateError } = await admin
+        .from("partners").update({ status: "rejected" }).eq("id", partner.id).eq("status", "pending").select("id");
       if (updateError) throw new Error("Could not reject the application. Please try again.");
+      if (!rejectedRows?.length) throw new Error("This application was already decided.");
       await writeAudit(admin, email, { action: "partner.reject", details: { partner_id: partner.id } });
       return { ok: true, code: null };
     }
@@ -894,11 +896,13 @@ export const adminDecidePartnerApplication = createServerFn({ method: "POST" })
           approved_at: new Date().toISOString(),
         })
         .eq("id", partner.id)
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .select("id");
     let code: string | null = partner.code;
     if (code) {
-      const { error: updateError } = await approve(null);
+      const { data: approvedRows, error: updateError } = await approve(null);
       if (updateError) throw new Error("Could not approve the application. Please try again.");
+      if (!approvedRows?.length) throw new Error("This application was already decided.");
     } else {
       const res = await writeWithUniqueCode(partner.name, async (candidate) => {
         const r = await approve(candidate);
@@ -937,6 +941,12 @@ export const adminApproveReferral = createServerFn({ method: "POST" })
     if (!profile || (profile as { partner_id?: string | null }).partner_id !== data.partnerId) {
       throw new Error("This customer is not attributed to that partner.");
     }
+    const { data: partnerRow, error: partnerError } = await admin
+      .from("partners").select("status").eq("id", data.partnerId).maybeSingle();
+    if (partnerError) throw new Error("Could not load the partner. Please try again.");
+    if (!partnerRow || partnerRow.status !== "approved") {
+      throw new Error("This partner is not approved yet.");
+    }
     const { error } = await admin.from("referral_approvals").insert({
       customer_user_id: data.customerUserId,
       partner_id: data.partnerId,
@@ -946,6 +956,7 @@ export const adminApproveReferral = createServerFn({ method: "POST" })
       if (isMissingPartnerTableError(error)) throw new Error("The partner programme is not set up yet (migration 0017).");
       throw new Error("Could not approve the referral. Please try again.");
     }
+    if (error?.code === "23505") return { ok: true };
     await writeAudit(admin, email, {
       action: "partner.approve_referral",
       targetUserId: data.customerUserId,
@@ -964,7 +975,15 @@ export const adminMarkPayoutPaid = createServerFn({ method: "POST" })
     const { email, admin } = await requireAdmin(context);
     if (!data.partnerId || !data.month) throw new Error("Missing partner or month.");
     const monthDate = new Date(`${data.month}T00:00:00Z`);
-    if (Number.isNaN(monthDate.getTime()) || monthDate > new Date()) throw new Error("That month is not payable yet.");
+    const now = new Date();
+    const currentMonthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    if (Number.isNaN(monthDate.getTime()) || monthDate.getTime() >= currentMonthStart) {
+      throw new Error("That month is not closed yet — payouts are recorded after month end.");
+    }
+    const { data: partnerRow, error: partnerError } = await admin
+      .from("partners").select("status").eq("id", data.partnerId).maybeSingle();
+    if (partnerError) throw new Error("Could not load the partner. Please try again.");
+    if (!partnerRow || partnerRow.status !== "approved") throw new Error("This partner is not approved.");
 
     // Amount is computed server-side from current gate facts — the
     // client never supplies it.
@@ -978,6 +997,7 @@ export const adminMarkPayoutPaid = createServerFn({ method: "POST" })
     }
     const facts = await loadCustomerFacts(admin, (referred ?? []).map((r) => r.id));
     const amount = monthlyEarnings(facts, monthDate);
+    if (!(amount > 0)) throw new Error("No commission is due for that month — nothing was recorded.");
 
     const { error } = await admin.from("partner_payouts").insert({
       partner_id: data.partnerId,

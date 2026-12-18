@@ -85,12 +85,23 @@ type AdminClient = Awaited<ReturnType<typeof loadAdmin>>;
 async function refreshPhotoUrls(
   admin: AdminClient,
   urls: string[],
+  allowedOwnerIds: ReadonlySet<string>,
 ): Promise<string[]> {
   const cache = new Map<string, string>();
   const out: string[] = [];
   for (const url of urls) {
     const object = supabaseStorageObjectPath(url);
-    if (!object || object.bucket !== "catalogue") {
+    // Security (backend audit 2026-12-18): only re-sign photos
+    // owned by this franchise/outlet. A stored URL naming
+    // another user's object path must never mint a fresh
+    // signed URL for it. Host must be our Supabase origin too.
+    const ownerSegment = object?.path.split("/")[0] ?? "";
+    let hostOk = false;
+    try {
+      const expected = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+      hostOk = !!expected && new URL(url).origin === new URL(expected).origin;
+    } catch { hostOk = false; }
+    if (!object || object.bucket !== "catalogue" || !hostOk || !allowedOwnerIds.has(ownerSegment)) {
       out.push(url);
       continue;
     }
@@ -115,11 +126,12 @@ async function refreshPhotoUrls(
 async function refreshDishPhotos<T extends { image: string | null; imageUrls: string[] }>(
   admin: AdminClient,
   dishes: T[],
+  allowedOwnerIds: ReadonlySet<string>,
 ): Promise<T[]> {
   return Promise.all(
     dishes.map(async (dish) => {
       if (dish.imageUrls.length === 0) return dish;
-      const imageUrls = await refreshPhotoUrls(admin, dish.imageUrls);
+      const imageUrls = await refreshPhotoUrls(admin, dish.imageUrls, allowedOwnerIds);
       return { ...dish, imageUrls, image: imageUrls[0] ?? dish.image };
     }),
   );
@@ -247,6 +259,14 @@ async function selectFranchiseDishes(
   | { data: FranchiseMasterDish[]; error: null }
   | { data: null; error: { code?: string; message?: string } }
 > {
+  const { data: ownerRow } = await admin
+    .from("franchises")
+    .select("owner_user_id")
+    .eq("id", franchiseId)
+    .maybeSingle();
+  const allowedOwners = new Set<string>(
+    ownerRow?.owner_user_id ? [ownerRow.owner_user_id as string] : [],
+  );
   const full = await admin
     .from("franchise_dishes")
     .select(
@@ -265,7 +285,7 @@ async function selectFranchiseDishes(
         option_prices: (r as { option_prices?: string[] | null }).option_prices ?? null,
       }),
     }));
-    return { data: await refreshDishPhotos(admin, rows), error: null };
+    return { data: await refreshDishPhotos(admin, rows, allowedOwners), error: null };
   }
   if (!isMissingFranchiseDishColumnError(full.error)) {
     return { data: null, error: full.error };
@@ -282,7 +302,7 @@ async function selectFranchiseDishes(
       image: (r as { image?: string | null }).image ?? null,
     }),
   }));
-  return { data: await refreshDishPhotos(admin, rows), error: null };
+  return { data: await refreshDishPhotos(admin, rows, allowedOwners), error: null };
 }
 
 export type FranchiseDashboardData =
@@ -1062,12 +1082,15 @@ export const removeFranchiseOutlet = createServerFn({ method: "POST" })
     try {
       const admin = await loadAdmin();
       const franchise = await requireOwnedFranchise(admin, context.userId, data.franchiseId);
+      const outlet = await loadFranchiseOutlet(admin, franchise.id, data.outletUserId);
+      if (!outlet) return { ok: false, error: "That outlet is not part of this brand." };
       // Unlinking also removes the franchise dishes from that
       // outlet's page — the outlet keeps its own dishes.
-      const { data: dishes } = await admin
+      const { data: dishes, error: dishesError } = await admin
         .from("franchise_dishes")
         .select("id")
         .eq("franchise_id", franchise.id);
+      if (dishesError) return mutationError(dishesError);
       const dishIds = ((dishes ?? []) as { id: string }[]).map((d) => d.id);
       if (dishIds.length > 0) {
         const { error: linksError } = await admin
@@ -1077,11 +1100,12 @@ export const removeFranchiseOutlet = createServerFn({ method: "POST" })
           .in("franchise_dish_id", dishIds);
         if (linksError) return mutationError(linksError);
       }
-      await admin
+      const { error: overridesError } = await admin
         .from("franchise_price_overrides")
         .delete()
         .eq("franchise_id", franchise.id)
         .eq("outlet_user_id", data.outletUserId);
+      if (overridesError) return mutationError(overridesError);
       const { error } = await admin
         .from("franchise_outlets")
         .delete()
@@ -1408,6 +1432,17 @@ export const deleteFranchiseDish = createServerFn({ method: "POST" })
     try {
       const admin = await loadAdmin();
       const franchise = await requireOwnedFranchise(admin, context.userId, data.franchiseId);
+      // Ownership first (backend audit 2026-12-18): dish ids are
+      // visible on public menus, so never delete published rows
+      // for a dish that is not this franchise's master dish.
+      const { data: ownedDish, error: ownedError } = await admin
+        .from("franchise_dishes")
+        .select("id")
+        .eq("id", data.dishId)
+        .eq("franchise_id", franchise.id)
+        .maybeSingle();
+      if (ownedError) return mutationError(ownedError);
+      if (!ownedDish) return { ok: false, error: "That dish was not found on your menu." };
       // Remove the published rows first, then the master dish —
       // the outlet pages must not keep a dish the head office deleted.
       const { error: linksError } = await admin
@@ -1765,6 +1800,7 @@ export const franchiseOutletDetail = createServerFn({ method: "GET" })
       optionPrices: row.option_prices ?? [],
         position: row.position,
       })),
+      new Set([outlet.outlet_user_id, franchise.owner_user_id]),
     );
 
     let liveDishCount = 0;

@@ -10,7 +10,14 @@ import { handleRazorpayWebhook, realWebhookDeps } from "./razorpay-webhook.serve
 
 export async function handleRazorpayWebhookRequest(request: Request): Promise<Response> {
   try {
+    const declared = Number(request.headers.get("content-length") ?? "");
+    if (Number.isFinite(declared) && declared > 65_536) {
+      return Response.json({ ok: false, action: "rejected" }, { status: 413 });
+    }
     const rawBody = await request.text();
+    if (rawBody.length > 65_536) {
+      return Response.json({ ok: false, action: "rejected" }, { status: 413 });
+    }
     const signature = request.headers.get("x-razorpay-signature") ?? "";
     const env = {
       webhookSecret: process.env["RAZORPAY_WEBHOOK_SECRET"] ?? "",
