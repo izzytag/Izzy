@@ -305,7 +305,7 @@ function AuthPage() {
                 <div className="flex items-center justify-between">
                   <Label htmlFor="pw" className="text-base font-medium">Password</Label>
                   {mode === "signin" && (
-                    <button type="button" onClick={forgotPassword} className="text-sm font-semibold text-primary">Forgot password?</button>
+                    <button type="button" onClick={forgotPassword} className="-mr-2 flex min-h-11 items-center rounded-full px-2 text-sm font-semibold text-primary">Forgot password?</button>
                   )}
                 </div>
                 <div className="relative">
