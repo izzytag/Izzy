@@ -128,13 +128,13 @@ describe("animated homepage", () => {
     expect(container.querySelectorAll(".reveal-visible").length).toBeGreaterThan(0);
   });
 
-  it("shows the example menu as a listing card with one action", async () => {
+  it("shows the example shops as listing cards with one action each", async () => {
     await renderPage("/", Landing);
 
-    expect(screen.queryByText("Thread Studio")).toBeNull();
-    expect(screen.queryByText("Glow Lab")).toBeNull();
+    expect(screen.getByText("Thread Studio")).toBeInTheDocument();
+    expect(screen.getByText("Glow Lab")).toBeInTheDocument();
     expect(screen.getAllByText("Spice Route").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("View demo")).toHaveLength(1);
+    expect(screen.getAllByText("View demo")).toHaveLength(4);
     // The old phone-mockup grid and its separate button are gone.
     expect(screen.queryByText("Try a demo shop")).toBeNull();
   });

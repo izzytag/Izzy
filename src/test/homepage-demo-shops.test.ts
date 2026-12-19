@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SHOWCASE } from "@/routes/index";
+import { HERO_SHOP, SHOWCASE } from "@/routes/index";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -9,7 +9,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 // circle PublicProfile renders for a null avatar (no fake logos),
 // and no demo bio carries emoji.
 describe("Homepage demo shops", () => {
-  const shops = SHOWCASE.map((s) => s.data);
+  const shops = [HERO_SHOP, ...SHOWCASE.map((s) => s.data)];
 
   it("every demo shop has a logo set, or no logo at all", () => {
     for (const shop of shops) {
