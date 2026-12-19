@@ -105,7 +105,7 @@ function SettingsPage() {
           <div className="space-y-1.5">
             <Label htmlFor="settings-new-password">New password</Label>
             <div className="relative">
-              <Input id="settings-new-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={newPassword}
+              <Input id="settings-new-password" type={showPassword ? "text" : "password"} autoComplete="new-password" enterKeyHint="next" value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" className="pr-11" />
               <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -115,7 +115,7 @@ function SettingsPage() {
           <div className="space-y-1.5">
             <Label htmlFor="settings-confirm-password">Type it again</Label>
             <div className="relative">
-              <Input id="settings-confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword}
+              <Input id="settings-confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" enterKeyHint="done" value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)} className="pr-11" />
               <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
