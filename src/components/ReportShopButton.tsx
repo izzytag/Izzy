@@ -81,6 +81,7 @@ export function ReportShopButton({ username }: { username: string }) {
                   maxLength={1000}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
+                  autoCapitalize="sentences"
                   placeholder="Anything that helps us understand — a product name, what looks wrong…"
                 />
               </div>
@@ -92,6 +93,12 @@ export function ReportShopButton({ username }: { username: string }) {
                   maxLength={120}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="email"
+                  enterKeyHint="go"
                   placeholder="Only if you'd like us to follow up"
                   className="min-h-[44px]"
                 />

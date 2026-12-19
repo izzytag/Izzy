@@ -303,6 +303,7 @@ export function MenuPhotoPopup({
                       id={`menu-photo-title-${i}`}
                       value={dish.title}
                       maxLength={80}
+                      autoCapitalize="words"
                       className="min-h-[48px] text-base"
                       onChange={(e) => patch(i, { title: e.target.value })}
                     />
@@ -335,6 +336,7 @@ export function MenuPhotoPopup({
                       id={`menu-photo-category-${i}`}
                       value={dish.category}
                       maxLength={60}
+                      autoCapitalize="words"
                       className="min-h-[48px] text-base"
                       onChange={(e) => patch(i, { category: e.target.value })}
                     />

@@ -104,7 +104,7 @@ function AdminLayout() {
                 to={n.to}
                 activeOptions={{ exact: n.exact }}
                 className={cn(
-                  "flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground",
+                  "flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground",
                 )}
                 activeProps={{ className: "bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary" }}
               >
@@ -113,7 +113,7 @@ function AdminLayout() {
             ))}
           </nav>
           <span className="ml-auto hidden text-sm text-muted-foreground md:block">{gate.email}</span>
-          <Link to="/dashboard" className="text-sm font-medium text-muted-foreground underline-offset-2 hover:underline">
+          <Link to="/dashboard" className="inline-flex min-h-[44px] items-center text-sm font-medium text-muted-foreground underline-offset-2 hover:underline">
             Seller dashboard
           </Link>
         </div>

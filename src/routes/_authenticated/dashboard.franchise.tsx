@@ -161,20 +161,24 @@ function CreateFranchiseForm({
             <Label htmlFor="franchise-name">Main brand name</Label>
             <Input
               id="franchise-name"
+              enterKeyHint="next"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Sunrise Foods"
               autoComplete="off"
+              autoCapitalize="words"
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="franchise-city">City</Label>
             <Input
               id="franchise-city"
+              enterKeyHint="done"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Mumbai"
               autoComplete="off"
+              autoCapitalize="words"
             />
           </div>
           <Button
@@ -613,11 +617,13 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-name">Outlet name</Label>
                   <Input
                     id="outlet-name"
+                    enterKeyHint="next"
                     ref={nameInputRef}
                     value={name}
                     onChange={(e) => onNameChange(e.target.value)}
                     placeholder="Shivaji Nagar"
                     autoComplete="off"
+                    autoCapitalize="words"
                     autoFocus
                   />
                 </div>
@@ -625,6 +631,7 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-username">Page name</Label>
                   <Input
                     id="outlet-username"
+                    enterKeyHint="next"
                     data-testid="outlet-username"
                     value={username}
                     onChange={(e) => {
@@ -651,6 +658,7 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-username">Outlet username</Label>
                   <Input
                     id="outlet-username"
+                    enterKeyHint="next"
                     data-testid="outlet-username"
                     value={username}
                     onChange={(e) => {
@@ -674,11 +682,13 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-name">Outlet name</Label>
                   <Input
                     id="outlet-name"
+                    enterKeyHint="next"
                     ref={nameInputRef}
                     value={name}
                     onChange={(e) => onNameChange(e.target.value)}
                     placeholder="Sunrise Foods — Shivaji Nagar"
                     autoComplete="off"
+                    autoCapitalize="words"
                   />
                 </div>
               </>
@@ -687,6 +697,7 @@ function AddOutletPopup({
               <Label htmlFor="outlet-area">Area</Label>
               <Input
                 id="outlet-area"
+                enterKeyHint="next"
                 value={area}
                 onChange={(e) => {
                   setArea(e.target.value);
@@ -694,12 +705,14 @@ function AddOutletPopup({
                 }}
                 placeholder="Shivaji Nagar"
                 autoComplete="off"
+                autoCapitalize="words"
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="outlet-landmark">Landmark</Label>
               <Input
                 id="outlet-landmark"
+                enterKeyHint="done"
                 value={landmark}
                 onChange={(e) => {
                   setLandmark(e.target.value);
@@ -707,6 +720,7 @@ function AddOutletPopup({
                 }}
                 placeholder="Near the main market"
                 autoComplete="off"
+                autoCapitalize="words"
               />
             </div>
             {city ? (

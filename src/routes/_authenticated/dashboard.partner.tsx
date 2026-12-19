@@ -90,6 +90,8 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="next"
             className="min-h-[48px]"
             required
           />
@@ -101,6 +103,8 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             value={city}
             onChange={(e) => setCity(e.target.value)}
             autoComplete="address-level2"
+            autoCapitalize="words"
+            enterKeyHint="next"
             className="min-h-[48px]"
             required
           />
@@ -109,10 +113,12 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
           <Label htmlFor="partner-whatsapp">WhatsApp number</Label>
           <Input
             id="partner-whatsapp"
+            type="tel"
             value={whatsapp}
             onChange={(e) => setWhatsapp(e.target.value)}
             inputMode="tel"
             autoComplete="tel"
+            enterKeyHint="next"
             placeholder="98765 43210"
             className="min-h-[48px]"
             required
@@ -125,6 +131,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             value={reach}
             onChange={(e) => setReach(e.target.value)}
             rows={3}
+            autoCapitalize="sentences"
             placeholder="For example: 40 restaurants in my area"
           />
         </div>
@@ -264,9 +271,11 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-account-name">Account holder name</Label>
             <Input
               id="payout-account-name"
+              enterKeyHint="next"
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
               autoComplete="name"
+              autoCapitalize="words"
               className="min-h-[48px]"
               required
             />
@@ -275,6 +284,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-account-number">Account number</Label>
             <Input
               id="payout-account-number"
+              enterKeyHint="next"
               value={accountNumber}
               onChange={(e) => setAccountNumber(e.target.value)}
               inputMode="numeric"
@@ -288,6 +298,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-ifsc">IFSC code</Label>
             <Input
               id="payout-ifsc"
+              enterKeyHint="next"
               value={ifsc}
               onChange={(e) => setIfsc(e.target.value.toUpperCase())}
               autoCapitalize="characters"
@@ -303,8 +314,10 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-bank-name">Bank name (optional)</Label>
             <Input
               id="payout-bank-name"
+              enterKeyHint="next"
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
+              autoCapitalize="words"
               className="min-h-[48px]"
             />
           </div>
@@ -312,6 +325,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-upi">UPI id (optional)</Label>
             <Input
               id="payout-upi"
+              enterKeyHint="done"
               value={upiId}
               onChange={(e) => setUpiId(e.target.value)}
               autoCapitalize="none"

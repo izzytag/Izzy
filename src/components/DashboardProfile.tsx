@@ -284,6 +284,7 @@ export function DashboardProfile({
                 maxLength={60}
                 onChange={(e) => { setBizName(e.target.value); setIdentityError(null); }}
                 placeholder="Business name"
+                autoCapitalize="words"
                 className="min-h-[48px] text-base"
               />
             </div>

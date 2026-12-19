@@ -1502,6 +1502,8 @@ export function OnboardingPage() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder={isMenuFlow ? "e.g. Spice Route" : "e.g. Priya's Kitchen"}
                     maxLength={60}
+                    autoCapitalize="words"
+                    enterKeyHint="next"
                     className="min-h-[52px] text-base"
                     autoFocus
                   />
@@ -1547,6 +1549,7 @@ export function OnboardingPage() {
                     }
                     maxLength={160}
                     rows={3}
+                    autoCapitalize="sentences"
                     className="text-base"
                   />
                   <p className="text-sm text-muted-foreground">
@@ -1601,6 +1604,7 @@ export function OnboardingPage() {
                     maxLength={80}
                     className="min-h-[52px] text-base"
                     autoComplete="off"
+                    autoCapitalize="words"
                   />
                 </div>
                 {frError && <p className="text-sm font-medium text-destructive">{frError}</p>}
@@ -1787,6 +1791,7 @@ export function OnboardingPage() {
                     maxLength={80}
                     className="min-h-[52px] text-base"
                     autoComplete="off"
+                    autoCapitalize="words"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -1815,7 +1820,7 @@ export function OnboardingPage() {
                     before. */}
                 <div
                   data-testid="outlet-sticky-actions"
-                  className="sticky bottom-0 -mx-6 border-t border-border bg-card px-6 py-3 sm:-mx-8 sm:px-8"
+                  className="sticky bottom-0 -mx-6 border-t border-border bg-card px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-8 sm:px-8"
                 >
                   <Button
                     type="submit"
@@ -2192,7 +2197,10 @@ export function OnboardingPage() {
                     value={national}
                     onChange={(e) => setNational(e.target.value)}
                     placeholder="98765 43210"
+                    type="tel"
                     inputMode="tel"
+                    autoComplete="tel-national"
+                    enterKeyHint="go"
                     className="min-h-[52px] flex-1 text-base"
                     autoFocus
                   />

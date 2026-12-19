@@ -125,11 +125,11 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
       <div className="mt-5 space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="shop-bio">Short description</Label>
-          <Textarea id="shop-bio" value={bio} onChange={(e) => editField(setBio)(e.target.value)} placeholder="Short business description (160 characters)" maxLength={160} rows={2} />
+          <Textarea id="shop-bio" value={bio} onChange={(e) => editField(setBio)(e.target.value)} placeholder="Short business description (160 characters)" maxLength={160} rows={2} autoCapitalize="sentences" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="shop-wa">WhatsApp number for orders</Label>
-          <Input id="shop-wa" value={whatsapp} onChange={(e) => editField(setWhatsapp)(e.target.value)} placeholder="98765 43210" inputMode="tel" />
+          <Input id="shop-wa" type="tel" value={whatsapp} onChange={(e) => editField(setWhatsapp)(e.target.value)} placeholder="98765 43210" inputMode="tel" autoComplete="tel" />
           <p className="text-sm text-muted-foreground">Visitors use this number to order on WhatsApp. Include the country code — for India, start with 91.</p>
           {whatsappError && <p className="text-sm font-medium text-destructive">{whatsappError}</p>}
         </div>

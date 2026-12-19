@@ -53,7 +53,7 @@ function AdminOverviewPage() {
                 {p.username && <span className="text-sm text-muted-foreground">izzytag.shop/{p.username}</span>}
                 {p.suspended && <Badge variant="destructive">Suspended</Badge>}
                 <span className="ml-auto text-sm text-muted-foreground">{fmtDate(p.created_at)}</span>
-                <Link to="/admin/business/$userId" params={{ userId: p.id }} className="text-sm font-semibold text-primary underline-offset-2 hover:underline">
+                <Link to="/admin/business/$userId" params={{ userId: p.id }} className="inline-flex min-h-[44px] items-center px-1 text-sm font-semibold text-primary underline-offset-2 hover:underline">
                   View
                 </Link>
               </li>

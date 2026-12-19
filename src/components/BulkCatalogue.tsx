@@ -708,6 +708,7 @@ function BulkProductCard({
               : "Product name, e.g. Chocolate Truffle Cake 500g"
           }
           maxLength={80}
+          autoCapitalize="words"
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -751,6 +752,7 @@ function BulkProductCard({
                 : "Or type your own, e.g. Jeans"
             }
             maxLength={60}
+            autoCapitalize="words"
             className="min-h-[44px]"
           />
         </div>
@@ -764,6 +766,7 @@ function BulkProductCard({
           placeholder="Full details: sizes, materials, delivery, or what this includes"
           maxLength={4000}
           rows={3}
+          autoCapitalize="sentences"
         />
       </div>
       {error && <p className="text-sm text-muted-foreground">{error}</p>}

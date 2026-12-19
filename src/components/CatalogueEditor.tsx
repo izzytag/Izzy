@@ -217,7 +217,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
       <div className="flex gap-2">
         <Input value={customCategory} onChange={(e) => setCustomCategory(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCustomCategory(); } }}
-          placeholder="Add your own category, e.g. Jeans" aria-label="Add your own category" maxLength={60} className="min-h-[44px]" />
+          placeholder="Add your own category, e.g. Jeans" aria-label="Add your own category" maxLength={60} autoCapitalize="words" className="min-h-[44px]" />
         <Button type="button" variant="outline" className="min-h-[44px] shrink-0" onClick={applyCustomCategory}>
           + Add
         </Button>
@@ -231,7 +231,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
         <div className="space-y-1.5">
           <Label htmlFor={`${uid}-option-label`}>Option name</Label>
           <Input id={`${uid}-option-label`} value={optionLabel} onChange={(e) => onOptionLabel(e.target.value)}
-            placeholder={category === "Other" ? "e.g. Colour, Phone model" : "e.g. Size, Volume, Weight"} maxLength={30} />
+            placeholder={category === "Other" ? "e.g. Colour, Phone model" : "e.g. Size, Volume, Weight"} maxLength={30} autoCapitalize="words" />
           <p className="text-sm text-muted-foreground">Buyers pick one choice on your shop page. Leave the name empty for no option.</p>
         </div>
         {options.length > 0 && (
@@ -252,7 +252,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
         )}
         <div className="flex gap-2">
           <Input value={customChoice} onChange={(e) => setCustomChoice(e.target.value)} placeholder="Add your own choice"
-            aria-label="Add your own choice" maxLength={30} className="min-h-[44px]" />
+            aria-label="Add your own choice" maxLength={30} autoCapitalize="words" className="min-h-[44px]" />
           <Button type="button" variant="outline" className="min-h-[44px] shrink-0"
             onClick={() => { const next = addOptionChoice(options, customChoice); changeOptions(next); if (next.length !== sanitizeOptions(options).length || next.includes(customChoice.trim())) setCustomChoice(""); }}>
             + Add your own
@@ -262,7 +262,7 @@ export function CatalogueDetails({ category, onCategory, optionLabel, onOptionLa
     )}
     <div className="space-y-1.5">
       <Label htmlFor={`${uid}-description`}>Description</Label>
-      <Textarea id={`${uid}-description`} value={description} onChange={(e) => onDescription(e.target.value)} placeholder="Full details: sizes, materials, specifications, or delivery" maxLength={4000} rows={5} />
+      <Textarea id={`${uid}-description`} value={description} onChange={(e) => onDescription(e.target.value)} placeholder="Full details: sizes, materials, specifications, or delivery" maxLength={4000} rows={5} autoCapitalize="sentences" />
     </div>
   </div>;
 }

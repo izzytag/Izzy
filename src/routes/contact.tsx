@@ -65,15 +65,15 @@ function ContactPage() {
         </p>
         <div className="mt-6 space-y-2 rounded-3xl border bg-card p-6 shadow-soft">
           <h2 className="text-base font-bold">Reach us directly</h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
             Phone:{" "}
-            <a href="tel:+917900106473" className="font-semibold text-primary underline underline-offset-2">
+            <a href="tel:+917900106473" className="inline-flex min-h-[44px] items-center font-semibold text-primary underline underline-offset-2">
               +91 79001 06473
             </a>
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="flex min-h-[44px] flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
             Email:{" "}
-            <a href="mailto:izzytag.shop@gmail.com" className="font-semibold text-primary underline underline-offset-2">
+            <a href="mailto:izzytag.shop@gmail.com" className="inline-flex min-h-[44px] items-center break-all font-semibold text-primary underline underline-offset-2">
               izzytag.shop@gmail.com
             </a>
           </p>
@@ -87,11 +87,11 @@ function ContactPage() {
           <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl border bg-card p-6 shadow-soft">
             <div className="space-y-1.5">
               <Label htmlFor="c-email">Your email</Label>
-              <Input id="c-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-11" />
+              <Input id="c-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" enterKeyHint="next" className="h-11" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="c-msg">Message</Label>
-              <Textarea id="c-msg" required minLength={10} maxLength={2000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" />
+              <Textarea id="c-msg" required minLength={10} maxLength={2000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} autoCapitalize="sentences" placeholder="How can we help?" />
             </div>
             <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl text-base">Send message</Button>
           </form>
