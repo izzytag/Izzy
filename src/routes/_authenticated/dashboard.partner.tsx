@@ -90,6 +90,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
+            autoCapitalize="words"
             className="min-h-[48px]"
             required
           />
@@ -101,6 +102,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             value={city}
             onChange={(e) => setCity(e.target.value)}
             autoComplete="address-level2"
+            autoCapitalize="words"
             className="min-h-[48px]"
             required
           />
@@ -268,6 +270,7 @@ function PayoutDetailsSection({
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
               autoComplete="name"
+              autoCapitalize="words"
               className="min-h-[48px]"
               required
             />
@@ -306,6 +309,7 @@ function PayoutDetailsSection({
               id="payout-bank-name"
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
+              autoCapitalize="words"
               className="min-h-[48px]"
             />
           </div>

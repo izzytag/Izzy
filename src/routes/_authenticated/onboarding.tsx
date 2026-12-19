@@ -1606,6 +1606,7 @@ export function OnboardingPage() {
                     maxLength={80}
                     className="min-h-[52px] text-base"
                     autoComplete="off"
+                    autoCapitalize="words"
                   />
                 </div>
                 {frError && <p className="text-sm font-medium text-destructive">{frError}</p>}
@@ -1792,6 +1793,7 @@ export function OnboardingPage() {
                     maxLength={80}
                     className="min-h-[52px] text-base"
                     autoComplete="off"
+                    autoCapitalize="words"
                   />
                 </div>
                 <div className="space-y-1.5">

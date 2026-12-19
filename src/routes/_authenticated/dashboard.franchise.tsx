@@ -176,6 +176,7 @@ function CreateFranchiseForm({
               onChange={(e) => setCity(e.target.value)}
               placeholder="Mumbai"
               autoComplete="off"
+              autoCapitalize="words"
             />
           </div>
           <Button
@@ -697,6 +698,7 @@ function AddOutletPopup({
                 }}
                 placeholder="Shivaji Nagar"
                 autoComplete="off"
+                autoCapitalize="words"
               />
             </div>
             <div className="space-y-1.5">
@@ -710,6 +712,7 @@ function AddOutletPopup({
                 }}
                 placeholder="Near the main market"
                 autoComplete="off"
+                autoCapitalize="words"
               />
             </div>
             {city ? (
