@@ -159,7 +159,7 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="product-name">{menuMode ? "Dish name" : "Product name"}</Label>
-        <Input id="product-name" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={menuMode ? "Dish name" : "Product name"} maxLength={80} />
+        <Input id="product-name" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={menuMode ? "Dish name" : "Product name"} maxLength={80} autoCapitalize="words" />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="product-price">Price</Label>

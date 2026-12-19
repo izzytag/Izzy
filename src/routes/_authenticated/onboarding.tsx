@@ -1506,6 +1506,7 @@ export function OnboardingPage() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder={isMenuFlow ? "e.g. Spice Route" : "e.g. Priya's Kitchen"}
                     maxLength={60}
+                    autoCapitalize="words"
                     className="min-h-[52px] text-base"
                     autoFocus
                   />

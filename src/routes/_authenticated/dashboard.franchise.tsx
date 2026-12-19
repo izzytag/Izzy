@@ -165,6 +165,7 @@ function CreateFranchiseForm({
               onChange={(e) => setName(e.target.value)}
               placeholder="Sunrise Foods"
               autoComplete="off"
+              autoCapitalize="words"
             />
           </div>
           <div className="space-y-1.5">
@@ -618,6 +619,7 @@ function AddOutletPopup({
                     onChange={(e) => onNameChange(e.target.value)}
                     placeholder="Shivaji Nagar"
                     autoComplete="off"
+                    autoCapitalize="words"
                     autoFocus
                   />
                 </div>
@@ -679,6 +681,7 @@ function AddOutletPopup({
                     onChange={(e) => onNameChange(e.target.value)}
                     placeholder="Sunrise Foods — Shivaji Nagar"
                     autoComplete="off"
+                    autoCapitalize="words"
                   />
                 </div>
               </>
