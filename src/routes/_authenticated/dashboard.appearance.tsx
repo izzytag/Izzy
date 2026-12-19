@@ -237,6 +237,7 @@ export function AppearancePage() {
                         autoCorrect="off"
                         spellCheck={false}
                         autoComplete="off"
+                        enterKeyHint="next"
                         className="max-w-[160px] font-mono uppercase"
                       />
                     </div>
@@ -299,6 +300,7 @@ export function AppearancePage() {
               spellCheck={false}
               inputMode="email"
               autoComplete="off"
+              enterKeyHint="next"
             />
             <p className="text-xs text-muted-foreground">
               Buyers enter the amount themselves in their UPI app.
@@ -308,7 +310,7 @@ export function AppearancePage() {
 
         <section className="space-y-4 rounded-3xl border bg-card p-5 sm:p-6">
           <h2 className="text-xl font-bold">Social links</h2>
-          {SOCIALS.filter((s) => s.key !== "whatsapp").map((s) => (
+          {SOCIALS.filter((s) => s.key !== "whatsapp").map((s, i, arr) => (
             <div key={s.key} className="space-y-1.5">
               <Label>{s.label}</Label>
               <Input
@@ -319,6 +321,7 @@ export function AppearancePage() {
                 autoCorrect="off"
                 spellCheck={false}
                 inputMode="url"
+                enterKeyHint={i === arr.length - 1 ? "done" : "next"}
               />
             </div>
           ))}
