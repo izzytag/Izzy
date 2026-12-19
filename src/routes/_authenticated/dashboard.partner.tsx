@@ -271,6 +271,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-account-name">Account holder name</Label>
             <Input
               id="payout-account-name"
+              enterKeyHint="next"
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
               autoComplete="name"
@@ -283,6 +284,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-account-number">Account number</Label>
             <Input
               id="payout-account-number"
+              enterKeyHint="next"
               value={accountNumber}
               onChange={(e) => setAccountNumber(e.target.value)}
               inputMode="numeric"
@@ -296,6 +298,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-ifsc">IFSC code</Label>
             <Input
               id="payout-ifsc"
+              enterKeyHint="next"
               value={ifsc}
               onChange={(e) => setIfsc(e.target.value.toUpperCase())}
               autoCapitalize="characters"
@@ -311,6 +314,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-bank-name">Bank name (optional)</Label>
             <Input
               id="payout-bank-name"
+              enterKeyHint="next"
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
               autoCapitalize="words"
@@ -321,6 +325,7 @@ function PayoutDetailsSection({
             <Label htmlFor="payout-upi">UPI id (optional)</Label>
             <Input
               id="payout-upi"
+              enterKeyHint="done"
               value={upiId}
               onChange={(e) => setUpiId(e.target.value)}
               autoCapitalize="none"
