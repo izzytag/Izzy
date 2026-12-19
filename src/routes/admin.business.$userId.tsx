@@ -99,7 +99,7 @@ function AdminBusinessDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/admin/businesses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-2 hover:underline">
+      <Link to="/admin/businesses" className="inline-flex min-h-[44px] items-center gap-1.5 pr-2 text-sm font-semibold text-primary underline-offset-2 hover:underline">
         <ArrowLeft className="h-4 w-4" /> All businesses
       </Link>
 
