@@ -159,11 +159,11 @@ export function ProductFormPopup({ open, onOpenChange, userId, link, onSaveNew, 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="product-name">{menuMode ? "Dish name" : "Product name"}</Label>
-        <Input id="product-name" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={menuMode ? "Dish name" : "Product name"} maxLength={80} autoCapitalize="words" />
+        <Input id="product-name" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={menuMode ? "Dish name" : "Product name"} maxLength={80} autoCapitalize="words" enterKeyHint="next" />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="product-price">Price</Label>
-        <Input id="product-price" value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="Price, e.g. ₹499" maxLength={30} inputMode="numeric" autoComplete="off" />
+        <Input id="product-price" value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="Price, e.g. ₹499" maxLength={30} inputMode="numeric" autoComplete="off" enterKeyHint="next" />
         {!form.price.trim() && (
           <p className="text-sm text-muted-foreground">Add a price — {menuMode ? "dishes" : "products"} without a price get fewer orders.</p>
         )}
