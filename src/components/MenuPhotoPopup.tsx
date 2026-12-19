@@ -305,6 +305,7 @@ export function MenuPhotoPopup({
                     <Label htmlFor={`menu-photo-title-${i}`}>Dish name</Label>
                     <Input
                       id={`menu-photo-title-${i}`}
+                      enterKeyHint="next"
                       value={dish.title}
                       maxLength={80}
                       autoCapitalize="words"
@@ -327,6 +328,7 @@ export function MenuPhotoPopup({
                     <Label htmlFor={`menu-photo-price-${i}`}>Price</Label>
                     <Input
                       id={`menu-photo-price-${i}`}
+                      enterKeyHint="next"
                       value={dish.price ?? ""}
                       placeholder="₹249"
                       inputMode="numeric"
@@ -338,6 +340,7 @@ export function MenuPhotoPopup({
                     <Label htmlFor={`menu-photo-category-${i}`}>Category</Label>
                     <Input
                       id={`menu-photo-category-${i}`}
+                      enterKeyHint="next"
                       value={dish.category}
                       maxLength={60}
                       autoCapitalize="words"
