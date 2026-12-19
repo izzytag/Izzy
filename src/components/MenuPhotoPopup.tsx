@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, ImagePlus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Camera, CheckCircle2, ImagePlus, Plus, QrCode, Sparkles, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { photoUploadMeta, processCataloguePhoto } from "@/lib/catalogue";
 import { createMenuFromPhoto } from "@/lib/menu-photo.functions";
@@ -53,6 +53,10 @@ export function MenuPhotoPopup({
   const [note, setNote] = useState<string | null>(null);
   const [dishes, setDishes] = useState<MenuPhotoDish[]>([]);
   const [dishUploading, setDishUploading] = useState<number | null>(null);
+  // After Publish the owner needs one obvious next step (share the
+  // QR code), not just a toast that disappears — success state
+  // stays until they tap through or Done.
+  const [publishedCount, setPublishedCount] = useState<number | null>(null);
 
   async function uploadFiles(files: FileList) {
     const picked = Array.from(files).slice(0, MENU_PHOTO_MAX - photoUrls.length);
@@ -161,38 +165,89 @@ export function MenuPhotoPopup({
   }
 
   async function publish() {
-    const ready = dishes.filter((d) => d.title.trim() && d.price?.trim());
+    // A Half/Full dish may have no single base price — its size
+    // prices are the prices. It must still publish (base price
+    // stays empty, like the manual dish form allows); filtering
+    // on base price alone silently dropped such dishes while the
+    // success screen implied the whole draft went live.
+    const hasPrice = (d: MenuPhotoDish) =>
+      Boolean(d.price?.trim()) || d.optionPrices.some((p) => p.trim());
+    const titled = dishes.filter((d) => d.title.trim());
+    const ready = titled.filter(hasPrice);
+    const priceless = titled.filter((d) => !hasPrice(d));
     if (!ready.length) {
       toast.error("Add a name and price for at least one dish first.");
+      return;
+    }
+    if (priceless.length) {
+      // Never silently drop a draft dish: keep the whole draft
+      // until the owner prices or deletes the unclear dishes.
+      toast.error(
+        `${priceless.length} ${priceless.length === 1 ? "dish has" : "dishes have"} no price yet (${priceless
+          .map((d) => d.title.trim())
+          .join(", ")}). Add the price or delete ${priceless.length === 1 ? "it" : "them"}, then publish.`,
+      );
       return;
     }
     setPublishing(true);
     try {
       const result = await onPublish(
-        ready.map((d) => ({ ...d, title: d.title.trim(), price: d.price!.trim() })),
+        ready.map((d) => ({ ...d, title: d.title.trim(), price: d.price?.trim() ?? "" })),
       );
       if (result.error) toast.error(result.error);
       if (result.published > 0) {
         track("menu_photo_publish", { dishes: result.published });
-        toast.success(
-          `${result.published} ${result.published === 1 ? "dish is" : "dishes are"} now on your menu. Add dish photos any time — until then they show in list format.`,
-        );
         setDishes([]);
         setPhotoUrls([]);
         setNote(null);
-        onOpenChange(false);
+        setPublishedCount(result.published);
       }
     } finally {
       setPublishing(false);
     }
   }
 
+  function handleOpenChange(next: boolean) {
+    if (!next) setPublishedCount(null);
+    onOpenChange(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-24px)] max-w-[calc(100vw-24px)] overflow-y-auto rounded-[24px] p-5 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create menu from photo</DialogTitle>
+          <DialogTitle>{publishedCount ? "Your menu is live" : "Create menu from photo"}</DialogTitle>
         </DialogHeader>
+        {publishedCount ? (
+          <div className="space-y-4 text-center">
+            <CheckCircle2 className="mx-auto h-14 w-14 text-green-600" aria-hidden />
+            <p className="text-base leading-relaxed">
+              {publishedCount} {publishedCount === 1 ? "dish is" : "dishes are"} now on your
+              menu. Add dish photos any time — until then they show in clean list format.
+            </p>
+            <p className="text-base font-semibold leading-relaxed">
+              Next: put your QR code where customers can scan it — on tables, at the counter,
+              or on WhatsApp.
+            </p>
+            <Button
+              asChild
+              className="min-h-[52px] w-full bg-[#1E2330] text-base font-bold text-[#D2E823] hover:bg-[#1E2330]/90"
+            >
+              <a href="/dashboard/qr">
+                <QrCode className="h-5 w-5" /> Get my QR code
+              </a>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[48px] w-full text-base font-semibold"
+              onClick={() => handleOpenChange(false)}
+            >
+              Done
+            </Button>
+          </div>
+        ) : (
+          <>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Click photos of your printed menu card (up to {MENU_PHOTO_MAX}). AI reads the
           dishes and prices into a draft. You check, edit, then publish. No dish photos
@@ -461,6 +516,8 @@ export function MenuPhotoPopup({
         <p className="text-sm text-muted-foreground">
           Nothing is saved until you tap Publish menu. Dishes without a price stay in the draft.
         </p>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
