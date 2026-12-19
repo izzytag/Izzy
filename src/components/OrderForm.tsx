@@ -151,6 +151,8 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
             id="order-address"
             name="address"
             autoComplete="street-address"
+            autoCapitalize="words"
+            enterKeyHint="next"
             rows={2}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
@@ -165,6 +167,8 @@ export function OrderForm({ item, whatsapp, shopName, pageUrl, onLinkClick, onBa
         <input
           id="order-note"
           type="text"
+          autoCapitalize="sentences"
+          enterKeyHint="done"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Anything the seller should know"
