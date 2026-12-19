@@ -230,7 +230,7 @@ function AuthPage() {
                   <div className="space-y-1.5">
                     <Label htmlFor="recovery-new-password" className="text-base font-medium">New password</Label>
                     <div className="relative">
-                      <Input id="recovery-new-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" value={newPassword}
+                      <Input id="recovery-new-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" enterKeyHint="next" value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" className="pr-11" />
                       <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                         {showRecoveryPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -240,7 +240,7 @@ function AuthPage() {
                   <div className="space-y-1.5">
                     <Label htmlFor="recovery-confirm-password" className="text-base font-medium">Type it again</Label>
                     <div className="relative">
-                      <Input id="recovery-confirm-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword}
+                      <Input id="recovery-confirm-password" type={showRecoveryPassword ? "text" : "password"} autoComplete="new-password" enterKeyHint="done" value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)} className="pr-11" />
                       <button type="button" onClick={() => setShowRecoveryPassword((v) => !v)} aria-label={showRecoveryPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                         {showRecoveryPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -300,7 +300,7 @@ function AuthPage() {
               <span className="h-px flex-1 bg-border" />
             </div>
             <form onSubmit={submit} className="mt-4 space-y-4">
-              <div className="space-y-2"><Label htmlFor="email" className="text-base font-medium">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" /></div>
+              <div className="space-y-2"><Label htmlFor="email" className="text-base font-medium">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" enterKeyHint="next" /></div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="pw" className="text-base font-medium">Password</Label>
@@ -309,7 +309,7 @@ function AuthPage() {
                   )}
                 </div>
                 <div className="relative">
-                  <Input id="pw" type={showPassword ? "text" : "password"} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="pr-11" />
+                  <Input id="pw" type={showPassword ? "text" : "password"} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} enterKeyHint="go" className="pr-11" />
                   <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
