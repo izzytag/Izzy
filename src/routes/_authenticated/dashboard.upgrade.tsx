@@ -157,7 +157,7 @@ function UpgradePage() {
 
         {state.kind === "free" && (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            {`You're on the Free plan — up to 5 products, the Light and Dark themes, and 7-day analytics. Pro gives you unlimited products, all 8 themes, no izzy branding and 30-day analytics.`}
+            {`You're on the Free plan — upload unlimited items, customers see the first 5, with the Light and Dark themes and 7-day analytics. Pro shows every item to customers, all 8 themes, no izzy branding and 30-day analytics.`}
           </p>
         )}
 
@@ -192,9 +192,7 @@ function UpgradePage() {
                         Your Pro stays active until{" "}
                         {state.periodEnd ? fmtDate(state.periodEnd) : "the end of your current paid period"} —
                         Razorpay won&apos;t charge you again after that. When it ends, your shop moves to Free:
-                        everything stays and nothing is deleted, but if you have more than 5 products you won&apos;t be able to
-                        add new ones until you&apos;re under the Free limit
-                        or back on Pro. There&apos;s no refund for the current period.
+                        everything stays and nothing is deleted. You can keep uploading items, but customers will see the first 5 until you are back on Pro. There&apos;s no refund for the current period.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -296,7 +294,7 @@ function UpgradePage() {
           <h2 className="text-xl font-bold">What happens when Pro ends</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-muted-foreground">
             <li>{`Your products and shop stay exactly as they are — nothing is ever deleted.`}</li>
-            <li>If you have more than 5 products, they all stay live — you just can&apos;t add new ones until you&apos;re under the Free limit or back on Pro.</li>
+            <li>Nothing is deleted. You can keep uploading items, but customers see the first 5 until you are back on Pro.</li>
             <li>Pro themes stop applying and your shop falls back to the Light theme (Light and Dark are free), and the &quot;Made with Izzy&quot; footer returns.</li>
             <li>Analytics goes back to the last 7 days.</li>
           </ul>

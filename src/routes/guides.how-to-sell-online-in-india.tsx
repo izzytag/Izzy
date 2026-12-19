@@ -107,7 +107,7 @@ function HowToSellOnlineInIndia() {
         <Link to="/" className="font-semibold text-primary underline underline-offset-2">
           izzy
         </Link>{" "}
-        gives you a shop page at izzytag.shop/yourname. The free plan covers up to 5 products. You
+        gives you a shop page at izzytag.shop/yourname. On the Free plan you upload unlimited products and customers see the first 5. You
         can also read the full guide on a{" "}
         <Link
           to="/guides/free-online-catalogue-india"
@@ -198,9 +198,8 @@ function HowToSellOnlineInIndia() {
 
       <GuideH2>What does it cost to start selling online in India?</GuideH2>
       <GuideP>
-        Less than most people expect. A shop link on izzy is free to start — no card needed — with
-        up to 5 products on the free plan. When your shop grows, Pro is ₹99 a month in India ($1 a
-        month elsewhere) for unlimited products. There is no website to build, no hosting to pay
+        Less than most people expect. A shop link on izzy is free to start — no card needed — upload unlimited products, customers see the first 5. When your shop grows, Pro is ₹99 a month in India ($1 a
+        month elsewhere) to show every product. There is no website to build, no hosting to pay
         for, and no commission on your orders: customers pay you directly.
       </GuideP>
       <GuideP>

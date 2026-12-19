@@ -196,8 +196,8 @@ const FAQS = [
   { q: "Does Izzy process payments?", a: "No. Izzy never touches the money for your orders: customers pay you directly — UPI, cash, bank transfer, whatever you both agree. (If you choose an Izzy Pro subscription, that subscription is billed separately.)" },
   { q: "Can I edit my items later?", a: "Anytime. From your dashboard you can change prices, photos and descriptions, hide an item, or prepare new items as drafts and switch them on when you're ready. Changes appear on your page straight away." },
   { q: "How do I make a QR code menu for my restaurant?", a: "Create your free Izzy page, choose Menu Card, add your dishes with photos and prices, then print the QR code from your dashboard and place it on every table. Customers scan and see your full menu — no app needed." },
-  { q: "How much does a digital menu cost?", a: "Izzy is free to start with up to 5 dishes. Pro is ₹99/month in India ($1 elsewhere) for unlimited dishes, all themes and no branding. There is no commission and no per-scan charge." },
-  { q: "Is Izzy really free?", a: "Yes. The Free plan is a free menu card — or online store — with up to 5 items. $0, no card needed, and no commission on your orders. When you grow, Pro (₹99/month in India, $1/month elsewhere) removes the item limit and adds all themes, custom colours and 30-day analytics." },
+  { q: "How much does a digital menu cost?", a: "Izzy is free to start — upload unlimited dishes, customers see the first 5. Pro is ₹99/month in India ($1 elsewhere) to show every dish, all themes and no branding. There is no commission and no per-scan charge." },
+  { q: "Is Izzy really free?", a: "Yes. The Free plan is a free menu card — or online store. Upload unlimited items and customers see the first 5. $0, no card needed, and no commission on your orders. When you grow, Pro (₹99/month in India, $1/month elsewhere) shows every item and adds all themes, custom colours and 30-day analytics." },
 ];
 
 export function Landing() {

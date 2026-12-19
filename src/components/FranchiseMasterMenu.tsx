@@ -402,7 +402,7 @@ function MenuSection({
         )}
         {dishes.length === 0 ? (
           <div className="mt-6 text-center">
-            <p className="text-base text-muted-foreground">No dishes yet.</p>
+            <p className="text-base text-muted-foreground">No dishes yet. Tap Photo se Menu to create your menu from a photo, or Add to enter dishes one by one.</p>
           </div>
         ) : visibleDishes.length === 0 ? (
           <div className="mt-6 text-center">

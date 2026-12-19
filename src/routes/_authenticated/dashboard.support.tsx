@@ -59,7 +59,7 @@ function faqsFor(words: TypeWords): { q: string; a: string }[] {
     },
     {
       q: "What happens when Pro ends?",
-      a: `Your ${words.place} goes back to the Free plan and nothing is deleted — all your ${words.itemsLower} stay live. If you have more than 5 items you just can't add new ones until you're under the Free limit or back on Pro. Pro themes stop applying and analytics go back to the last 7 days.`,
+      a: `Your ${words.place} goes back to the Free plan and nothing is deleted. You can keep uploading ${words.itemsLower}, but customers see the first 5 until you are back on Pro. Pro themes stop applying and analytics go back to the last 7 days.`,
     },
     {
       q: "What does izzy count in Analytics?",
