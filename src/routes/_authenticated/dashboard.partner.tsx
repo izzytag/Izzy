@@ -91,6 +91,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
             autoCapitalize="words"
+            enterKeyHint="next"
             className="min-h-[48px]"
             required
           />
@@ -103,6 +104,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             onChange={(e) => setCity(e.target.value)}
             autoComplete="address-level2"
             autoCapitalize="words"
+            enterKeyHint="next"
             className="min-h-[48px]"
             required
           />
@@ -116,6 +118,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             onChange={(e) => setWhatsapp(e.target.value)}
             inputMode="tel"
             autoComplete="tel"
+            enterKeyHint="next"
             placeholder="98765 43210"
             className="min-h-[48px]"
             required
@@ -128,6 +131,7 @@ function ApplyForm({ prefill, rejected }: { prefill: PartnerApplicationPrefill; 
             value={reach}
             onChange={(e) => setReach(e.target.value)}
             rows={3}
+            autoCapitalize="sentences"
             placeholder="For example: 40 restaurants in my area"
           />
         </div>
