@@ -161,6 +161,7 @@ function CreateFranchiseForm({
             <Label htmlFor="franchise-name">Main brand name</Label>
             <Input
               id="franchise-name"
+              enterKeyHint="next"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Sunrise Foods"
@@ -172,6 +173,7 @@ function CreateFranchiseForm({
             <Label htmlFor="franchise-city">City</Label>
             <Input
               id="franchise-city"
+              enterKeyHint="done"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Mumbai"
@@ -615,6 +617,7 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-name">Outlet name</Label>
                   <Input
                     id="outlet-name"
+                    enterKeyHint="next"
                     ref={nameInputRef}
                     value={name}
                     onChange={(e) => onNameChange(e.target.value)}
@@ -628,6 +631,7 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-username">Page name</Label>
                   <Input
                     id="outlet-username"
+                    enterKeyHint="next"
                     data-testid="outlet-username"
                     value={username}
                     onChange={(e) => {
@@ -654,6 +658,7 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-username">Outlet username</Label>
                   <Input
                     id="outlet-username"
+                    enterKeyHint="next"
                     data-testid="outlet-username"
                     value={username}
                     onChange={(e) => {
@@ -677,6 +682,7 @@ function AddOutletPopup({
                   <Label htmlFor="outlet-name">Outlet name</Label>
                   <Input
                     id="outlet-name"
+                    enterKeyHint="next"
                     ref={nameInputRef}
                     value={name}
                     onChange={(e) => onNameChange(e.target.value)}
@@ -691,6 +697,7 @@ function AddOutletPopup({
               <Label htmlFor="outlet-area">Area</Label>
               <Input
                 id="outlet-area"
+                enterKeyHint="next"
                 value={area}
                 onChange={(e) => {
                   setArea(e.target.value);
@@ -705,6 +712,7 @@ function AddOutletPopup({
               <Label htmlFor="outlet-landmark">Landmark</Label>
               <Input
                 id="outlet-landmark"
+                enterKeyHint="done"
                 value={landmark}
                 onChange={(e) => {
                   setLandmark(e.target.value);
