@@ -1552,6 +1552,7 @@ export function OnboardingPage() {
                     }
                     maxLength={160}
                     rows={3}
+                    autoCapitalize="sentences"
                     className="text-base"
                   />
                   <p className="text-sm text-muted-foreground">

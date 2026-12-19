@@ -125,7 +125,7 @@ export function BusinessDetails({ profile: p, userId }: { profile: Profile; user
       <div className="mt-5 space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="shop-bio">Short description</Label>
-          <Textarea id="shop-bio" value={bio} onChange={(e) => editField(setBio)(e.target.value)} placeholder="Short business description (160 characters)" maxLength={160} rows={2} />
+          <Textarea id="shop-bio" value={bio} onChange={(e) => editField(setBio)(e.target.value)} placeholder="Short business description (160 characters)" maxLength={160} rows={2} autoCapitalize="sentences" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="shop-wa">WhatsApp number for orders</Label>

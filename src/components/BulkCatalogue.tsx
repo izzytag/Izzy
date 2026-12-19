@@ -766,6 +766,7 @@ function BulkProductCard({
           placeholder="Full details: sizes, materials, delivery, or what this includes"
           maxLength={4000}
           rows={3}
+          autoCapitalize="sentences"
         />
       </div>
       {error && <p className="text-sm text-muted-foreground">{error}</p>}
