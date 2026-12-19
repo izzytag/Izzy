@@ -1507,6 +1507,7 @@ export function OnboardingPage() {
                     placeholder={isMenuFlow ? "e.g. Spice Route" : "e.g. Priya's Kitchen"}
                     maxLength={60}
                     autoCapitalize="words"
+                    enterKeyHint="next"
                     className="min-h-[52px] text-base"
                     autoFocus
                   />
@@ -2203,6 +2204,7 @@ export function OnboardingPage() {
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel-national"
+                    enterKeyHint="go"
                     className="min-h-[52px] flex-1 text-base"
                     autoFocus
                   />
