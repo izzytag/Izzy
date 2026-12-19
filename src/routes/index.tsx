@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  ClipboardList, LayoutGrid, Link2, MessageCircle,
-  PackagePlus, Palette, Store, UtensilsCrossed,
+  ArrowRight, ClipboardList, LayoutGrid, Link2, MessageCircle,
+  PackagePlus, Palette, Plus, Store, UtensilsCrossed,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PricingCards } from "@/components/PricingCards";
@@ -113,11 +114,62 @@ export const SHOWCASE: { label: string; theme: ThemeId; data: PublicData; demoPa
 function PhoneMockup({ data, theme, height }: { data: PublicData; theme: ThemeId; height: number }) {
   return (
     <div className="anim-float relative mx-auto w-full max-w-[320px]">
-      <div className="overflow-hidden rounded-[2.5rem] border-[10px] border-foreground bg-card shadow-soft">
+      <div className="overflow-hidden rounded-[2.5rem] border-[10px] border-[#1E2330] bg-card shadow-soft">
         <div className="pointer-events-none overflow-hidden" style={{ height }} aria-hidden>
           <PublicProfile data={data} theme={theme} showBranding={false} compact shopNameHeading={false} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Image-first hero composition (Mukesh pick, 2026-12-19): the real
+    Spice Route menu inside a slightly tilted phone, with a QR table
+    card, round dish-photo stickers and a "Menu live" pill floating
+    around it. Decorative only — aria-hidden, no fake ratings or
+    customer counts, existing dish photos reused. */
+function HeroPhone() {
+  return (
+    <div className="relative mx-auto w-full max-w-[440px] px-6 sm:px-10" aria-hidden>
+      <div className="-rotate-2">
+        <PhoneMockup data={DEMO_SPICE_ROUTE} theme="chai" height={600} />
+      </div>
+
+      {/* Menu live pill */}
+      <span className="absolute right-0 top-8 flex rotate-3 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-[#1E2330] shadow-soft sm:right-2">
+        <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
+        Menu live
+      </span>
+
+      {/* QR table card */}
+      <div className="absolute left-0 top-[38%] w-24 -rotate-6 rounded-2xl bg-white p-3 text-center shadow-soft sm:left-2 sm:w-32 sm:p-4">
+        <span className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-[#1E2330] text-sm font-black text-[#D2E823]">i</span>
+        <p className="mt-1.5 text-[13px] font-bold leading-tight text-[#1E2330]">Spice Route</p>
+        <div className="mx-auto mt-2 w-fit">
+          <QRCodeSVG value="https://izzytag.shop/demo/spice-route" size={72} className="h-16 w-16 sm:h-[72px] sm:w-[72px]" />
+        </div>
+        <p className="mt-1.5 text-[11px] font-semibold text-[#1E2330]/70">Scan for menu</p>
+      </div>
+
+      {/* Round dish-photo stickers */}
+      <img
+        src="/examples/spice-paneer-tikka-800.webp"
+        alt=""
+        width={800}
+        height={800}
+        loading="eager"
+        decoding="async"
+        className="absolute right-0 top-[30%] h-20 w-20 rounded-full border-4 border-white object-cover shadow-soft sm:right-1 sm:h-24 sm:w-24"
+      />
+      <img
+        src="/examples/spice-veg-biryani-800.webp"
+        alt=""
+        width={800}
+        height={800}
+        loading="lazy"
+        decoding="async"
+        className="absolute bottom-[16%] right-0 h-24 w-24 rounded-full border-4 border-white object-cover shadow-soft sm:right-1 sm:h-28 sm:w-28"
+      />
     </div>
   );
 }
@@ -166,8 +218,17 @@ export function Landing() {
       <SiteHeader />
 
       {/* ---------- Hero ---------- */}
-      <section className="overflow-hidden bg-[#D2E823] text-[#1E2330]">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 pb-16 pt-10 sm:px-6 sm:pt-16 lg:gap-14 lg:grid-cols-2 lg:px-8 lg:pb-28">
+      <section className="relative overflow-hidden bg-[#D2E823] text-[#1E2330]">
+        {/* Decorative dots and rings, kept behind the content. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-40"
+          style={{ backgroundImage: "radial-gradient(#1E2330 1.6px, transparent 1.6px)", backgroundSize: "16px 16px" }}
+        />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 h-72 w-72 rounded-full border-[28px] border-white/25" />
+        <Plus aria-hidden className="pointer-events-none absolute left-[6%] top-[46%] hidden h-6 w-6 text-[#1E2330]/50 sm:block" />
+        <Plus aria-hidden className="pointer-events-none absolute right-[8%] top-[16%] hidden h-5 w-5 rotate-12 text-[#1E2330]/50 lg:block" />
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-5 pb-16 pt-10 sm:px-6 sm:pt-16 lg:gap-14 lg:grid-cols-2 lg:px-8 lg:pb-28">
           <div className="text-center lg:text-left">
             <span className="anim-hero-1 inline-flex items-center rounded-full border border-[#1E2330]/20 bg-white max-w-full px-4 py-2 text-center text-[13px] font-semibold leading-snug tracking-wide text-[#1E2330]">
               For restaurants, cafes, cloud kitchens &amp; local shops
@@ -177,16 +238,20 @@ export function Landing() {
             <p className="anim-hero-3 mx-auto mt-3 max-w-xl text-[17px] leading-7 sm:text-xl sm:leading-relaxed text-[#1E2330]/80 lg:mx-0">Build your restaurant&apos;s menu card from photos — dishes with prices, a QR code for every table, and a saved order at the counter. Your full menu, one link. No website. No commission.</p>
             <div className="anim-hero-4 mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Button asChild size="lg" className="anim-press min-h-[52px] w-full px-7 text-base sm:w-auto">
-                {signedIn ? <Link to="/dashboard">Go to my dashboard</Link> : <Link to="/auth">Create your free menu</Link>}
+                {signedIn ? (
+                  <Link to="/dashboard">Go to my dashboard <ArrowRight aria-hidden /></Link>
+                ) : (
+                  <Link to="/auth">Create your free menu <ArrowRight aria-hidden /></Link>
+                )}
               </Button>
-              <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] w-full border-[#1E2330] px-7 sm:w-auto bg-transparent text-base text-[#1E2330] hover:bg-white/50 hover:text-[#1E2330]">
-                <a href="#examples">See examples</a>
+              <Button asChild size="lg" variant="outline" className="anim-press min-h-[52px] w-full border-transparent bg-white px-7 text-base text-[#1E2330] hover:bg-white/85 hover:text-[#1E2330] sm:w-auto">
+                <a href="#examples">See examples <ArrowRight aria-hidden /></a>
               </Button>
             </div>
             <p className="anim-hero-5 mt-4 text-sm font-medium tracking-wide text-[#1E2330]/70">Free to start · No card needed · Set up in minutes</p>
           </div>
           <div>
-            <PhoneMockup data={DEMO_SPICE_ROUTE} theme="chai" height={600} />
+            <HeroPhone />
           </div>
         </div>
       </section>
