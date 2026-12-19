@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { LogOut } from "lucide-react";
+import { Eye, EyeOff, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/account";
 import { proPriceLine } from "@/lib/billing";
@@ -41,6 +41,7 @@ function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function signOut() {
     await qc.cancelQueries();
@@ -70,6 +71,7 @@ function SettingsPage() {
     }
     setNewPassword("");
     setConfirmPassword("");
+    setShowPassword(false);
     toast.success("Password updated");
   }
 
@@ -102,13 +104,23 @@ function SettingsPage() {
         <div className="mt-4 max-w-md space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="settings-new-password">New password</Label>
-            <Input id="settings-new-password" type="password" autoComplete="new-password" value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" />
+            <div className="relative">
+              <Input id="settings-new-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 8 characters" className="pr-11" />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="settings-confirm-password">Type it again</Label>
-            <Input id="settings-confirm-password" type="password" autoComplete="new-password" value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)} />
+            <div className="relative">
+              <Input id="settings-confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)} className="pr-11" />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
           </div>
           {passwordError && <p className="text-sm font-medium text-destructive">{passwordError}</p>}
           <Button onClick={() => void changePassword()} disabled={changingPassword} className="min-h-[44px]">
