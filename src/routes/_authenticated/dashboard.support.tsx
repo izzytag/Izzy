@@ -189,6 +189,8 @@ function SupportPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="A short line about the problem"
+                autoCapitalize="sentences"
+                enterKeyHint="next"
                 className="min-h-[44px]"
               />
             </div>
@@ -203,6 +205,7 @@ function SupportPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Tell us what happened and what you were trying to do…"
+                autoCapitalize="sentences"
               />
             </div>
             <Button type="submit" disabled={busy} className="min-h-[48px] w-full text-base sm:w-auto sm:px-8">
