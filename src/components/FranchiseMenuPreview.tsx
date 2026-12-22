@@ -22,6 +22,8 @@ export function FranchiseMenuPreview({
   tag,
   showTag = true,
   showCategoryTabs = true,
+  showCartTotal = false,
+  username = null,
 }: {
   /** Business logo from Profile; letter placeholder when unset. */
   logoUrl?: string | null;
@@ -32,6 +34,10 @@ export function FranchiseMenuPreview({
   /** Category tabs switch from Profile; off hides the
       All / Starters / Main Course pills, as on the QR menu. */
   showCategoryTabs?: boolean;
+  /** Show cart total switch from head-office Profile. */
+  showCartTotal?: boolean;
+  /** Outlet username so the Preview cart works in-memory. */
+  username?: string | null;
   franchiseName: string;
   dishes: MenuPreviewDish[];
   heading?: string;
@@ -89,13 +95,14 @@ export function FranchiseMenuPreview({
             // Brand name only at the top of every menu — never
             // the outlet name (Mukesh, 2026-12-13).
             display_name: brandName || franchiseName,
-            username: null,
+            username,
             bio: null,
             category: tag ?? null,
             avatar_url: logoUrl ?? null,
             socials: {
               ...(showTag ? {} : { show_tag: "0" }),
               ...(showCategoryTabs ? {} : { show_category_tabs: "0" }),
+              show_cart_total: showCartTotal ? "1" : "0",
             },
             whatsapp: null,
             shop_type: "menu",

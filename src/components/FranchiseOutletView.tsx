@@ -29,7 +29,7 @@ import {
 } from "@/lib/brand-color";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { accountQuery } from "@/lib/account";
-import { showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { showCartTotalOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -133,6 +133,8 @@ export function FranchiseOutletView({
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
+        showCartTotal={showCartTotalOf(acc?.profile.socials as Record<string, string> | null)}
+        username={outlet.outletUsername}
       />
       {/* Menu look changes ONLY in the Preview tab (Mukesh,
           2026-12-13) — no appearance controls on Edit. */}

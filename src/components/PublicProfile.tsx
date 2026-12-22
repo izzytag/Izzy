@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Instagram, Youtube, Twitter, Linkedin, MessageCircle, IndianRupee, Link as LinkIcon, ShoppingBag } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { isCompleteSocial, SOCIALS, socialUrl, upiLink, type ThemeId } from "@/lib/themes";
-import { menuLookOf, showCategoryTabsOf, visibleTag } from "@/lib/profile-identity";
+import { menuLookOf, showCartTotalOf, showCategoryTabsOf, visibleTag } from "@/lib/profile-identity";
 import { brandColorStyle, effectiveBrandColor } from "@/lib/brand-color";
 import { isCatalogueProduct } from "@/lib/catalogue";
 import { ordersEnabled } from "@/lib/whatsapp-orders";
@@ -42,7 +42,7 @@ export type PublicData = {
  * server already excludes them; the filter here keeps dashboard
  * previews honest too, since they pass raw rows).
  */
-export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro, shopNameHeading = true, categoryTabsInPreview = false }: {
+export function PublicProfile({ data, theme, showBranding, onLinkClick, onProductView, compact, reportable, demoMode, isPro, shopNameHeading = true, categoryTabsInPreview = false, cartInPreview = false }: {
   data: PublicData; theme: ThemeId; showBranding: boolean; onLinkClick?: (id: string) => void; onProductView?: ((id: string) => void) | undefined; compact?: boolean; reportable?: boolean; demoMode?: boolean | undefined;
   /** Pro shops may override the preset theme with a custom brand colour; free shops ignore brand_color (mirrors effectiveTheme). */
   isPro?: boolean | undefined;
@@ -52,6 +52,10 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
       customers see on the QR menu (Mukesh, 2026-12-13). Decorative
       compact embeds leave this off. */
   categoryTabsInPreview?: boolean | undefined;
+  /** Compact dashboard Preview: working in-memory cart so the
+      owner sees exactly what customers see, including the
+      Show cart total switch. Never saved to the phone. */
+  cartInPreview?: boolean | undefined;
 }) {
   const [showUpi, setShowUpi] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -124,7 +128,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   // When the seller has paused WhatsApp orders the whole cart
   // goes away (no cart button, no Add to cart) and the product
   // view shows the paused note instead.
-  const cartEnabled = !compact && !!data.username && acceptingOrders;
+  const cartEnabled = (!compact || cartInPreview) && !!data.username && acceptingOrders;
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const cartLoaded = useRef(false);
@@ -132,7 +136,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
   itemsRef.current = items;
   useEffect(() => {
     cartLoaded.current = false;
-    if (!cartEnabled || !data.username) return;
+    if (!cartEnabled || compact || !data.username) return;
     try {
       setCart(parseCart(window.localStorage.getItem(cartStorageKey(data.username)), itemsRef.current));
     } catch {
@@ -141,7 +145,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
     cartLoaded.current = true;
   }, [cartEnabled, data.username]);
   useEffect(() => {
-    if (!cartEnabled || !data.username || !cartLoaded.current) return;
+    if (!cartEnabled || compact || !data.username || !cartLoaded.current) return;
     try {
       window.localStorage.setItem(cartStorageKey(data.username), serializeCart(cart));
     } catch {
@@ -175,6 +179,11 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
               <img src={data.avatar_url} alt={`${name} logo`} width={64} height={64} decoding="async" onError={() => setAvatarFailed(true)} className="h-16 w-16 shrink-0 rounded-full object-cover shadow-pin ring-4 ring-white/70" />
             ) : (
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-page-btn text-2xl font-bold text-page-btn-fg shadow-pin ring-4 ring-white/70">{name.charAt(0).toUpperCase() || "?"}</div>
+            )}
+            {cartEnabled && (
+              <div className="flex w-full justify-end">
+                <CartButton entries={cart} onOpen={() => setCartOpen(true)} menuMode={menuMode} />
+              </div>
             )}
             <div className="w-full min-w-0">
               {shopNameHeading ? (
@@ -269,7 +278,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
             {photoItems.length > 0 && (
               <div className={`mt-8 w-full columns-2 gap-2 ${compact ? "" : "sm:columns-3 lg:columns-4"}`}>
                 {photoItems.map((l, itemIndex) => (
-                  <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+                  <CatalogueCard priority={compact || itemIndex < 2} key={l.id} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact || cartInPreview} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
                 ))}
               </div>
             )}
@@ -279,19 +288,26 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                   const price = cardPriceLabel(l);
                   const firstOption = (l.options ?? []).find((o) => o.trim()) ?? "";
                   return (
-                    <li key={l.id} className="flex min-h-[72px] items-center gap-3 px-4 py-3">
-                      <button type="button" aria-label={`View ${l.title}`} disabled={compact} onClick={() => { setOpenItemId(l.id); onProductView?.(l.id); }} className="min-w-0 flex-1 text-left">
+                    <li key={l.id} className="flex min-h-[72px] items-start gap-3 px-4 py-3.5">
+                      <button type="button" aria-label={`View ${l.title}`} disabled={compact && !cartInPreview} onClick={() => { setOpenItemId(l.id); onProductView?.(l.id); }} className="min-w-0 flex-1 text-left">
                         <p className="break-words text-base font-bold leading-snug">{l.title}</p>
                         {l.description && <p className="mt-0.5 line-clamp-2 break-words text-sm leading-relaxed text-page-card-muted">{l.description}</p>}
-                        {l.category && <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-page-card-muted">{l.category}</p>}
+                        {l.category && <p className="mt-1 truncate text-xs font-semibold uppercase tracking-[0.08em] text-page-card-muted">{l.category}</p>}
                       </button>
-                      <CatalogueCard hidePin key={`list-${l.id}`} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
-                      {price && <p className="shrink-0 text-base font-extrabold">{price}</p>}
-                      {cartEnabled ? (
-                        <button type="button" aria-label={`Add ${l.title}`} onClick={() => handleAddToCart(l, firstOption, 1)} className="min-h-[44px] shrink-0 rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg transition active:scale-95">+ Add</button>
-                      ) : (
-                        <span className="flex min-h-[44px] shrink-0 items-center rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg">+ Add</span>
-                      )}
+                      <CatalogueCard hidePin key={`list-${l.id}`} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact || cartInPreview} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
+                      {/* Price stacked above Add in one narrow right
+                          column, so the dish text keeps most of the
+                          row width even inside the ~300px dashboard
+                          preview frame (price + Add side by side
+                          squeezed names into letter-by-letter wraps). */}
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        {price && <p className="whitespace-nowrap text-base font-extrabold leading-none">{price}</p>}
+                        {cartEnabled ? (
+                          <button type="button" aria-label={`Add ${l.title}`} onClick={() => handleAddToCart(l, firstOption, 1)} className="min-h-[44px] shrink-0 whitespace-nowrap rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg transition active:scale-95">+ Add</button>
+                        ) : (
+                          <span className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg">+ Add</span>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
@@ -327,6 +343,7 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
           pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`}
           demoMode={demoMode}
           menuMode={menuMode}
+          showCartTotal={showCartTotalOf(data.socials)}
           onOrderClick={onLinkClick}
         />
       )}

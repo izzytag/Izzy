@@ -24,6 +24,7 @@ export function PhonePreview(props: { data: PublicData; theme: ThemeId; showBran
             isPro={isPro}
             compact
             categoryTabsInPreview
+            cartInPreview
             shopNameHeading={shopNameHeading}
           />
           {savedOrderBar ? (

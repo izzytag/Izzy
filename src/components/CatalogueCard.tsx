@@ -189,7 +189,7 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
   // colour while it loads.
   const pinBody = (<>
       {photos[0] && !pinImgFailed ? <div className="min-h-[120px] overflow-hidden rounded-2xl bg-page-btn"><img ref={(el) => { if (el?.complete && el.naturalWidth > 0) setPinLoaded(true); }} src={photos[0]} alt={item.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "low"} decoding="async" onLoad={() => setPinLoaded(true)} onError={() => setPinImgFailed(true)} className={`h-auto max-h-[600px] w-full object-cover transition-opacity duration-300 ${pinLoaded ? "opacity-100" : "opacity-0"}`} /></div> : <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-page-btn"><Icon className="h-12 w-12 text-page-muted" /></div>}
-      <div className="space-y-0.5 px-1 pt-2.5">
+      <div className="min-w-0 space-y-0.5 px-1 pt-2.5">
         <h3 className="break-words text-[15px] font-semibold leading-snug text-page-fg">{item.title}</h3>
         {pinPrice && <p className="break-words text-base font-bold tracking-tight text-page-fg">{pinPrice}</p>}
         {optionSummaryLabel(item) && <p className="break-words text-[13px] font-medium leading-snug text-page-muted">{optionSummaryLabel(item)}</p>}
@@ -197,9 +197,9 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
     </>);
   if (!interactive) {
     if (hidePin) return null;
-    return <article id={`item-${item.id}`} className="mb-2 break-inside-avoid">{pinBody}</article>;
+    return <article id={`item-${item.id}`} className="mb-2 min-w-0 break-inside-avoid">{pinBody}</article>;
   }
-  return <article id={`item-${item.id}`} className={hidePin ? "" : "mb-2 break-inside-avoid"}>
+  return <article id={`item-${item.id}`} className={hidePin ? "contents" : "mb-2 min-w-0 break-inside-avoid"}>
     {!hidePin && (<>
     <Button ref={pinRef} variant="ghost" className="block h-auto w-full touch-manipulation whitespace-normal rounded-none p-0 text-left transition-transform duration-150 hover:bg-transparent hover:text-page-fg active:scale-[0.99]" onClick={() => { setSelected(0); setOpen(true); onProductView?.(item.id); }} aria-label={`View ${item.title}`}>
       {pinBody}

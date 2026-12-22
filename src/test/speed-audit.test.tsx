@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 const read = (p: string) => readFileSync(p, "utf8");
 describe("speed audit 2026-12-15", () => {
   it("homepage showcase images carry dimensions", () => {
-    expect(read("src/routes/index.tsx")).toContain("width={800} height={600}");
+    expect(read("src/routes/index.tsx")).toMatch(/width=\{800\}\s+height=\{600\}/);
   });
   it("anonymous visitors skip Supabase and toast code", () => {
     expect(read("src/lib/useSession.ts")).toContain("hasStoredSession");

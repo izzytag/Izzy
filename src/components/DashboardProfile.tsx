@@ -7,9 +7,11 @@ import { businessCategoriesFor } from "@/lib/categories";
 import { photoUploadMeta, LOGO_PHOTO_OPTIONS, processCataloguePhoto } from "@/lib/catalogue";
 import {
   menuLookOf,
+  showCartTotalOf,
   showCategoryTabsOf,
   showTagOf,
   withMenuLook,
+  withShowCartTotal,
   withShowCategoryTabs,
   withShowTag,
   type MenuLook,
@@ -80,6 +82,7 @@ export function DashboardProfile({
   const [tag, setTag] = useState(category ?? "");
   const [showTag, setShowTag] = useState(showTagOf(socials));
   const [showCategoryTabs, setShowCategoryTabs] = useState(showCategoryTabsOf(socials));
+  const [showCartTotal, setShowCartTotal] = useState(showCartTotalOf(socials));
   const [menuLook, setMenuLook] = useState<MenuLook>(menuLookOf(socials));
   const [logo, setLogo] = useState<string | null>(avatarUrl ?? null);
   const [identityError, setIdentityError] = useState<string | null>(null);
@@ -91,6 +94,7 @@ export function DashboardProfile({
       setTag(category ?? "");
       setShowTag(showTagOf(socials));
       setShowCategoryTabs(showCategoryTabsOf(socials));
+      setShowCartTotal(showCartTotalOf(socials));
       setMenuLook(menuLookOf(socials));
       setLogo(avatarUrl ?? null);
       setIdentityError(null);
@@ -146,7 +150,7 @@ export function DashboardProfile({
           display_name: cleanName,
           category: tag || null,
           avatar_url: logo,
-          socials: withMenuLook(withShowCategoryTabs(withShowTag(socials, showTag), showCategoryTabs), menuLook),
+          socials: withMenuLook(withShowCartTotal(withShowCategoryTabs(withShowTag(socials, showTag), showCategoryTabs), showCartTotal), menuLook),
         })
         .eq("id", userId);
       if (error) throw error;
@@ -159,6 +163,7 @@ export function DashboardProfile({
       setTag(category ?? "");
       setShowTag(showTagOf(socials));
       setShowCategoryTabs(showCategoryTabsOf(socials));
+      setShowCartTotal(showCartTotalOf(socials));
       setMenuLook(menuLookOf(socials));
       setLogo(avatarUrl ?? null);
       setIdentityError(
@@ -332,6 +337,18 @@ export function DashboardProfile({
                 checked={showCategoryTabs}
                 onCheckedChange={(v) => { setShowCategoryTabs(v); setIdentityError(null); }}
                 aria-label="Show category tabs on my menu"
+              />
+            </div>
+            <div className="flex min-h-[44px] items-center justify-between gap-3">
+              <div className="min-w-0">
+                <Label htmlFor="profile-show-cart-total">Show cart total</Label>
+                <p className="text-sm text-muted-foreground">Customers see dish prices and total in cart</p>
+              </div>
+              <Switch
+                id="profile-show-cart-total"
+                checked={showCartTotal}
+                onCheckedChange={(v) => { setShowCartTotal(v); setIdentityError(null); }}
+                aria-label="Show cart total"
               />
             </div>
             {shopType === "menu" && (

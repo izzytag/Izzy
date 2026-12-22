@@ -10,7 +10,7 @@ import {
 } from "@/lib/franchise.functions";
 import { outletMenuPreviewDishes } from "@/lib/franchise";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
-import { showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { showCartTotalOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { OutletAppearanceSection } from "@/components/FranchiseOutletView";
 import { Button } from "@/components/ui/button";
@@ -200,6 +200,8 @@ function OutletPreviewAndLook({
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
+        showCartTotal={showCartTotalOf(acc?.profile.socials as Record<string, string> | null)}
+        username={outlet.outletUsername}
       />
       <OutletAppearanceSection outlet={outlet} onChanged={onChanged} />
       <p className="text-sm">
