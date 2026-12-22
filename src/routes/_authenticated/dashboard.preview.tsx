@@ -10,7 +10,7 @@ import {
 } from "@/lib/franchise.functions";
 import { outletMenuPreviewDishes } from "@/lib/franchise";
 import { shopTypeOf, typeWords } from "@/lib/shop-type";
-import { showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { showCartTotalOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
 import { gatePublicItems, isOutletLive } from "@/lib/plan-gating";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { MenuLookPicker, useMenuLookDraft } from "@/components/MenuLookPicker";
@@ -218,6 +218,7 @@ function OutletPreviewAndLook({
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
+        showCartTotal={showCartTotalOf(acc?.profile.socials as Record<string, string> | null)}
         menuLook={look.draft}
         theme={outlet.theme}
         brandColor={outlet.brandColor}

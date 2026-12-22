@@ -24,6 +24,7 @@ export function FranchiseMenuPreview({
   tag,
   showTag = true,
   showCategoryTabs = true,
+  showCartTotal = false,
   menuLook = "photo",
   theme = "light",
   brandColor = null,
@@ -46,6 +47,8 @@ export function FranchiseMenuPreview({
   /** Category tabs switch from Profile; off hides the
       All / Starters / Main Course pills, as on the QR menu. */
   showCategoryTabs?: boolean;
+  /** Show cart total switch from head-office Profile. */
+  showCartTotal?: boolean;
   menuLook?: MenuLook;
   theme?: string | null;
   brandColor?: string | null;
@@ -142,6 +145,7 @@ export function FranchiseMenuPreview({
               menu_look: menuLook,
               ...(showTag ? {} : { show_tag: "0" }),
               ...(showCategoryTabs ? {} : { show_category_tabs: "0" }),
+              show_cart_total: showCartTotal ? "1" : "0",
             },
             whatsapp,
             shop_type: "menu",

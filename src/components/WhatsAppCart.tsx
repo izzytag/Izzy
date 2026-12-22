@@ -52,6 +52,7 @@ export function CartSheet({
   pageUrl,
   demoMode,
   menuMode,
+  showCartTotal,
   onOrderClick,
 }: {
   open: boolean;
@@ -71,6 +72,13 @@ export function CartSheet({
    * themselves; only this saved order hides them.
    */
   menuMode?: boolean | undefined;
+  /**
+   * Owner's Show cart total switch (Mukesh, 2026-12-22).
+   * Menu mode only: ON shows each dish price and the total
+   * in the saved order; OFF/default keeps items and
+   * quantities only. Shop mode always shows prices/total.
+   */
+  showCartTotal?: boolean | undefined;
   onOrderClick?: ((id: string) => void) | undefined;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -91,9 +99,11 @@ export function CartSheet({
 
   if (!open) return null;
   const lines: BagLine[] = entries.map((e) => ({ title: e.title, quantity: e.quantity, price: e.price }));
-  // Menu mode never totals the saved order (tax differs per
-  // item) and never offers WhatsApp checkout.
-  const total = menuMode ? null : bagTotal(lines);
+  // Menu mode totals the saved order only when the owner
+  // turned Show cart total ON; it never offers WhatsApp
+  // checkout either way.
+  const showPrices = !menuMode || !!showCartTotal;
+  const total = showPrices ? bagTotal(lines) : null;
   const canOrder = !menuMode && !demoMode && whatsapp && /\d{6,}/.test(whatsapp.replace(/\D/g, ""));
   const heading = menuMode ? "Your order" : "Your cart";
 
@@ -116,12 +126,12 @@ export function CartSheet({
           ) : (
             <ul className="divide-y divide-page-border">
               {entries.map((e) => {
-                const lineTotal = menuMode ? null : formatOrderTotal(e.price, e.quantity);
+                const lineTotal = showPrices ? formatOrderTotal(e.price, e.quantity) : null;
                 return (
                   <li key={e.key} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[15px] font-semibold leading-snug">{e.title}</p>
-                      {!menuMode && e.price && <p className="mt-0.5 text-sm text-page-muted">{e.price} each</p>}
+                      {showPrices && e.price && <p className="mt-0.5 text-sm text-page-muted">{e.price} each</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <button type="button" onClick={() => onQuantity(e.key, e.quantity - 1)} disabled={e.quantity <= 1} className="flex h-11 w-11 items-center justify-center rounded-full border border-page-border bg-page-btn text-page-btn-fg transition disabled:opacity-40" aria-label={`Decrease quantity of ${e.title}`}>
@@ -159,7 +169,7 @@ export function CartSheet({
                 {demoMode && (
                   <>
                     <p className="text-sm leading-relaxed text-page-muted">
-                      This is a demo menu. On your own menu card, customers save their order here — items and quantities, no prices, no total.
+                      This is a demo menu. On your own menu card, customers save their order here{showCartTotal ? " with dish prices and the total" : " — items and quantities, no prices, no total"}.
                     </p>
                     <a href="/auth" className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-page-fg px-5 text-[17px] font-semibold text-page-bg">
                       Create your own menu card

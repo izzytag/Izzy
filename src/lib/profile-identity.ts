@@ -16,6 +16,11 @@ export const SHOW_TAG_KEY = "show_tag";
  * Main Course pills on the customer menu, on/off from Profile.
  * Same socials-JSON trick, no migration, default ON. */
 export const SHOW_CATEGORY_TABS_KEY = "show_category_tabs";
+/** Cart-total switch (Mukesh, 2026-12-22): owner choice —
+ * ON shows each dish price and the total in the customer
+ * cart; OFF (default) keeps today's saved order with items
+ * and quantities only. Same socials-JSON trick, no migration. */
+export const SHOW_CART_TOTAL_KEY = "show_cart_total";
 
 type SocialsLike = Record<string, unknown> | null | undefined;
 
@@ -55,6 +60,24 @@ export function withShowCategoryTabs(
     if (typeof v === "string") next[k] = v;
   }
   next[SHOW_CATEGORY_TABS_KEY] = show ? "1" : "0";
+  return next;
+}
+
+/** True only when the owner turned Show cart total ON. */
+export function showCartTotalOf(socials: SocialsLike): boolean {
+  return socials?.[SHOW_CART_TOTAL_KEY] === "1" || socials?.[SHOW_CART_TOTAL_KEY] === true;
+}
+
+/** Copy of socials with the cart-total switch set. */
+export function withShowCartTotal(
+  socials: SocialsLike,
+  show: boolean,
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(socials ?? {})) {
+    if (typeof v === "string") next[k] = v;
+  }
+  next[SHOW_CART_TOTAL_KEY] = show ? "1" : "0";
   return next;
 }
 

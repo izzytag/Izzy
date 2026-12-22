@@ -232,6 +232,11 @@ export function CatalogueCard({ item, whatsapp, shopName, pageUrl, onLinkClick, 
         {justAdded ? <><Check className="h-4 w-4" strokeWidth={3} /> Added</> : <><Plus className="h-4 w-4" strokeWidth={3} /> Add</>}
       </button>
     )}
+    {!onAddToCart && previewAdd && !ordersPaused && (
+      <span className="mt-2 flex min-h-[44px] w-fit items-center gap-1 rounded-full bg-[#D2E823] px-4 text-sm font-bold text-[#1E2330] shadow-sm">
+        <Plus className="h-4 w-4" strokeWidth={3} /> Add
+      </span>
+    )}
     </>)}
     {open && (
       <div role="dialog" aria-modal="true" aria-label={item.title} className="fixed inset-x-0 bottom-0 top-6 z-50 flex animate-in fade-in-0 slide-in-from-bottom-4 flex-col overflow-hidden rounded-t-[28px] bg-page-bg text-page-fg shadow-2xl duration-200 sm:inset-6 sm:rounded-[28px]">

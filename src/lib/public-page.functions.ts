@@ -207,6 +207,11 @@ export const getPublicPage = createServerFn({ method: "GET" })
                 ...(owner.socials?.menu_look !== undefined
                   ? { menu_look: owner.socials.menu_look }
                   : {}),
+                // Show cart total switch from head-office
+                // Profile applies to every outlet QR menu too.
+                ...(owner.socials?.show_cart_total !== undefined
+                  ? { show_cart_total: owner.socials.show_cart_total }
+                  : {}),
               },
             } as ProfileRow;
           }

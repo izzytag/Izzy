@@ -29,7 +29,7 @@ import {
 } from "@/lib/brand-color";
 import { FranchiseMenuPreview } from "@/components/FranchiseMenuPreview";
 import { accountQuery } from "@/lib/account";
-import { menuLookOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
+import { menuLookOf, showCartTotalOf, showCategoryTabsOf, showTagOf } from "@/lib/profile-identity";
 import { gatePublicItems, isOutletLive } from "@/lib/plan-gating";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,6 +137,7 @@ export function FranchiseOutletView({
         tag={acc?.profile.category}
         showTag={showTagOf(acc?.profile.socials as Record<string, string> | null)}
         showCategoryTabs={showCategoryTabsOf(acc?.profile.socials as Record<string, string> | null)}
+        showCartTotal={showCartTotalOf(acc?.profile.socials as Record<string, string> | null)}
         menuLook={menuLookOf(acc?.profile.socials as Record<string, string> | null)}
         theme={outlet.theme}
         brandColor={outlet.brandColor}
