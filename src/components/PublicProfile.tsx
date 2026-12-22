@@ -269,19 +269,26 @@ export function PublicProfile({ data, theme, showBranding, onLinkClick, onProduc
                   const price = cardPriceLabel(l);
                   const firstOption = (l.options ?? []).find((o) => o.trim()) ?? "";
                   return (
-                    <li key={l.id} className="flex min-h-[72px] items-center gap-3 px-4 py-3">
+                    <li key={l.id} className="flex min-h-[72px] items-start gap-3 px-4 py-3.5">
                       <button type="button" aria-label={`View ${l.title}`} disabled={compact && !cartInPreview} onClick={() => { setOpenItemId(l.id); onProductView?.(l.id); }} className="min-w-0 flex-1 text-left">
                         <p className="break-words text-base font-bold leading-snug">{l.title}</p>
                         {l.description && <p className="mt-0.5 line-clamp-2 break-words text-sm leading-relaxed text-page-card-muted">{l.description}</p>}
-                        {l.category && <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-page-card-muted">{l.category}</p>}
+                        {l.category && <p className="mt-1 truncate text-xs font-semibold uppercase tracking-[0.08em] text-page-card-muted">{l.category}</p>}
                       </button>
                       <CatalogueCard hidePin key={`list-${l.id}`} item={l} whatsapp={data.whatsapp} shopName={name} pageUrl={origin ? `${origin}/${data.username ?? ""}` : `/${data.username ?? ""}`} onLinkClick={onLinkClick} onProductView={onProductView} demoMode={demoMode} menuMode={menuMode} ordersPaused={!acceptingOrders} interactive={!compact || cartInPreview} open={openItemId === l.id} onOpenChange={setOpenItemId} siblings={visibleItems} onNavigate={(next) => { setOpenItemId(next.id); onProductView?.(next.id); }} onAddToCart={cartEnabled ? handleAddToCart : undefined} />
-                      {price && <p className="shrink-0 text-base font-extrabold">{price}</p>}
-                      {cartEnabled ? (
-                        <button type="button" aria-label={`Add ${l.title}`} onClick={() => handleAddToCart(l, firstOption, 1)} className="min-h-[44px] shrink-0 rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg transition active:scale-95">+ Add</button>
-                      ) : (
-                        <span className="flex min-h-[44px] shrink-0 items-center rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg">+ Add</span>
-                      )}
+                      {/* Price stacked above Add in one narrow right
+                          column, so the dish text keeps most of the
+                          row width even inside the ~300px dashboard
+                          preview frame (price + Add side by side
+                          squeezed names into letter-by-letter wraps). */}
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        {price && <p className="whitespace-nowrap text-base font-extrabold leading-none">{price}</p>}
+                        {cartEnabled ? (
+                          <button type="button" aria-label={`Add ${l.title}`} onClick={() => handleAddToCart(l, firstOption, 1)} className="min-h-[44px] shrink-0 whitespace-nowrap rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg transition active:scale-95">+ Add</button>
+                        ) : (
+                          <span className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full bg-page-fg px-4 text-sm font-bold text-page-bg">+ Add</span>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
