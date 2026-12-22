@@ -64,6 +64,43 @@ describe("Show cart total switch", () => {
     expect(screen.getByText(/Show it at the counter/)).toBeTruthy();
   });
 
+  // Mukesh screenshot 2026-12-22: long dish names wrapped
+  // letter-by-letter in the narrow name column. The row now
+  // gives the name the flexible width, wraps by words, keeps
+  // "₹299 each" on one line, and puts price/trash/stepper in
+  // a compact right column.
+  it.each([
+    ["menu ON", { showCartTotal: true }],
+    ["menu OFF", {}],
+    ["shop", { menuMode: false }],
+  ])("long dish names get flexible word-wrap width (%s)", (_label, overrides) => {
+    renderSheet({
+      ...overrides,
+      entries: [
+        { key: "1|", id: "1", title: "Cheesy Pizza", price: "₹299", quantity: 1 },
+        { key: "2|", id: "2", title: "Double Cheese Burger", price: "₹189", quantity: 1 },
+      ],
+    });
+    for (const title of ["Cheesy Pizza", "Double Cheese Burger"]) {
+      const name = screen.getByText(title);
+      expect(name.className).toContain("[word-break:normal]");
+      expect(name.className).not.toContain("break-words");
+      expect(name.parentElement?.className).toContain("flex-1");
+      expect(name.parentElement?.className).toContain("min-w-0");
+      const row = name.closest("li");
+      expect(row?.className).toContain("items-start");
+      // Compact pill stepper in the right column.
+      const increase = screen.getByRole("button", { name: `Increase quantity of ${title}` });
+      expect(increase.className).toContain("h-10");
+      expect(increase.parentElement?.className).toContain("rounded-full");
+      expect(screen.getByRole("button", { name: `Remove ${title} from cart` })).toBeTruthy();
+    }
+    if (_label !== "menu OFF") {
+      expect(screen.getByText("₹299 each").className).toContain("whitespace-nowrap");
+      expect(screen.getByText("₹488")).toBeTruthy();
+    }
+  });
+
   it("shop cart always shows prices and total, toggle or not", () => {
     renderSheet({ menuMode: false, showCartTotal: false });
     expect(screen.getByText("Your cart")).toBeTruthy();
