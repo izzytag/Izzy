@@ -140,8 +140,7 @@ function MenuCardIn2Minutes() {
 
       <GuideH2>What it costs</GuideH2>
       <GuideP>
-        Izzy is free to start with up to 5 dishes. Pro is ₹99/month in India ($1/month elsewhere) for unlimited
-        dishes, all themes, and custom colours. No commission on orders — Izzy does not process order payments.
+        Izzy is free to start — upload unlimited dishes, customers see the first 5. Pro is ₹99/month in India ($1/month elsewhere) to show every dish, all themes, and custom colours. No commission on orders — Izzy does not process order payments.
         See the full details on the{" "}
         <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
           pricing page

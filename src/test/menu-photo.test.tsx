@@ -96,3 +96,75 @@ describe("Photo se Menu draft dish photo upload", () => {
     expect(screen.getByRole("button", { name: /Upload from gallery/ })).toBeTruthy();
   });
 });
+
+describe("Photo se Menu publish success next step", () => {
+  it("after publishing, shows menu-live state with Get my QR code as the primary next step", async () => {
+    let openChanges: boolean[] = [];
+    render(
+      <MenuPhotoPopup
+        open
+        onOpenChange={(o) => openChanges.push(o)}
+        userId="u1"
+        onPublish={async () => ({ published: 4 })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "See a sample draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish menu" }));
+    expect(await screen.findByText("Your menu is live")).toBeTruthy();
+    expect(screen.getByText(/4 dishes are now on your menu/)).toBeTruthy();
+    const qr = screen.getByRole("link", { name: /Get my QR code/ });
+    expect(qr.getAttribute("href")).toBe("/dashboard/qr");
+    // Dialog stays open until the owner chooses — no silent close.
+    expect(openChanges).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(openChanges).toEqual([false]);
+  });
+});
+
+describe("Photo se Menu publish never silently drops a dish (bug audit 2026-12-19)", () => {
+  it("publishes a Half/Full dish that has size prices but no base price", async () => {
+    let sent: { title: string; price: string; options: string[]; optionPrices: string[] }[] = [];
+    render(
+      <MenuPhotoPopup
+        open
+        onOpenChange={() => {}}
+        userId="u1"
+        onPublish={async (dishes) => {
+          sent = dishes;
+          return { published: dishes.length };
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "See a sample draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish menu" }));
+    expect(await screen.findByText("Your menu is live")).toBeTruthy();
+    // All 5 sample dishes go, including Dal Makhani (Half ₹199,
+    // Full unclear, no base price) — previously dropped silently.
+    expect(sent).toHaveLength(5);
+    const dal = sent.find((d) => d.title === "Dal Makhani");
+    expect(dal).toMatchObject({ price: "", options: ["Half", "Full"], optionPrices: ["₹199", ""] });
+  });
+
+  it("blocks publish and keeps the draft when a dish has no price at all", async () => {
+    let calls = 0;
+    render(
+      <MenuPhotoPopup
+        open
+        onOpenChange={() => {}}
+        userId="u1"
+        onPublish={async () => {
+          calls += 1;
+          return { published: 0 };
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "See a sample draft" }));
+    const firstPrice = document.querySelector("#menu-photo-price-0") as HTMLInputElement;
+    fireEvent.change(firstPrice, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publish menu" }));
+    // Nothing published, draft intact for the owner to fix.
+    expect(calls).toBe(0);
+    expect(screen.getByText(/Check your menu draft \(5\)/)).toBeTruthy();
+    expect(screen.queryByText("Your menu is live")).toBeNull();
+  });
+});

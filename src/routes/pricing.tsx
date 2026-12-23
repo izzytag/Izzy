@@ -25,10 +25,10 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     ...seoHead({
       title: "Pricing — Free Menu Card & Online Shop Plans | izzy",
-      description: "Start free with 5 items. Pro is ₹99/month in India or $1 elsewhere for unlimited items, all themes, custom colours, no branding and full analytics.",
+      description: "Start free — upload unlimited items, customers see the first 5. Pro ₹99/month in India shows every item, all themes and no branding.",
       path: "/pricing",
       ogTitle: "izzy pricing — Free menu card, Pro ₹99/month",
-      ogDescription: "Start free with 5 dishes or products. Pro is ₹99/month in India for unlimited items, all themes, custom colours and no branding.",
+      ogDescription: "Start free — upload unlimited dishes or products, customers see the first 5. Pro is ₹99/month in India to show every item, all themes, custom colours and no branding.",
     }),
     // FAQ structured data for the billing questions rendered below,
     // plus the page's position in the site (Home → Pricing).
@@ -68,7 +68,7 @@ const BILLING_FAQ = [
   },
   {
     q: "What happens when Pro ends?",
-    a: "Your page moves back to Free and nothing is deleted — all your items stay live, whether you run a Menu Card or a Shop. If you have more than 5, you just can't add new ones until you're under the Free limit or back on Pro. Pro themes and custom colours stop applying, the \"Made with Izzy\" footer returns, and analytics goes back to the last 7 days.",
+    a: "Your page moves back to Free and nothing is deleted, whether you run a Menu Card or a Shop. You can keep uploading items, but customers see the first 5 until you are back on Pro. Pro themes and custom colours stop applying, the \"Made with Izzy\" footer returns, and analytics goes back to the last 7 days.",
   },
   {
     q: "Is there an annual plan or a discount?",
@@ -97,7 +97,7 @@ export function Pricing({ initialRegion }: { initialRegion?: Region | null } = {
       <main className="mx-auto max-w-3xl px-5 py-10">
         <h1 className="text-4xl font-extrabold sm:text-center">Simple pricing</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-center">{`${proPriceLine(region)} for Pro. No surprises.`}</p>
-        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online menu or online store — up to 5 items, no card needed. One plan covers both: your page is a Menu Card or a Shop, the price is the same.</p>
+        <p className="mt-2 text-base text-muted-foreground sm:text-center">Start with a free online menu or online store — upload unlimited items, customers see the first 5, no card needed. One plan covers both: your page is a Menu Card or a Shop, the price is the same.</p>
         <div className="mt-10"><PricingCards region={region} headingLevel="h2" freeCta={cta("Start free")} proCta={cta("Go Pro", true)} /></div>
         <section className="mt-14">
           <h2 className="text-2xl font-bold sm:text-center">Billing questions</h2>

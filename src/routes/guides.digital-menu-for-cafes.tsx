@@ -22,7 +22,7 @@ const CAFE_MENU_FAQS = [
   },
   {
     q: "How much does a digital menu for a cafe cost?",
-    a: "On Izzy, the Free plan covers up to 5 items. Pro is ₹99/month in India ($1/month elsewhere) for unlimited items, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
+    a: "On Izzy's Free plan you upload unlimited items and customers see the first 5. Pro is ₹99/month in India ($1/month elsewhere) to show every item, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
   },
 ] as const;
 
@@ -165,8 +165,8 @@ function DigitalMenuForCafes() {
         does not take orders on WhatsApp; it is built for in-cafe use.
       </GuideP>
       <GuideP>
-        <strong>How much does a digital menu for a cafe cost?</strong> On Izzy, the Free plan covers up to 5 items.
-        Pro is ₹99/month in India ($1/month elsewhere) for unlimited items, all themes, and custom colours. There
+        <strong>How much does a digital menu for a cafe cost?</strong> On Izzy's Free plan you upload unlimited items and customers see the first 5.
+        Pro is ₹99/month in India ($1/month elsewhere) to show every item, all themes, and custom colours. There
         is no commission and no per-scan charge — see the{" "}
         <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
           pricing page

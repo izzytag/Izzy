@@ -121,7 +121,7 @@ function WhyVisualMenu() {
         className="mt-6 w-full rounded-xl object-cover"
       />
       <GuideP>
-        Izzy is free for your first 5 dishes. Pro is ₹99/month in India ($1/month elsewhere) for unlimited dishes,
+        On Izzy's Free plan you upload unlimited dishes and customers see the first 5. Pro is ₹99/month in India ($1/month elsewhere) to show every dish,
         all themes, and custom colours — see the{" "}
         <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
           pricing page

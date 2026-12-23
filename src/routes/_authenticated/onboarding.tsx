@@ -704,7 +704,7 @@ export function OnboardingPage() {
     if (error) {
       toast.error(
         isMissingShopTypeColumnError(error)
-          ? "The shop/menu choice needs a database update before it can save — ask for migration 0015 to be applied. Continuing as a shop for now."
+          ? "Your choice could not be saved just now. Continuing as a shop — you can contact support if this keeps happening."
           : error.message,
       );
       if (!isMissingShopTypeColumnError(error)) return;
@@ -796,7 +796,7 @@ export function OnboardingPage() {
     if (!result.ok) {
       if ("unavailable" in result && result.unavailable) {
         setFrUnavailable(true);
-        toast.error("Franchise is not set up yet — the database update has not been applied.");
+        toast.error("Multiple restaurants could not be set up. Please try again, or start with a single restaurant and add outlets later.");
         return;
       }
       // Resuming after an abandoned attempt: the franchise already
@@ -868,7 +868,7 @@ export function OnboardingPage() {
     setBusy(false);
     if (!result.ok) {
       if ("unavailable" in result && result.unavailable) {
-        toast.error("Franchise is not set up yet — the database update has not been applied.");
+        toast.error("Multiple restaurants could not be set up. Please try again, or start with a single restaurant and add outlets later.");
         return;
       }
       setOutError(
@@ -942,7 +942,7 @@ export function OnboardingPage() {
     }
     if (!result.ok) {
       if ("unavailable" in result && result.unavailable) {
-        toast.error("Franchise is not set up yet — the database update has not been applied.");
+        toast.error("Multiple restaurants could not be set up. Please try again, or start with a single restaurant and add outlets later.");
         return;
       }
       toast.error("error" in result ? result.error : "Could not add the dish. Please try again.");
@@ -968,7 +968,7 @@ export function OnboardingPage() {
     }
     if (result.degraded) {
       toast.success(
-        "Dish saved — but its options and extra photos need the menu database update first. Edit the dish again after the update to add them.",
+        "Dish saved. Its options and extra photos could not be added just now — edit the dish again later to add them.",
       );
     }
   }
@@ -1021,7 +1021,7 @@ export function OnboardingPage() {
         });
         if (!result.ok) {
           if ("unavailable" in result && result.unavailable) {
-            toast.error("Franchise is not set up yet — the database update has not been applied.");
+            toast.error("Multiple restaurants could not be set up. Please try again, or start with a single restaurant and add outlets later.");
           } else if ("error" in result) {
             toast.error(result.error);
           }
@@ -1099,7 +1099,7 @@ export function OnboardingPage() {
           if (!result.ok) {
             if ("unavailable" in result && result.unavailable) {
               toast.error(
-                "Franchise is not set up yet — the database update has not been applied.",
+                "Multiple restaurants could not be set up. Please try again, or start with a single restaurant and add outlets later.",
               );
             } else if ("error" in result) {
               toast.error(result.error);
@@ -1134,7 +1134,7 @@ export function OnboardingPage() {
               : "Menu published to your menu link.",
           );
         } else if ("unavailable" in result && result.unavailable) {
-          toast.error("Franchise is not set up yet — the database update has not been applied.");
+          toast.error("Multiple restaurants could not be set up. Please try again, or start with a single restaurant and add outlets later.");
         } else if ("error" in result) {
           toast.error(result.error);
         }
@@ -1312,7 +1312,7 @@ export function OnboardingPage() {
                     save their order and show it at the counter.
                   </span>
                   <span className="mt-2 block text-sm font-semibold text-primary">
-                    Free: up to 5 dishes · Pro ₹99/month · Multiple restaurants ₹99/month per outlet
+                    Free: customers see first 5 dishes · Pro ₹99/month per outlet shows every dish
                   </span>
                   {/* Mini menu layout preview (decorative) */}
                   <span
@@ -1354,7 +1354,7 @@ export function OnboardingPage() {
                     your products and order on WhatsApp, with prices and totals.
                   </span>
                   <span className="mt-2 block text-sm font-semibold text-primary">
-                    Free: up to 5 products · Pro ₹99/month
+                    Free: customers see first 5 products · Pro ₹99/month shows every product
                   </span>
                   {/* Mini storefront layout preview (decorative) */}
                   <span
@@ -1409,7 +1409,7 @@ export function OnboardingPage() {
                     Most common
                   </span>
                   <span className="mt-1 block text-base leading-relaxed text-muted-foreground">
-                    One visual menu, one QR code. Free up to 5 dishes, Pro ₹99/month. 5 short steps.
+                    One visual menu, one QR code. Free shows your first 5 dishes to customers, Pro ₹99/month shows every dish. 5 short steps.
                   </span>
                 </button>
                 <button
@@ -1614,7 +1614,7 @@ export function OnboardingPage() {
                       Multiple-restaurant setup is not open yet on this site.
                     </p>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      The database update has not been applied. You can set up one restaurant now
+                      You can set up one restaurant now
                       and add the rest later from the dashboard.
                     </p>
                     <button

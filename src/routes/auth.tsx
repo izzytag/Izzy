@@ -82,6 +82,21 @@ function AuthPage() {
         ? "Could not create that account. If you already have an account, switch to Log in below."
         : "Invalid email or password. If you signed up with Google before, enter that Google email above, tap Forgot password, set a password, then log in here.";
     }
+    if (/already registered|already exists|user already/i.test(message)) {
+      return "That email already has an Izzy account. Switch to Log in below, or tap Forgot password if you do not remember your password.";
+    }
+    if (/email not confirmed|not confirmed/i.test(message)) {
+      return "Your email is not confirmed yet. Open the confirmation email from Izzy, tap the link, then log in here.";
+    }
+    if (/rate limit|too many/i.test(message)) {
+      return "Too many tries just now. Please wait a few minutes, then try again.";
+    }
+    if (/failed to fetch|network|load failed/i.test(message)) {
+      return "Could not reach Izzy. Check your internet connection, then try again.";
+    }
+    if (/password.*(short|at least|characters)/i.test(message)) {
+      return "Use a password of at least 8 characters that you have not used elsewhere.";
+    }
     return message;
   }
 
@@ -308,16 +323,16 @@ function AuthPage() {
                   )}
                 </div>
                 <div className="relative">
-                  <Input id="pw" type={showPassword ? "text" : "password"} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} enterKeyHint="go" className="pr-11" />
+                  <Input id="pw" type={showPassword ? "text" : "password"} minLength={mode === "signup" ? 8 : 6} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} enterKeyHint="go" className="pr-11" />
                   <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground">
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
                 {mode === "signup" && (
-                  <p className="text-sm text-muted-foreground">Pick a strong, unique password before you sign up — common or leaked passwords are rejected, so use one you don't use anywhere else.</p>
+                  <p className="text-sm text-muted-foreground">Use at least 8 characters, strong and unique — common or leaked passwords are rejected.</p>
                 )}
               </div>
-              <Button type="submit" disabled={busy} className="min-h-[52px] w-full rounded-full text-lg">{mode === "signup" ? "Sign up" : "Log in"}</Button>
+              <Button type="submit" disabled={busy} aria-busy={busy} className="min-h-[52px] w-full rounded-full text-lg">{busy ? "Please wait…" : mode === "signup" ? "Sign up" : "Log in"}</Button>
             </form>
             <button className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-full border text-base text-muted-foreground" onClick={() => { setFormError(""); setMode(mode === "signup" ? "signin" : "signup"); }}>
               {mode === "signup" ? "Already have an account? Log in" : "New here? Sign up"}

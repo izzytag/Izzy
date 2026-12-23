@@ -298,6 +298,6 @@ describe("Onboarding Shop/Menu question", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Single Restaurant/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("About your business")).toBeTruthy();
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("migration 0015"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("could not be saved just now"));
   });
 });

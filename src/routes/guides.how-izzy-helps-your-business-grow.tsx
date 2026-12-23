@@ -101,8 +101,7 @@ function HowIzzyHelpsGrow() {
       />
       <GuideP>
         Izzy is made for businesses that sell on Instagram and WhatsApp: home bakers taking cake orders, handmade
-        sellers shipping across India, restaurants that want a digital menu card on every table. Free to start with
-        5 products or dishes. Pro is ₹99/month in India ($1/month elsewhere) for unlimited items, all themes, and
+        sellers shipping across India, restaurants that want a digital menu card on every table. Free to start — upload unlimited products or dishes, customers see the first 5. Pro is ₹99/month in India ($1/month elsewhere) to show every item, all themes, and
         custom colours — see the{" "}
         <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
           pricing page

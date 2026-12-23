@@ -249,7 +249,7 @@ describe("Franchise onboarding question", () => {
     await chooseMenuCard();
     expect(screen.getByRole("button", { name: /^Single Restaurant/ })).toBeTruthy();
     expect(
-      screen.getByText(/One visual menu, one QR code\. Free up to 5 dishes, Pro ₹99\/month\./),
+      screen.getByText(/One visual menu, one QR code\. Free shows your first 5 dishes to customers, Pro ₹99\/month shows every dish\./),
     ).toBeTruthy();
     expect(screen.getByText("Most common")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Multiple Restaurants/ })).toBeTruthy();

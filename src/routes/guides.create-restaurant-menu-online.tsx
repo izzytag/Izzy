@@ -10,7 +10,7 @@ const HERO_IMAGE = "https://izzytag.shop/examples/spice-butter-chicken-800.webp"
 const CREATE_MENU_FAQS = [
   {
     q: "Is it really free?",
-    a: "Yes — the Free plan covers up to 5 dishes with your QR code included. Pro is ₹99/month in India ($1/month elsewhere) for unlimited dishes, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
+    a: "Yes — on the Free plan you upload unlimited dishes and customers see the first 5 with your QR code included. Pro is ₹99/month in India ($1/month elsewhere) to show every dish, all themes, and custom colours. There is no commission and no per-scan charge — see the pricing page for details.",
   },
   {
     q: "What if I have no good dish photos?",
@@ -154,8 +154,8 @@ function CreateRestaurantMenuOnline() {
 
       <GuideH2>Common questions about creating a digital menu</GuideH2>
       <GuideP>
-        <strong>Is it really free?</strong> Yes — the Free plan covers up to 5 dishes with your QR code included.
-        Pro is ₹99/month in India ($1/month elsewhere) for unlimited dishes, all themes, and custom colours. There
+        <strong>Is it really free?</strong> Yes — on the Free plan you upload unlimited dishes and customers see the first 5 with your QR code included.
+        Pro is ₹99/month in India ($1/month elsewhere) to show every dish, all themes, and custom colours. There
         is no commission and no per-scan charge — see the{" "}
         <Link to="/pricing" className="font-semibold text-primary underline underline-offset-2">
           pricing page

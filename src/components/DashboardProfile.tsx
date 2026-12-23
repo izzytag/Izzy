@@ -285,6 +285,7 @@ export function DashboardProfile({
               <Label htmlFor="profile-business-name">Business name</Label>
               <Input
                 id="profile-business-name"
+                enterKeyHint="next"
                 value={bizName}
                 maxLength={60}
                 onChange={(e) => { setBizName(e.target.value); setIdentityError(null); }}
