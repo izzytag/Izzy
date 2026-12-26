@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, CreditCard, Handshake, LifeBuoy, LogOut, QrCode, Settings } from "lucide-react";
+import { ArrowRight, CreditCard, Globe, Handshake, LifeBuoy, LogOut, QrCode, Settings } from "lucide-react";
 import { accountQuery } from "@/lib/account";
 import { ReferralCard } from "@/components/ReferralCard";
 import { DashboardLoading } from "@/components/DashboardLoading";
@@ -40,6 +40,7 @@ function MorePage() {
     { to: "/dashboard/qr" as const, label: "QR", icon: QrCode },
     { to: "/dashboard/upgrade" as const, label: "Plan", icon: CreditCard },
     { to: "/dashboard/partner" as const, label: "Partner", icon: Handshake },
+    { to: "/dashboard/domain" as const, label: "Own domain", icon: Globe },
     { to: "/dashboard/settings" as const, label: "Settings", icon: Settings },
     { to: "/dashboard/support" as const, label: "Help", icon: LifeBuoy },
   ];

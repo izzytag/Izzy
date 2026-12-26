@@ -55,6 +55,7 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAppearanceRouteImport } from './routes/_authenticated/dashboard.appearance'
+import { Route as AuthenticatedDashboardDomainRouteImport } from './routes/_authenticated/dashboard.domain'
 import { Route as AuthenticatedDashboardFranchiseRouteImport } from './routes/_authenticated/dashboard.franchise'
 import { Route as AuthenticatedDashboardMoreRouteImport } from './routes/_authenticated/dashboard.more'
 import { Route as AuthenticatedDashboardPartnerRouteImport } from './routes/_authenticated/dashboard.partner'
@@ -310,6 +311,12 @@ const AuthenticatedDashboardAppearanceRoute =
     path: '/appearance',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardDomainRoute =
+  AuthenticatedDashboardDomainRouteImport.update({
+    id: '/domain',
+    path: '/domain',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardFranchiseRoute =
   AuthenticatedDashboardFranchiseRouteImport.update({
     id: '/franchise',
@@ -427,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/guides/': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
+  '/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
   '/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
   '/dashboard/more': typeof AuthenticatedDashboardMoreRoute
   '/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
@@ -482,6 +490,7 @@ export interface FileRoutesByTo {
   '/guides': typeof GuidesIndexRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
+  '/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
   '/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
   '/dashboard/more': typeof AuthenticatedDashboardMoreRoute
   '/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
@@ -543,6 +552,7 @@ export interface FileRoutesById {
   '/guides/': typeof GuidesIndexRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/appearance': typeof AuthenticatedDashboardAppearanceRoute
+  '/_authenticated/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
   '/_authenticated/dashboard/franchise': typeof AuthenticatedDashboardFranchiseRouteWithChildren
   '/_authenticated/dashboard/more': typeof AuthenticatedDashboardMoreRoute
   '/_authenticated/dashboard/partner': typeof AuthenticatedDashboardPartnerRoute
@@ -604,6 +614,7 @@ export interface FileRouteTypes {
     | '/guides/'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
+    | '/dashboard/domain'
     | '/dashboard/franchise'
     | '/dashboard/more'
     | '/dashboard/partner'
@@ -659,6 +670,7 @@ export interface FileRouteTypes {
     | '/guides'
     | '/dashboard/analytics'
     | '/dashboard/appearance'
+    | '/dashboard/domain'
     | '/dashboard/franchise'
     | '/dashboard/more'
     | '/dashboard/partner'
@@ -719,6 +731,7 @@ export interface FileRouteTypes {
     | '/guides/'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/appearance'
+    | '/_authenticated/dashboard/domain'
     | '/_authenticated/dashboard/franchise'
     | '/_authenticated/dashboard/more'
     | '/_authenticated/dashboard/partner'
@@ -1075,6 +1088,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardAppearanceRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/domain': {
+      id: '/_authenticated/dashboard/domain'
+      path: '/domain'
+      fullPath: '/dashboard/domain'
+      preLoaderRoute: typeof AuthenticatedDashboardDomainRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/franchise': {
       id: '/_authenticated/dashboard/franchise'
       path: '/franchise'
@@ -1180,6 +1200,7 @@ const AuthenticatedDashboardFranchiseRouteWithChildren =
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardAppearanceRoute: typeof AuthenticatedDashboardAppearanceRoute
+  AuthenticatedDashboardDomainRoute: typeof AuthenticatedDashboardDomainRoute
   AuthenticatedDashboardFranchiseRoute: typeof AuthenticatedDashboardFranchiseRouteWithChildren
   AuthenticatedDashboardMoreRoute: typeof AuthenticatedDashboardMoreRoute
   AuthenticatedDashboardPartnerRoute: typeof AuthenticatedDashboardPartnerRoute
@@ -1198,6 +1219,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardAnalyticsRoute: AuthenticatedDashboardAnalyticsRoute,
     AuthenticatedDashboardAppearanceRoute:
       AuthenticatedDashboardAppearanceRoute,
+    AuthenticatedDashboardDomainRoute: AuthenticatedDashboardDomainRoute,
     AuthenticatedDashboardFranchiseRoute:
       AuthenticatedDashboardFranchiseRouteWithChildren,
     AuthenticatedDashboardMoreRoute: AuthenticatedDashboardMoreRoute,
